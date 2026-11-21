@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useState } from "react";
 import SessionLifecyclePanel from "./session-lifecycle-panel";
 import Sheet from "./sheet";
@@ -13,7 +14,7 @@ export default function SessionDetailDialog({ sessionId, onClose, onChanged }: {
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch(`/api/student/sessions/${encodeURIComponent(sessionId)}`, { cache: "no-store", signal });
-      const body = await response.json() as SessionLifecycleApiResponse;
+      const body = await readJson(response) as SessionLifecycleApiResponse;
       if (!response.ok || !body.session) throw new Error(response.status === 404 || response.status === 403 ? "This session isn't available to you." : body.error || "We couldn't load this session.");
       setSession(body.session); setError("");
     } catch (err) {
@@ -21,7 +22,7 @@ export default function SessionDetailDialog({ sessionId, onClose, onChanged }: {
     }
   }, [sessionId]);
 
-  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
   return (
     <Sheet label="Session details" onClose={onClose}>

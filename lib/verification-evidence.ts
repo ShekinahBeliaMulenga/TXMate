@@ -2,7 +2,7 @@
  * Rules for the documents an Academic Mate uploads to prove who they are. Pure functions, so they can be tested
  * on their own; the routes add the database, storage and sign-in checks.
  */
-export const EVIDENCE_KINDS = ["STUDENT_ID", "NATIONAL_ID", "PASSPORT", "PROOF_OF_ENROLMENT", "ACADEMIC_RESULTS"] as const;
+export const EVIDENCE_KINDS = ["STUDENT_ID", "NATIONAL_ID", "PASSPORT", "PROOF_OF_ENROLMENT", "ACADEMIC_RESULTS", "DEGREE_CERTIFICATE", "COMPLETION_LETTER"] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 export type EvidenceReview = "PENDING" | "ACCEPTED" | "REJECTED";
 
@@ -12,6 +12,8 @@ export const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
   PASSPORT: "Passport",
   PROOF_OF_ENROLMENT: "Proof of enrolment",
   ACADEMIC_RESULTS: "Academic results",
+  DEGREE_CERTIFICATE: "Degree certificate",
+  COMPLETION_LETTER: "Completion letter",
 };
 export const EVIDENCE_HINT: Record<EvidenceKind, string> = {
   STUDENT_ID: "A clear photo of the front of your university student ID card.",
@@ -19,12 +21,49 @@ export const EVIDENCE_HINT: Record<EvidenceKind, string> = {
   PASSPORT: "A clear photo of the page with your photo and name.",
   PROOF_OF_ENROLMENT: "A registration slip, fee statement or enrolment letter for this year.",
   ACADEMIC_RESULTS: "A recent statement of results or transcript.",
+  DEGREE_CERTIFICATE: "A clear photo or scan of your degree certificate.",
+  COMPLETION_LETTER: "A letter from your university confirming you have completed your programme.",
 };
 
 /** Any one of these proves who the person is. */
 export const IDENTITY_KINDS: EvidenceKind[] = ["STUDENT_ID", "NATIONAL_ID", "PASSPORT"];
-/** Either of these proves they study at the university. */
+/** Either of these proves they study at the university (current students). */
 export const PROOF_KINDS: EvidenceKind[] = ["PROOF_OF_ENROLMENT", "ACADEMIC_RESULTS"];
+
+/** Where the applicant is: studying now, finished and awaiting graduation, or graduated. */
+export type ApplicantStage = "STUDENT" | "COMPLETED" | "GRADUATED";
+
+/** Maps a student profile status to the stage whose proof rules apply. Anything else is treated as a current student. */
+export function applicantStage(status: string | null | undefined): ApplicantStage {
+  if (status === "COMPLETED") return "COMPLETED";
+  if (status === "GRADUATED") return "GRADUATED";
+  return "STUDENT";
+}
+
+/** Profile statuses that may hold an Academic Mate profile and apply for verification. */
+export const MATE_ELIGIBLE_STATUSES = ["ACTIVE", "COMPLETED", "GRADUATED"] as const;
+export const isMateEligibleStatus = (status: string | null | undefined) => (MATE_ELIGIBLE_STATUSES as readonly string[]).includes(status ?? "");
+
+const PROOF_KINDS_BY_STAGE: Record<ApplicantStage, EvidenceKind[]> = {
+  STUDENT: PROOF_KINDS,
+  COMPLETED: ["COMPLETION_LETTER", "ACADEMIC_RESULTS"],
+  GRADUATED: ["DEGREE_CERTIFICATE", "COMPLETION_LETTER"],
+};
+/** The documents that count as proof of study for this stage. */
+export const proofKindsFor = (stage: ApplicantStage): EvidenceKind[] => PROOF_KINDS_BY_STAGE[stage];
+/** Identity documents are the same at every stage; proof of study depends on the stage. */
+export const kindAllowedForStage = (kind: EvidenceKind, stage: ApplicantStage) => IDENTITY_KINDS.includes(kind) || PROOF_KINDS_BY_STAGE[stage].includes(kind);
+
+const PROOF_MISSING: Record<ApplicantStage, string> = {
+  STUDENT: "proof of enrolment or your academic results",
+  COMPLETED: "a completion letter or your academic results",
+  GRADUATED: "your degree certificate or a completion letter",
+};
+const PROOF_BLOCKER: Record<ApplicantStage, string> = {
+  STUDENT: "Neither proof of enrolment nor academic results has been accepted.",
+  COMPLETED: "Neither a completion letter nor academic results has been accepted.",
+  GRADUATED: "Neither a degree certificate nor a completion letter has been accepted.",
+};
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_PER_KIND = 2;
@@ -59,20 +98,20 @@ export const storageKeyFor = (profileId: string, evidenceId: string, type: Allow
 export type EvidenceLike = { kind: EvidenceKind; reviewStatus: EvidenceReview };
 
 /** What is still missing before the application can be submitted. Rejected files do not count. */
-export function missingForSubmission(items: EvidenceLike[]): string[] {
+export function missingForSubmission(items: EvidenceLike[], stage: ApplicantStage = "STUDENT"): string[] {
   const usable = items.filter((item) => item.reviewStatus !== "REJECTED");
   const missing: string[] = [];
   if (!usable.some((item) => IDENTITY_KINDS.includes(item.kind))) missing.push("a photo of your student ID card, NRC or passport");
-  if (!usable.some((item) => PROOF_KINDS.includes(item.kind))) missing.push("proof of enrolment or your academic results");
+  if (!usable.some((item) => PROOF_KINDS_BY_STAGE[stage].includes(item.kind))) missing.push(PROOF_MISSING[stage]);
   return missing;
 }
 
 /** What stops an admin from approving: every file must be reviewed, one identity document and one proof must be accepted. */
-export function blockersForApproval(items: EvidenceLike[]): string[] {
+export function blockersForApproval(items: EvidenceLike[], stage: ApplicantStage = "STUDENT"): string[] {
   const blockers: string[] = [];
   if (items.some((item) => item.reviewStatus === "PENDING")) blockers.push("Some documents have not been reviewed yet.");
   if (!items.some((item) => IDENTITY_KINDS.includes(item.kind) && item.reviewStatus === "ACCEPTED")) blockers.push("No identity document (student ID, NRC or passport) has been accepted.");
-  if (!items.some((item) => PROOF_KINDS.includes(item.kind) && item.reviewStatus === "ACCEPTED")) blockers.push("Neither proof of enrolment nor academic results has been accepted.");
+  if (!items.some((item) => PROOF_KINDS_BY_STAGE[stage].includes(item.kind) && item.reviewStatus === "ACCEPTED")) blockers.push(PROOF_BLOCKER[stage]);
   return blockers;
 }
 

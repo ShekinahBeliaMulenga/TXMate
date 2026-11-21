@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { parseExperiences, parseQualifications } from "@/lib/academic-mate-credentials";
+import { MAX_YEARS_EXPERIENCE, parseExperiences, parseQualifications } from "@/lib/academic-mate-credentials";
+import { isMateEligibleStatus } from "@/lib/verification-evidence";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ function isValidYearsExperience(value: unknown): value is number | null {
     return false;
   }
 
-  return value >= 0 && value <= 100;
+  return value >= 0 && value <= MAX_YEARS_EXPERIENCE;
 }
 
 /** Listed qualifications and experience, returned with the profile so the form can show and edit them. */
@@ -264,7 +265,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Years of experience must be a whole number between 0 and 100.",
+            `Years of experience must be a whole number between 0 and ${MAX_YEARS_EXPERIENCE}.`,
         },
         { status: 400 }
       );
@@ -316,10 +317,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (studentProfile.status !== "ACTIVE") {
+    if (!isMateEligibleStatus(studentProfile.status)) {
       return NextResponse.json(
         {
-          error: "Only active students can become Academic Mates.",
+          error: "Only active students, students awaiting graduation and graduates can become Academic Mates.",
         },
         { status: 403 }
       );
@@ -567,7 +568,7 @@ export async function PATCH(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Years of experience must be a whole number between 0 and 100.",
+              `Years of experience must be a whole number between 0 and ${MAX_YEARS_EXPERIENCE}.`,
           },
           { status: 400 }
         );

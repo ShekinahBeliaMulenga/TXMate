@@ -2,6 +2,15 @@
 
 export const MAX_CREDENTIALS = 10;
 export const FIRST_YEAR = 1950;
+/** The most years of experience a profile may state. */
+export const MAX_YEARS_EXPERIENCE = 20;
+
+/** Keeps what someone types into the years field to whole numbers no higher than the maximum. */
+export function clampYears(value: string): string {
+  const digits = value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (digits === "") return "";
+  return Number(digits) > MAX_YEARS_EXPERIENCE ? String(MAX_YEARS_EXPERIENCE) : digits;
+}
 
 export type QualificationInput = { name: string; issuer: string | null; year: number | null; credentialUrl: string | null };
 export type ExperienceInput = { title: string; organisation: string | null; description: string | null; startYear: number | null; endYear: number | null };

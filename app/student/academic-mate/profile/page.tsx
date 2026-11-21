@@ -3,7 +3,7 @@
 import Image from "next/image";
 import RatingSummary from "@/components/student/rating-summary";
 import { ReviewerList } from "@/components/student/academic-mate-profile/reviews-tab";
-import { priceBasisText, priceText } from "@/lib/offering-price";
+import { priceText } from "@/lib/offering-price";
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 
 type ProfileVisibility = "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
@@ -12,7 +12,7 @@ type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
 type MateOfferingStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 type MateOfferingRateType = "PER_SESSION" | "PER_HOUR" | "PER_WEEK" | "PER_MONTH" | "PER_COURSE" | "CUSTOM" | "FREE";
 type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
-type StudentStatus = "ACTIVE" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+type StudentStatus = "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
 
 type AcademicMateProfileResponse = {
   profile: { id: string; status: AcademicMateStatus; verificationStatus: VerificationStatus; headline: string | null; bio: string | null; teachingExperience: string | null; yearsExperience: number | null; profileVisibility: ProfileVisibility; verifiedAt: string | null; createdAt: string; updatedAt: string };
@@ -70,7 +70,6 @@ const iconPaths = {
 } as const;
 
 type IconName = keyof typeof iconPaths;
-type Offering = AcademicMateProfileResponse["offerings"][number];
 type Slot = AcademicMateProfileResponse["availability"][number];
 
 function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
@@ -385,27 +384,25 @@ export default function AcademicMateProfilePage() {
                   {sortedOfferings.length === 0 ? <Empty text="No courses have been added yet." /> : (
                     <ul className="space-y-2">
                       {sortedOfferings.map((offering) => (
-                        <li key={offering.id} className="rounded-xl border border-[#ece5de] bg-[#fdfcfb] p-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex min-w-0 items-baseline gap-2">
-                                <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-[#7d1f2a]">{offering.course.code}</span>
-                                <h3 className="truncate text-[13px] font-semibold text-[#241f1c]">{offering.course.name}</h3>
-                              </div>
-                              {offering.title && <p className="mt-0.5 truncate text-xs text-[#6b625c]">{offering.title}</p>}
+                        <li key={offering.id} className="rounded-xl border border-[#e2d9d0] bg-white p-5 shadow-sm">
+                          <div className="min-w-0">
+                            <div className="flex min-w-0 items-baseline gap-2">
+                              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-[#7d1f2a]">{offering.course.code}</span>
+                              <h3 className="truncate text-sm font-semibold text-[#241f1c]">{offering.course.name}</h3>
                             </div>
-                            <p className="shrink-0 text-right">
-                              <span className="block text-[13px] font-bold leading-5 text-[#241f1c]">{priceText(offering.rate, offering.currency, offering.rateType)}</span>
-                              {formatRateType(offering.rateType) && <span className="block text-[11px] leading-4 text-[#6d6260]">{formatRateType(offering.rateType)}</span>}
-                            </p>
+                            {offering.title && <p className="mt-0.5 truncate text-xs text-[#6b625c]">{offering.title}</p>}
                           </div>
-                          {offering.description && <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#625b55]">{offering.description}</p>}
-                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#4e4742]">
-                            <span className="inline-flex items-center gap-1"><Icon name="clock" className="h-3 w-3 text-[#8a817a]" />{offering.sessionDurationMinutes} min session</span>
-                            <span className={`inline-flex items-center gap-1 font-medium ${statusTone(offering.status)}`}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatStatus(offering.status)}</span>
+                          {offering.description && <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#625b55]">{offering.description}</p>}
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#4e4742]">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#241f1c]">
+                              <svg className="h-3.5 w-3.5 text-[#7d1f2a]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 6v12m5-9H9.5a2.5 2.5 0 100 5h5a2.5 2.5 0 110 5H7" /></svg>
+                              {offering.rateType === "FREE" ? "Free" : `${priceText(offering.rate, offering.currency, offering.rateType)}${formatRateType(offering.rateType) ? ` · ${formatRateType(offering.rateType)}` : ""}`}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5"><Icon name="clock" className="h-3.5 w-3.5 text-[#8a817a]" />{offering.sessionDurationMinutes} min session</span>
+                            <span className={`inline-flex items-center gap-1.5 font-medium ${statusTone(offering.status)}`}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatStatus(offering.status)}</span>
                           </div>
                           {offering.rateType === "CUSTOM" && offering.rateDetails && (
-                            <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-4 text-[#6b625c]"><Icon name="info" className="mt-0.5 h-3 w-3 shrink-0 text-[#8a817a]" /><span>{offering.rateDetails}</span></p>
+                            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-[#6b625c]"><Icon name="info" className="mt-0.5 h-3 w-3 shrink-0 text-[#8a817a]" /><span>{offering.rateDetails}</span></p>
                           )}
                         </li>
                       ))}

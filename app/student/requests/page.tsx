@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import SessionBookingDialog from "@/components/student/session-booking-dialog";
 import { Icon } from "@/components/ui/icon";
@@ -117,7 +117,7 @@ async function markAcceptedRequestsSeen() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${STATUS_CLASSES[status] ?? "bg-stone-100 text-stone-700 ring-stone-200"}`}>{formatStatus(status)}</span>;
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${STATUS_CLASSES[status] ?? "bg-stone-100 text-stone-700 ring-stone-200"}`}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />{formatStatus(status)}</span>;
 }
 
 function Avatar({ name, src, className }: { name: string; src: string | null; className: string }) {
@@ -199,11 +199,10 @@ function RequestActions({ item, onDetails, onBook, onCancelSession, onCancelRequ
 }
 
 /** One request, as a compact row on every screen size. */
-function RequestRow({ item, ...handlers }: Handlers & { item: RequestItem }) {
+function RequestRow({ item, index, ...handlers }: Handlers & { item: RequestItem; index: number }) {
   const { course, academicMate } = item.offering;
-  const session = item.tutoringSession;
   return (
-    <li className="flex flex-col gap-2.5 px-4 py-3.5 md:flex-row md:items-center md:justify-between md:gap-4">
+    <li style={{ "--i": Math.min(index, 8) } as CSSProperties} className="tx-rise flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#fcf8f6] md:flex-row md:items-center md:justify-between md:gap-4">
       <div className="flex min-w-0 items-start gap-3">
         <AcademicMateProfileAvatar item={item} className="h-11 w-11 text-xs" />
         <div className="min-w-0">
@@ -379,7 +378,7 @@ export default function StudentRequestsPage() {
   } else {
     body = (
       <>
-        <ul className="divide-y divide-[#eee8e2]">{visibleRequests.map((item) => <RequestRow key={item.id} item={item} {...handlers} />)}</ul>
+        <ul className="divide-y divide-[#eee8e2]">{visibleRequests.map((item, index) => <RequestRow key={item.id} item={item} index={index} {...handlers} />)}</ul>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e2d9d0] bg-[#fcfbf9] px-3.5 py-2 sm:px-4">
           <p className="text-xs text-[#7a6f6a]" aria-live="polite">{refreshing ? "Updating..." : `Showing ${firstRecord}–${lastRecord} of ${filteredRequests.length}`}</p>
           <div className="flex items-center gap-2">

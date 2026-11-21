@@ -99,7 +99,7 @@ export function validateImport(text: string): { rows: ImportRow[]; problems: Imp
 
     if (!CODE.test(schoolCode) || schoolCode.length < 2 || schoolCode.length > 12) bad("school_code must be 2 to 12 letters, numbers or dashes.");
     if (schoolName.length < 3 || schoolName.length > 150) bad("school_name must be 3 to 150 characters.");
-    if (Boolean(departmentCode) !== Boolean(departmentName)) bad("Give both department_code and department_name, or neither.");
+    if (!departmentCode || !departmentName) bad("Every programme must include department_code and department_name.");
     if (departmentCode && (!CODE.test(departmentCode) || departmentCode.length > 12)) bad("department_code must be up to 12 letters, numbers or dashes.");
     if (departmentName && (departmentName.length < 3 || departmentName.length > 150)) bad("department_name must be 3 to 150 characters.");
     if (!CODE.test(programmeCode) || programmeCode.length < 2 || programmeCode.length > 20) bad("programme_code must be 2 to 20 letters, numbers or dashes.");

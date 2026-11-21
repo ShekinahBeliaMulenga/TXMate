@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,19 +48,20 @@ export default function SessionPromptHost() {
   const [thanks, setThanks] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { setDismissed(readDismissed()); }, []);
+  useEffect(() => { setDismissed(readDismissed()); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
   const load = useCallback(async () => {
     if (document.visibilityState === "hidden") return;
     try {
       const response = await fetch("/api/student/session-prompts", { cache: "no-store", headers: { Accept: "application/json" } });
       if (!response.ok) return;
-      const body = await response.json() as { prompts?: SessionPrompt[] };
+      const body = await readJson(response) as { prompts?: SessionPrompt[] };
       setPrompts(Array.isArray(body.prompts) ? body.prompts : []);
     } catch { /* try again on the next tick */ }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     const interval = setInterval(() => void load(), POLL_MS);
     const onVisible = () => { if (document.visibilityState === "visible") void load(); };

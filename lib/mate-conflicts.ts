@@ -18,6 +18,8 @@ export async function getMateBusyStarts(
     occurrenceStarts: Date[];
     /** The arrangement being decided, whose own sessions must not count against it. */
     excludeArrangementId?: string;
+    /** Sessions that are moving together with the one being decided, so they must not count against it. */
+    excludeSessionIds?: string[];
   },
 ): Promise<Set<number>> {
   const busy = new Set<number>();
@@ -30,6 +32,7 @@ export async function getMateBusyStarts(
 
   const sessions = await db.tutoringSession.findMany({
     where: {
+      ...(input.excludeSessionIds && input.excludeSessionIds.length > 0 ? { id: { notIn: input.excludeSessionIds } } : {}),
       status: { in: [...ACTIVE_SESSION_STATUSES] },
       scheduledStart: { lt: rangeEnd },
       scheduledEnd: { gt: rangeStart },
@@ -51,6 +54,30 @@ export async function getMateBusyStarts(
     if (clashesWithMateSession({ offeringId: input.offeringId, start, end: start + durationMs }, existing)) busy.add(start);
   }
   return busy;
+}
+
+/**
+ * Other students in the same group time slot who have been offered the very same new time. When
+ * one of them accepts, the rest are about to move with them, so they should not block that move
+ * (otherwise a small shift, such as 10:00 to 10:30, could never be accepted one student at a time).
+ */
+export async function findGroupMovePartnerIds(
+  db: Pick<Db, "tutoringSession">,
+  input: { sessionId: string; offeringId: string; scheduledStart: Date; scheduledEnd: Date; proposedStart: Date },
+): Promise<string[]> {
+  const partners = await db.tutoringSession.findMany({
+    where: {
+      id: { not: input.sessionId },
+      status: { in: [...ACTIVE_SESSION_STATUSES] },
+      scheduledStart: input.scheduledStart,
+      scheduledEnd: input.scheduledEnd,
+      request: { is: { offeringId: input.offeringId } },
+      rescheduleRequests: { some: { status: "PENDING", proposedStart: input.proposedStart } },
+    },
+    select: { id: true },
+    take: 100,
+  });
+  return partners.map((item) => item.id);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { removeStaleUnverifiedAccounts } from "@/lib/account-cleanup";
-import { prisma } from "@/lib/prisma";
+import { prisma, recoverStalePushDeliveriesWithBaseClient } from "@/lib/prisma";
 import { ensureRecurringSessions } from "@/lib/recurring-session-generator";
 import { expirePendingRescheduleProposals } from "@/lib/reschedule-proposal-expiry";
 import { processSessionLifecycle } from "@/lib/session-lifecycle-scheduler";
@@ -44,6 +44,13 @@ export async function runScheduledJobs(now = new Date(), options: { includeHeavy
   } catch (error) {
     accountCleanup.failed++;
     console.error("Unverified account cleanup failed:", error);
+  }
+
+  let pushRecovery = { retried: 0, closed: 0 };
+  try {
+    if (includeHeavy) pushRecovery = await recoverStalePushDeliveriesWithBaseClient(now);
+  } catch (error) {
+    console.error("Push delivery recovery failed:", error);
   }
 
   const reminderDeadline = new Date(now.getTime() + REMINDER_WINDOW_MS);
@@ -254,6 +261,7 @@ export async function runScheduledJobs(now = new Date(), options: { includeHeavy
       rescheduleProposalExpiry,
       sessionLifecycle,
       accountCleanup,
+      pushRecovery,
       processedAt: new Date().toISOString(),
     };
   } catch (error) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import VerificationEvidence, { type EvidenceItem } from "@/components/student/verification-evidence";
@@ -24,6 +25,7 @@ type VerificationResponse = {
   student: {
     id: string;
     status: string;
+    graduationYear?: number | null;
     university: {
       id: string;
       code: string;
@@ -57,6 +59,7 @@ type VerificationResponse = {
 
   evidence: EvidenceItem[];
   evidenceMissing: string[];
+  stage?: "STUDENT" | "COMPLETED" | "GRADUATED";
 
   history: Array<{
     id: string;
@@ -250,7 +253,7 @@ export default function AcademicMateVerificationPage() {
         cache: "no-store",
       });
 
-      const body = (await response.json()) as
+      const body = (await readJson(response)) as
         | VerificationResponse
         | { error?: string };
 
@@ -299,7 +302,7 @@ export default function AcademicMateVerificationPage() {
         headers: { Accept: "application/json" },
       });
 
-      const body = (await response.json()) as {
+      const body = (await readJson(response)) as {
         message?: string;
         error?: string;
       };
@@ -546,7 +549,7 @@ export default function AcademicMateVerificationPage() {
                   title="Identity documents"
                   subtitle="These prove you are the student you say you are."
                 >
-                  <VerificationEvidence items={data.evidence} locked={profile.verificationStatus === "PENDING" || profile.verificationStatus === "VERIFIED"} onChanged={() => loadVerification(true)} />
+                  <VerificationEvidence stage={data.stage ?? "STUDENT"} items={data.evidence} locked={profile.verificationStatus === "PENDING" || profile.verificationStatus === "VERIFIED"} onChanged={() => loadVerification(true)} />
                 </Section>
 
                 {/* WHAT IS REVIEWED */}
@@ -724,7 +727,7 @@ export default function AcademicMateVerificationPage() {
                     <Icon name="user" className="mt-0.5 h-4 w-4 shrink-0 text-[#7d1f2a]" />
                     <div>
                       <p className="text-[11px] text-[#8a7f7a]">Student profile</p>
-                      <p className="mt-0.5 text-sm font-medium text-[#282321]">Active</p>
+                      <p className="mt-0.5 text-sm font-medium text-[#282321]">{student.status === "COMPLETED" ? "Awaiting graduation" : student.status === "GRADUATED" ? "Graduated" : "Active"}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -733,7 +736,12 @@ export default function AcademicMateVerificationPage() {
                       <p className="text-[11px] text-[#8a7f7a]">Programme</p>
                       <p className="mt-0.5 text-sm font-medium text-[#282321]">{student.programme.name}</p>
                       <p className="mt-0.5 text-xs text-[#8a7f7a]">
-                        {student.programme.code} · Year {student.programmeYear.yearNumber}
+                        {student.programme.code} ·{" "}
+                        {student.status === "GRADUATED"
+                          ? `Graduated${student.graduationYear ? ` ${student.graduationYear}` : ""}`
+                          : student.status === "COMPLETED"
+                            ? `Graduating${student.graduationYear ? ` ${student.graduationYear}` : ""}`
+                            : `Year ${student.programmeYear.yearNumber}`}
                       </p>
                     </div>
                   </div>

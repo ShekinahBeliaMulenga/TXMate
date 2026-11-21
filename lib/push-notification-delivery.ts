@@ -84,9 +84,9 @@ function notificationUrl(type: string, data: Record<string, unknown>): string {
   if (isSafeInternalUrl(data.conversationUrl)) return data.conversationUrl;
   if (type === "NEW_MESSAGE") return "/student/messages";
   if (type === "MATE_REQUEST") return "/student/academic-mate/requests";
-  if (typeof data.sessionId === "string") return "/student/sessions";
+  if (typeof data.sessionId === "string") return `/student/sessions?session=${encodeURIComponent(data.sessionId)}`;
   if (typeof data.requestId === "string") return "/student/requests";
-  return "/";
+  return "/student/dashboard";
 }
 
 function firebaseData(notification: NotificationRecord): Record<string, string> {
@@ -179,6 +179,7 @@ async function processNotifications(db: PrismaClient, notifications: Notificatio
     });
     if (claim.count !== 1) return;
 
+    try {
     const targets = subscriptionsByUser.get(delivery.notification.userId) ?? [];
     const data = firebaseData(delivery.notification);
     const results = await Promise.allSettled(targets.map(async ({ fid }) => {
@@ -233,7 +234,49 @@ async function processNotifications(db: PrismaClient, notifications: Notificatio
       where: { id: delivery.id },
       data: { status: "FAILED", failureReason: failureSummary },
     });
+    } catch (error) {
+      // Never leave a claimed row pending: an unexpected error here would otherwise stop this notification
+      // from ever being retried by the recovery pass, and would reject the whole batch.
+      console.error(`[push] Unexpected error delivering notification ${delivery.notificationId}:`, error);
+      await db.notificationDelivery.update({ where: { id: delivery.id }, data: { status: "FAILED", failureReason: "Unexpected error while sending." } }).catch(() => undefined);
+    }
   }));
+}
+
+const STALE_CLAIM_MS = 10 * 60 * 1000;
+const GIVE_UP_AFTER_MS = 24 * 60 * 60 * 1000;
+const RECOVERY_BATCH = 100;
+
+/**
+ * Finds deliveries that were claimed but never finished (the server stopped mid-send) and tries them again.
+ * Ones older than a day are closed as failed, since an old reminder is no use. A retry can in rare cases
+ * send a push twice, which is the safer side of "at least once". Safe to run from several processes:
+ * each row is reset with a conditional update, so only one run picks it up.
+ */
+export async function recoverStalePushDeliveries(db: PrismaClient, now = new Date()) {
+  const staleBefore = new Date(now.getTime() - STALE_CLAIM_MS);
+  const closed = await db.notificationDelivery.updateMany({
+    where: { channel: "PUSH", status: "PENDING", attemptedAt: { lt: staleBefore }, createdAt: { lt: new Date(now.getTime() - GIVE_UP_AFTER_MS) } },
+    data: { status: "FAILED", failureReason: "Sending was interrupted and the notification is too old to resend." },
+  });
+  const stale = await db.notificationDelivery.findMany({
+    where: { channel: "PUSH", status: "PENDING", attemptedAt: { lt: staleBefore } },
+    orderBy: { createdAt: "asc" },
+    take: RECOVERY_BATCH,
+    select: { id: true, notificationId: true },
+  });
+  if (!stale.length) return { retried: 0, closed: closed.count };
+  const reset = await db.notificationDelivery.updateMany({
+    where: { id: { in: stale.map(({ id }) => id) }, status: "PENDING", attemptedAt: { lt: staleBefore } },
+    data: { attemptedAt: null },
+  });
+  if (reset.count === 0) return { retried: 0, closed: closed.count };
+  const notifications = await db.notification.findMany({
+    where: { id: { in: stale.map(({ notificationId }) => notificationId) } },
+    select: { id: true, userId: true, type: true, title: true, body: true, data: true },
+  });
+  await processNotifications(db, notifications);
+  return { retried: reset.count, closed: closed.count };
 }
 
 export async function dispatchPushForNotification(db: PrismaClient, notificationId: string) {

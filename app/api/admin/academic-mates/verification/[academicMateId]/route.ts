@@ -3,7 +3,7 @@ import { authorizeAdmin, type AdminContext } from "@/lib/admin/guard";
 import { recordAudit } from "@/lib/admin/audit";
 import { canAccessUniversity as adminCanAccessUniversity } from "@/lib/admin/permissions";
 import { prisma } from "@/lib/prisma";
-import { blockersForApproval, exceptionProblem, purgeDate } from "@/lib/verification-evidence";
+import { applicantStage, blockersForApproval, exceptionProblem, isMateEligibleStatus, purgeDate } from "@/lib/verification-evidence";
 type VerificationDecision = "VERIFIED" | "REJECTED";
 function canAccessUniversity(admin: AdminContext, universityId: string) {
     return adminCanAccessUniversity(admin.scope, universityId);
@@ -85,6 +85,7 @@ export async function GET(
                             studentId: true,
                             gender: true,
                             status: true,
+                            graduationYear: true,
                             programme: {
                                 select: {
                                     id: true,
@@ -479,7 +480,8 @@ export async function GET(
                 reviewedBy: item.reviewedByAdmin?.user.name ?? null,
                 uploadedAt: item.createdAt.toISOString(),
             })),
-            evidenceBlockers: blockersForApproval(academicMate.evidence),
+            evidenceBlockers: blockersForApproval(academicMate.evidence, applicantStage(academicMate.studentProfile?.status)),
+            applicantStage: applicantStage(academicMate.studentProfile?.status),
             canApproveException: admin.role === "PLATFORM_ADMIN",
             verificationHistory:
                 academicMate.verificationHistory.map(
@@ -701,17 +703,19 @@ export async function PATCH(
         }
         if (
             !academicMate.studentProfileId ||
-            academicMate.studentProfile?.status !==
-            "ACTIVE"
+            !isMateEligibleStatus(
+                academicMate.studentProfile?.status,
+            )
         ) {
             return NextResponse.json(
                 {
                     error:
-                        "The linked student profile is not active.",
+                        "The linked student profile is not eligible. It must be active, awaiting graduation or graduated.",
                 },
                 { status: 409 },
             );
         }
+        const stage = applicantStage(academicMate.studentProfile?.status);
         const reviewedAt = new Date();
         const result = await prisma.$transaction(
             async (tx) => {
@@ -750,7 +754,7 @@ export async function PATCH(
                     where: { academicMateProfileId: academicMate.id },
                     select: { kind: true, reviewStatus: true },
                 });
-                const blockers = decision === "VERIFIED" ? blockersForApproval(evidence) : [];
+                const blockers = decision === "VERIFIED" ? blockersForApproval(evidence, stage) : [];
                 // Missing or unreviewed documents can only be waived by a platform admin, with a written reason that is audited.
                 if (blockers.length > 0 && (!exceptionReason || exceptionProblem(admin.role, exceptionReason))) {
                     throw new Error(exceptionReason ? "EXCEPTION_NOT_ALLOWED" : "EVIDENCE_INCOMPLETE");

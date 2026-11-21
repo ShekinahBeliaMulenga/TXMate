@@ -42,7 +42,8 @@ type StudentData = {
   id: string;
   studentId: string;
   gender: "MALE" | "FEMALE";
-  status: "ACTIVE" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+  status: "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+  graduationYear?: number | null;
 
   programme: {
     id: string;
@@ -186,6 +187,7 @@ type DetailResponse = {
   verificationHistory: VerificationHistory[];
   evidence: AdminEvidence[];
   evidenceBlockers: string[];
+  applicantStage?: "STUDENT" | "COMPLETED" | "GRADUATED";
   canApproveException?: boolean;
 };
 
@@ -514,6 +516,11 @@ const STATUS_TONE: Record<
     dot: "bg-red-500",
     light: "text-red-800",
     dark: "text-red-300",
+  },
+  COMPLETED: {
+    dot: "bg-sky-400",
+    light: "text-sky-800",
+    dark: "text-sky-300",
   },
   GRADUATED: {
     dot: "bg-sky-500",
@@ -864,8 +871,8 @@ export default function AcademicMateVerificationDetailPage() {
 
     const checklist = [
       {
-        label: "Active student profile",
-        complete: student?.status === "ACTIVE",
+        label: student?.status === "GRADUATED" ? "Graduate profile" : student?.status === "COMPLETED" ? "Profile awaiting graduation" : "Active student profile",
+        complete: student?.status === "ACTIVE" || student?.status === "COMPLETED" || student?.status === "GRADUATED",
       },
       {
         label: "Headline provided",
@@ -884,7 +891,7 @@ export default function AcademicMateVerificationDetailPage() {
         complete: Boolean(student?.programme && student.programmeYear),
       },
       {
-        label: "Identity documents accepted",
+        label: "Identity and proof documents accepted",
         complete: data.evidenceBlockers.length === 0,
       },
     ];
@@ -1214,7 +1221,7 @@ export default function AcademicMateVerificationDetailPage() {
                           <>
                             {student.programme.name}
                             <span className="block text-sm text-stone-500">
-                              Year {student.programmeYear.yearNumber}
+                              {student.status === "GRADUATED" ? `Graduated${student.graduationYear ? ` ${student.graduationYear}` : ""}` : student.status === "COMPLETED" ? `Graduating${student.graduationYear ? ` ${student.graduationYear}` : ""}` : `Year ${student.programmeYear.yearNumber}`}
                             </span>
                           </>
                         ) : (
@@ -1287,8 +1294,12 @@ export default function AcademicMateVerificationDetailPage() {
                           </span>
                         </Field>
 
-                        <Field label="Programme year">
-                          Year {student.programmeYear.yearNumber}
+                        <Field label={student.status === "ACTIVE" ? "Programme year" : "Graduation"}>
+                          {student.status === "GRADUATED"
+                            ? `Graduated${student.graduationYear ? ` in ${student.graduationYear}` : ""}`
+                            : student.status === "COMPLETED"
+                              ? `Awaiting graduation${student.graduationYear ? ` in ${student.graduationYear}` : ""}`
+                              : `Year ${student.programmeYear.yearNumber}`}
                         </Field>
                       </dl>
                     ) : (

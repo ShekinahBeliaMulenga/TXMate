@@ -479,6 +479,8 @@ export default function AcademicMateOfferingsPage() {
   }, []);
 
   useEffect(() => {
+    // Loads the page's data on mount; the state is set once the request returns.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadData();
   }, [loadData]);
 

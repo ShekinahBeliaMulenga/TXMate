@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PhoneField from "@/components/ui/phone-field";
+import { EARLIEST_GRADUATION_YEAR, MAX_YEARS_UNTIL_GRADUATION } from "@/lib/graduate-rules";
 import { DEFAULT_PHONE_COUNTRY, PHONE_FORMAT_MESSAGE, parsePhone, type CountryCode } from "@/lib/phone";
 
 type University = {
@@ -79,6 +80,20 @@ type SuccessCourse = {
     name: string;
   };
 };
+
+/** What the person is at the moment: still studying, finished and waiting to graduate, or already graduated. */
+type AccountStage = "STUDENT" | "COMPLETED" | "GRADUATED";
+
+const STAGE_OPTIONS: { value: AccountStage; title: string; text: string }[] = [
+  { value: "STUDENT", title: "Current student", text: "I am studying at the moment." },
+  { value: "COMPLETED", title: "Finished, awaiting graduation", text: "My results are out and I am waiting to graduate." },
+  { value: "GRADUATED", title: "Graduated", text: "I already have my degree." },
+];
+
+/** The calendar year in Zambia, so the year lists match what the server accepts. */
+function zambiaCalendarYear(): number {
+  return Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Africa/Lusaka" }).format(new Date()));
+}
 
 type PhoneCheck = {
   phone: string;
@@ -415,9 +430,13 @@ export default function StudentOnboardingForm({ userName }: Props) {
 
   const [error, setError] = useState("");
   const [alreadyOnboarded, setAlreadyOnboarded] = useState(false);
+  const [accountStage, setAccountStage] = useState<AccountStage>("STUDENT");
+  const [graduationYear, setGraduationYear] = useState("");
+  const isGraduate = accountStage !== "STUDENT";
   const [success, setSuccess] = useState<{
     academicYear: string;
     courses: SuccessCourse[];
+    graduate: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -577,7 +596,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
   }, [departmentId]);
 
   useEffect(() => {
-    if (!programmeId) return;
+    if (!programmeId || isGraduate) return;
 
     const controller = new AbortController();
 
@@ -613,7 +632,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
     void loadYears();
 
     return () => controller.abort();
-  }, [programmeId]);
+  }, [programmeId, isGraduate]);
 
   useEffect(() => {
     if (!programmeYearId) return;
@@ -744,6 +763,17 @@ export default function StudentOnboardingForm({ userName }: Props) {
     return Array.from(groups.values());
   }, [programmeCourses]);
 
+  const graduationYearOptions = useMemo(() => {
+    const thisYear = zambiaCalendarYear();
+    const years: number[] = [];
+    if (accountStage === "COMPLETED") {
+      for (let year = thisYear; year <= thisYear + MAX_YEARS_UNTIL_GRADUATION; year++) years.push(year);
+    } else {
+      for (let year = thisYear; year >= EARLIEST_GRADUATION_YEAR; year--) years.push(year);
+    }
+    return years;
+  }, [accountStage]);
+
   const compulsoryCourses = useMemo(
     () => programmeCourses.filter((course) => course.isCompulsory),
     [programmeCourses]
@@ -800,6 +830,17 @@ export default function StudentOnboardingForm({ userName }: Props) {
 
     setSelectedElectiveCourseIds((current) => [...current, courseId]);
     setError("");
+  }
+
+  function handleStageChange(value: AccountStage) {
+    setAccountStage(value);
+    // A graduate has no year of study or courses, and a different list of graduation years.
+    setGraduationYear("");
+    setProgrammeYearId("");
+    setProgrammeCourses([]);
+    setSelectedElectiveCourseIds([]);
+    setError("");
+    setSuccess(null);
   }
 
   function resetBelowUniversity() {
@@ -903,7 +944,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
       !schoolId ||
       !departmentId ||
       !programmeId ||
-      !programmeYearId ||
+      !(isGraduate ? graduationYear : programmeYearId) ||
       !studentId ||
       !gender ||
       !informationConfirmed
@@ -931,7 +972,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
       return;
     }
 
-    const electiveError = validateElectiveSelections();
+    const electiveError = isGraduate ? null : validateElectiveSelections();
 
     if (electiveError) {
       setError(electiveError);
@@ -939,7 +980,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
       return;
     }
 
-    if (programmeCourses.length === 0 && !loadingCourses) {
+    if (!isGraduate && programmeCourses.length === 0 && !loadingCourses) {
       setError("No courses are configured for this programme year.");
 
       return;
@@ -958,12 +999,13 @@ export default function StudentOnboardingForm({ userName }: Props) {
           schoolId,
           departmentId,
           programmeId,
-          programmeYearId,
           studentId,
           gender,
           phoneNumber: phoneE164 || undefined,
-          selectedElectiveCourseIds,
           informationConfirmed,
+          ...(isGraduate
+            ? { accountType: "GRADUATE", graduateStage: accountStage, graduationYear: Number(graduationYear) }
+            : { programmeYearId, selectedElectiveCourseIds }),
         }),
       });
 
@@ -1017,6 +1059,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
       setSuccess({
         academicYear: data.academicYear?.name ?? "Current academic year",
         courses: data.courses ?? [],
+        graduate: isGraduate,
       });
     } catch (err) {
       setError(
@@ -1096,12 +1139,14 @@ export default function StudentOnboardingForm({ userName }: Props) {
               You&apos;re ready to use TXMate, {userName.split(" ")[0]}.
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-stone-600">
-              Your academic profile has been created and your programme
-              courses have been assigned for {success.academicYear}.
+              {success.graduate
+                ? "Your graduate profile has been created."
+                : `Your academic profile has been created and your programme courses have been assigned for ${success.academicYear}.`}
             </p>
           </div>
         </div>
 
+        {!success.graduate && (
         <div className="px-5 py-6 sm:px-8">
           <div className="mb-3 flex items-baseline justify-between gap-4">
             <h3 className="text-sm font-semibold text-stone-900">
@@ -1136,6 +1181,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
             ))}
           </ul>
         </div>
+        )}
 
         <AccountActions />
       </section>
@@ -1145,7 +1191,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
   /* ---------- progress ---------- */
 
   const academicDone = Boolean(
-    universityId && schoolId && departmentId && programmeId && programmeYearId
+    universityId && schoolId && departmentId && programmeId && (isGraduate ? graduationYear : programmeYearId)
   );
   const personalDone = Boolean(
     studentId && gender && !phoneError && !phoneTaken
@@ -1159,7 +1205,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
   const steps: { label: string; done: boolean }[] = [
     { label: "Academic", done: academicDone },
     { label: "Personal", done: personalDone },
-    { label: "Courses", done: coursesDone },
+    ...(isGraduate ? [] : [{ label: "Courses", done: coursesDone }]),
     { label: "Confirm", done: informationConfirmed },
   ];
   const completedSteps = steps.filter((step) => step.done).length;
@@ -1232,8 +1278,46 @@ export default function StudentOnboardingForm({ userName }: Props) {
       >
         <div className="divide-y divide-stone-200">
           <FormSection
+            title="Where you are"
+            description="Tell us whether you are still studying, have finished, or have already graduated."
+          >
+            <fieldset disabled={submitting}>
+              <legend className="sr-only">Where you are</legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {STAGE_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3.5 transition-colors ${
+                      accountStage === option.value
+                        ? "border-[#7d1f2a] bg-[#7d1f2a]/[0.04]"
+                        : "border-stone-200 hover:border-stone-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="accountStage"
+                      value={option.value}
+                      checked={accountStage === option.value}
+                      onChange={() => handleStageChange(option.value)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-[#7d1f2a]"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-stone-900">{option.title}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-stone-500">{option.text}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </FormSection>
+
+          <FormSection
             title="Academic details"
-            description="Select the academic structure that matches your current enrolment."
+            description={
+              isGraduate
+                ? "Select the programme you completed."
+                : "Select the academic structure that matches your current enrolment."
+            }
           >
             <div className="grid grid-cols-1 items-start gap-x-5 gap-y-5 sm:grid-cols-2">
               <Field label="University" required className="sm:col-span-2">
@@ -1325,6 +1409,28 @@ export default function StudentOnboardingForm({ userName }: Props) {
                 </Select>
               </Field>
 
+              {isGraduate ? (
+                <Field
+                  label={accountStage === "COMPLETED" ? "Expected graduation year" : "Year you graduated"}
+                  required
+                >
+                  <Select
+                    value={graduationYear}
+                    onChange={(event) => {
+                      setGraduationYear(event.target.value);
+                      setError("");
+                    }}
+                    disabled={submitting}
+                  >
+                    <option value="">Select year</option>
+                    {graduationYearOptions.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              ) : (
               <Field label="Year of study" required>
                 <Select
                   value={programmeYearId}
@@ -1345,6 +1451,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
                   ))}
                 </Select>
               </Field>
+              )}
             </div>
           </FormSection>
 
@@ -1435,7 +1542,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
             </div>
           </FormSection>
 
-          {programmeYearId && (
+          {!isGraduate && programmeYearId && (
             <FormSection
               title="Programme courses"
               description="Compulsory courses are included automatically. Select the electives you actually take."
@@ -1666,7 +1773,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
               !universityId ||
               !schoolId ||
               !programmeId ||
-              !programmeYearId ||
+              !(isGraduate ? graduationYear : programmeYearId) ||
               !informationConfirmed
             }
             className={primaryButtonClass}

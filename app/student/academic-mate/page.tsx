@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -69,7 +70,7 @@ export default function AcademicMatePage() {
         setLoading(true);
         setError("");
         const response = await fetch("/api/student/academic-mate/profile", { method: "GET", cache: "no-store", headers: { Accept: "application/json" } });
-        const body = (await response.json()) as ProfileData | ApiError;
+        const body = (await readJson(response)) as ProfileData | ApiError;
         if (cancelled) return;
         if (!response.ok) throw new Error("error" in body && body.error ? body.error : "Unable to load your Academic Mate profile.");
         if (!("profile" in body)) throw new Error("The server returned an invalid Academic Mate profile.");

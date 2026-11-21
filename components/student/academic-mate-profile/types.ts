@@ -4,7 +4,7 @@ export type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECT
 export type MateOfferingStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 export type MateOfferingRateType = "PER_SESSION" | "PER_HOUR" | "PER_WEEK" | "PER_MONTH" | "PER_COURSE" | "CUSTOM" | "FREE";
 export type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
-export type StudentStatus = "ACTIVE" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+export type StudentStatus = "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
 export type RequestStatus = "REQUESTED" | "ACCEPTED";
 
 export type Offering = {

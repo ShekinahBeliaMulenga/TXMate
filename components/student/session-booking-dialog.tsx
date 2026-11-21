@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useState } from "react";
 
 type BookingSlot = {
@@ -75,7 +76,7 @@ export default function SessionBookingDialog({
           },
         );
 
-        const body = (await response.json()) as SlotsResponse;
+        const body = (await readJson(response)) as SlotsResponse;
 
         if (!response.ok) {
           throw new Error(body.error || "Unable to load available slots.");
@@ -134,7 +135,7 @@ export default function SessionBookingDialog({
         },
       );
 
-      const body = (await response.json()) as BookingResponse;
+      const body = (await readJson(response)) as BookingResponse;
 
       if (!response.ok) {
         throw new Error(body.error || "Unable to book this session.");

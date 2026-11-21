@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { firebaseAdminMessaging } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +28,8 @@ export async function POST() {
     }
     if (!subscriptions.length) return NextResponse.json({ error: "No valid push registration found. Enable notifications again to register this browser." }, { status: 404 });
 
+    // Loaded on demand: the module throws at import when Firebase is not configured, which must not break the build.
+    const { firebaseAdminMessaging } = await import("@/lib/firebase-admin");
     const results = await Promise.allSettled(subscriptions.map(({ fid }) => firebaseAdminMessaging.send({
       token: fid,
       notification: { title: "TXMate test notification", body: "Your browser is connected to TXMate notifications." },

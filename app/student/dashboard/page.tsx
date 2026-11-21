@@ -1,4 +1,6 @@
 "use client";
+
+import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -581,7 +583,7 @@ export default function StudentDashboardPage() {
         setLoading(true);
         setError(null);
         const response = await fetch("/api/student/dashboard", { method: "GET", headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal });
-        const body = (await response.json()) as DashboardResponse;
+        const body = (await readJson(response)) as DashboardResponse;
         if (!response.ok) throw new Error(body.error || "Unable to load your dashboard.");
         setData(body);
       } catch (err) {

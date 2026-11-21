@@ -63,10 +63,12 @@ const SESSIONS = [
 
 let listDirectory: typeof import("../lib/admin/ops").listDirectory;
 beforeAll(async () => {
+  /* eslint-disable @typescript-eslint/no-explicit-any -- a stand-in for the Prisma delegate */
   const table = (rows: any[]) => ({
     count: async ({ where }: any) => rows.filter((row) => matches(row, where)).length,
     findMany: async ({ where, skip = 0, take = 1000 }: any) => rows.filter((row) => matches(row, where)).sort((a, b) => +b.scheduledStart - +a.scheduledStart).slice(skip, skip + take),
   });
+  /* eslint-enable @typescript-eslint/no-explicit-any */
   mock.module("@/lib/prisma", () => ({ prisma: { tutoringSession: table(SESSIONS), mateRequest: table([]) } }));
   ({ listDirectory } = await import("../lib/admin/ops"));
 });

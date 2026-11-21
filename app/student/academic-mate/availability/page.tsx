@@ -165,6 +165,19 @@ export default function AcademicMateAvailabilityPage() {
     return Array.from(groups.entries());
   }, [availability]);
 
+  const [courseQuery, setCourseQuery] = useState("");
+  // Matches the course code, name or offering title, so a long list can be narrowed down quickly.
+  const visibleGroups = useMemo(() => {
+    const text = courseQuery.trim().toLowerCase();
+    if (!text) return groupedAvailability;
+    return groupedAvailability.filter(([offeringId, entries]) => {
+      const fallback = offerings.find((offering) => offering.id === offeringId);
+      const course = entries[0].mateOffering?.course ?? fallback?.course;
+      const title = entries[0].mateOffering?.title ?? fallback?.title ?? "";
+      return `${course?.code ?? ""} ${course?.name ?? ""} ${title}`.toLowerCase().includes(text);
+    });
+  }, [groupedAvailability, offerings, courseQuery]);
+
   const activeSlotsCount = useMemo(() => availability.filter((item) => item.isActive).length, [availability]);
   const inactiveSlotsCount = availability.length - activeSlotsCount;
 
@@ -616,7 +629,26 @@ export default function AcademicMateAvailabilityPage() {
                       </div>
                     ) : (
                       <div className="space-y-5">
-                        {groupedAvailability.map(([offeringId, entries]) => {
+                        {groupedAvailability.length > 1 && (
+                          <div className="relative">
+                            <label htmlFor="availability-course-filter" className="sr-only">Filter your availability by course</label>
+                            <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a8e86]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                            <input
+                              id="availability-course-filter"
+                              type="search"
+                              value={courseQuery}
+                              onChange={(event) => setCourseQuery(event.target.value)}
+                              placeholder="Filter by course code or name"
+                              className="h-11 w-full rounded-xl border border-[#e2d8d0] bg-white pl-10 pr-4 text-base outline-none transition placeholder:text-[#a99d95] focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10 sm:text-sm"
+                            />
+                          </div>
+                        )}
+                        {visibleGroups.length === 0 && (
+                          <p role="status" className="rounded-xl border border-dashed border-[#d8cec5] bg-white px-4 py-8 text-center text-sm text-[#6d6260]">
+                            No course matches “{courseQuery.trim()}”. <button type="button" onClick={() => setCourseQuery("")} className="font-semibold text-[#7d1f2a] hover:underline">Clear filter</button>
+                          </p>
+                        )}
+                        {visibleGroups.map(([offeringId, entries]) => {
                           const fallback = offerings.find((offering) => offering.id === offeringId);
                           const course = entries[0].mateOffering?.course ?? fallback?.course;
                           const title = entries[0].mateOffering?.title ?? fallback?.title ?? null;

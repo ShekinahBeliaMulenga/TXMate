@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const ENDPOINT = "/api/student/academic-mate/requests/pending-count";
@@ -49,7 +50,7 @@ export function usePendingRequestCount() {
 
       if (!response.ok) return; // keep the last known count
 
-      const body = (await response.json()) as { count?: unknown };
+      const body = (await readJson(response)) as { count?: unknown };
 
       if (
         !controller.signal.aborted &&

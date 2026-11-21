@@ -56,7 +56,7 @@ export async function getDashboardMetrics(admin: AdminContext): Promise<Dashboar
   const platform = isPlatformWide(admin.scope);
 
   const [studentStatus, mateStatus, verification, offerings, requests, sessions, arrangementsActive, attendance, completion, disputes, newStudents, newMates, admins, adminActions, failed, health] = await Promise.all([
-    countEach(["ACTIVE", "SUSPENDED", "GRADUATED", "WITHDRAWN"] as const, (status) => prisma.studentProfile.count({ where: { status, ...scope } })),
+    countEach(["ACTIVE", "COMPLETED", "SUSPENDED", "GRADUATED", "WITHDRAWN"] as const, (status) => prisma.studentProfile.count({ where: { status, ...scope } })),
     countEach(["ACTIVE", "SUSPENDED", "INACTIVE"] as const, (status) => prisma.academicMateProfile.count({ where: { status, ...scope } })),
     countEach(["UNVERIFIED", "PENDING", "VERIFIED", "REJECTED"] as const, (verificationStatus) => prisma.academicMateProfile.count({ where: { verificationStatus, ...scope } })),
     countEach(["ACTIVE", "INACTIVE", "SUSPENDED"] as const, (status) => prisma.mateOffering.count({ where: { status, ...scope } })),

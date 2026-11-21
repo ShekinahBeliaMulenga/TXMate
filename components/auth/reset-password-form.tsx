@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { resetErrorMessage } from "@/lib/auth-policy";
-import { PASSWORD_MIN_LENGTH, validateSetPassword, type SetPasswordErrors } from "@/lib/password-policy";
+import PasswordRules from "@/components/auth/password-rules";
+import { validateSetPassword, type SetPasswordErrors } from "@/lib/password-policy";
 
 const INPUT = "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-[#6b1728] focus:ring-4 focus:ring-[#6b1728]/10 disabled:cursor-not-allowed disabled:bg-gray-50 sm:text-sm";
 
@@ -64,7 +65,8 @@ export default function ResetPasswordForm({ variant }: { variant: "reset" | "inv
           <div>
             <label htmlFor="reset-new" className="mb-1.5 block text-sm font-medium text-gray-800">New password</label>
             <input id="reset-new" type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} disabled={busy} className={INPUT} />
-            {errors.next ? <p role="alert" className="mt-1 text-xs text-red-700">{errors.next}</p> : <p className="mt-1 text-xs text-gray-500">At least {PASSWORD_MIN_LENGTH} characters.</p>}
+            {errors.next ? <p role="alert" className="mt-1 text-xs text-red-700">{errors.next}</p> : null}
+            <PasswordRules value={next} />
           </div>
           <div>
             <label htmlFor="reset-confirm" className="mb-1.5 block text-sm font-medium text-gray-800">Confirm new password</label>

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { findGroupMovePartnerIds, getMateBusyStarts } from "@/lib/mate-conflicts";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
 
 export const runtime = "nodejs";
@@ -207,6 +208,7 @@ export async function PATCH(
                   arrangementId: true,
                   status: true,
                   scheduledStart: true,
+                  scheduledEnd: true,
                   occurrenceSlotStart: true,
                   request: {
                     select: {
@@ -400,6 +402,25 @@ export async function PATCH(
         });
 
         if (conflict) return { kind: "conflict" as const };
+
+        // Re-checked at acceptance: the mate may have taken another session at that time since it was proposed.
+        // Group-mates offered this same new time are moving with this student, so they don't block it.
+        const movingTogether = await findGroupMovePartnerIds(tx, {
+          sessionId,
+          offeringId: current.session.request.offering.id,
+          scheduledStart: current.session.scheduledStart,
+          scheduledEnd: current.session.scheduledEnd,
+          proposedStart: current.proposedStart,
+        });
+        const mateBusy = await getMateBusyStarts(tx, {
+          academicMateProfileId: mate.id,
+          offeringId: current.session.request.offering.id,
+          durationMinutes: current.session.request.offering.sessionDurationMinutes,
+          occurrenceStarts: [current.proposedStart],
+          excludeArrangementId: current.session.arrangementId,
+          excludeSessionIds: movingTogether,
+        });
+        if (mateBusy.size > 0) return { kind: "conflict" as const };
 
         if (currentOneTimeCancelled) {
           const competingArrangement = await tx.mateRequest.findFirst({

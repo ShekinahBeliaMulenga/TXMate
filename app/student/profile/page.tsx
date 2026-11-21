@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 type ProfileVisibility = "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
-type StudentStatus = "ACTIVE" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+type StudentStatus = "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
 type StudentCourseStatus = "ENROLLED" | "COMPLETED" | "DROPPED" | "REPEATING";
 
 type StudentCourse = {
@@ -51,8 +51,8 @@ type StudentProfileResponse = {
 
 // --- Styles and Labels ---
 
-const statusDot: Record<StudentStatus, string> = { ACTIVE: "bg-emerald-500", GRADUATED: "bg-sky-500", SUSPENDED: "bg-amber-500", WITHDRAWN: "bg-stone-400" };
-const statusLabel: Record<StudentStatus, string> = { ACTIVE: "Active", GRADUATED: "Graduated", SUSPENDED: "Suspended", WITHDRAWN: "Withdrawn" };
+const statusDot: Record<StudentStatus, string> = { ACTIVE: "bg-emerald-500", COMPLETED: "bg-sky-400", GRADUATED: "bg-sky-500", SUSPENDED: "bg-amber-500", WITHDRAWN: "bg-stone-400" };
+const statusLabel: Record<StudentStatus, string> = { ACTIVE: "Active", COMPLETED: "Awaiting graduation", GRADUATED: "Graduated", SUSPENDED: "Suspended", WITHDRAWN: "Withdrawn" };
 const courseStatusLabel: Record<StudentCourseStatus, string> = { ENROLLED: "Enrolled", COMPLETED: "Completed", DROPPED: "Dropped", REPEATING: "Repeating" };
 const visibilityLabel: Record<ProfileVisibility, string> = { PUBLIC: "Public Profile", MEMBERS_ONLY: "TXMate Members", PRIVATE: "Private Profile" };
 

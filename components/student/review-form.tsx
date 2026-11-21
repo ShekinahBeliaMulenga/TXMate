@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useState } from "react";
 import { REVIEW_COMMENT_MAX } from "@/lib/reviews";
 import { CheckIcon, Glyph, PrimaryButton } from "./session-ui";
@@ -58,10 +59,10 @@ export default function ReviewForm({ sessionId, onSaved }: { sessionId: string; 
     try {
       const response = await fetch(`/api/student/sessions/${encodeURIComponent(sessionId)}/review`, { cache: "no-store", signal });
       if (!response.ok) return;
-      setState(await response.json() as State);
+      setState(await readJson(response) as State);
     } catch { /* The review box simply stays hidden if this fails. */ }
   }, [sessionId]);
-  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
   async function save() {
     if (busy || rating < 1) return;

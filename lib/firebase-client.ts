@@ -26,7 +26,7 @@ function showForegroundNotification(payload: MessagePayload) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const title = payload.notification?.title || payload.data?.title || "TXMate";
   const body = payload.notification?.body || payload.data?.body || "You have a new notification.";
-  const targetUrl = typeof payload.data?.url === "string" ? payload.data.url : "/";
+  const targetUrl = typeof payload.data?.url === "string" ? payload.data.url : "/student/dashboard";
   void navigator.serviceWorker.ready
     .then((registration) => registration.showNotification(title, {
       body,

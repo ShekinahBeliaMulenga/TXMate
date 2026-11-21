@@ -1,8 +1,10 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { BodyTooLargeError, readLimitedJson } from "@/lib/read-limited-body";
 import { prisma } from "@/lib/prisma";
 import { uniqueViolationTarget } from "@/lib/db-errors";
+import { finalProgrammeYear, parseAccountType, validateGraduateDetails, zambiaYear } from "@/lib/graduate-rules";
 import { PHONE_FORMAT_MESSAGE, PHONE_TAKEN_MESSAGE, normalizePhone, phoneVariants } from "@/lib/phone";
 
 export const runtime = "nodejs";
@@ -12,6 +14,8 @@ type StudentOnboardingInput = {
   universityId?: unknown; schoolId?: unknown; departmentId?: unknown; programmeId?: unknown;
   programmeYearId?: unknown; studentId?: unknown; gender?: unknown; phoneNumber?: unknown;
   informationConfirmed?: unknown; selectedElectiveCourseIds?: unknown;
+  /** "STUDENT" (the default) or "GRADUATE". */
+  accountType?: unknown; graduateStage?: unknown; graduationYear?: unknown;
 };
 
 const MAX_BODY_SIZE = 10_000;
@@ -56,13 +60,11 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return fail("You must be signed in to complete onboarding.", 401);
 
-    const contentLength = Number(request.headers.get("content-length"));
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_SIZE) return fail("Request body is too large.", 413);
-
     let body: StudentOnboardingInput;
     try {
-      body = (await request.json()) as StudentOnboardingInput;
-    } catch {
+      body = (await readLimitedJson(request, MAX_BODY_SIZE)) as StudentOnboardingInput;
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) return fail("Request body is too large.", 413);
       return fail("Request body must contain valid JSON.", 400);
     }
     if (!body || typeof body !== "object") return fail("Request body must contain valid JSON.", 400);
@@ -71,9 +73,14 @@ export async function POST(request: Request) {
       return fail("You must confirm that the information you provided is accurate before completing onboarding.", 400);
     }
 
+    const accountType = parseAccountType(body.accountType);
+    if (!accountType) return fail("Account type must be STUDENT or GRADUATE.", 400);
+    const isGraduate = accountType === "GRADUATE";
+
+    // A graduate has no current year; the server uses the programme's final year instead.
     const requiredFields: Array<[string, unknown]> = [
       ["universityId", body.universityId], ["schoolId", body.schoolId], ["departmentId", body.departmentId],
-      ["programmeId", body.programmeId], ["programmeYearId", body.programmeYearId],
+      ["programmeId", body.programmeId], ...(isGraduate ? [] : ([["programmeYearId", body.programmeYearId]] as Array<[string, unknown]>)),
       ["studentId", body.studentId], ["gender", body.gender],
     ];
     for (const [field, value] of requiredFields) {
@@ -84,7 +91,7 @@ export async function POST(request: Request) {
     const schoolId = (body.schoolId as string).trim();
     const departmentId = (body.departmentId as string).trim();
     const programmeId = (body.programmeId as string).trim();
-    const programmeYearId = (body.programmeYearId as string).trim();
+    const programmeYearId = isGraduate ? "" : (body.programmeYearId as string).trim();
     const studentId = (body.studentId as string).trim();
     const gender = (body.gender as string).trim();
 
@@ -98,7 +105,14 @@ export async function POST(request: Request) {
       if (!phoneNumber) return fail(PHONE_FORMAT_MESSAGE, 400);
     }
 
-    const selectedElectiveCourseIds = normalizeIdArray(body.selectedElectiveCourseIds);
+    let graduate: { stage: "COMPLETED" | "GRADUATED"; graduationYear: number } | null = null;
+    if (isGraduate) {
+      const details = validateGraduateDetails(body.graduateStage, body.graduationYear, zambiaYear(new Date()));
+      if (!details.ok) return fail(details.error, 400);
+      graduate = { stage: details.value.stage, graduationYear: details.value.graduationYear };
+    }
+
+    const selectedElectiveCourseIds = isGraduate ? [] : normalizeIdArray(body.selectedElectiveCourseIds);
     if (selectedElectiveCourseIds === null) return fail("selectedElectiveCourseIds must be an array of course IDs.", 400);
 
     // Prevent a user from creating more than one student profile.
@@ -151,6 +165,30 @@ export async function POST(request: Request) {
       select: { id: true, code: true, name: true },
     });
     if (!programme) return fail("Selected programme does not belong to this department, school, and university.", 400);
+
+    if (graduate) {
+      const finalYear = finalProgrammeYear(await prisma.programmeYear.findMany({ where: { programmeId: programme.id }, select: { id: true, yearNumber: true } }));
+      if (!finalYear) return fail("The selected programme has no years configured. Contact an administrator.", 409);
+      const graduateProfile = await prisma.studentProfile.create({
+        data: {
+          userId: session.user.id,
+          universityId: university.id,
+          studentId,
+          gender: gender as "MALE" | "FEMALE",
+          programmeId: programme.id,
+          programmeYearId: finalYear.id,
+          phoneNumber,
+          status: graduate.stage,
+          graduationYear: graduate.graduationYear,
+        },
+        select: {
+          id: true, studentId: true, gender: true, status: true, graduationYear: true,
+          programme: { select: { id: true, code: true, name: true } },
+          programmeYear: { select: { id: true, yearNumber: true } },
+        },
+      });
+      return NextResponse.json({ message: "Graduate onboarding completed successfully.", studentProfile: graduateProfile, courses: [] }, { status: 201 });
+    }
 
     // Load the programme year and its complete curriculum.
     const programmeYear = await prisma.programmeYear.findFirst({

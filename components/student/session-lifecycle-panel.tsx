@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   answerChangeTimeLeftMs,
@@ -16,8 +17,8 @@ import SessionVenue from "./session-venue";
 import { snapshotOf } from "@/lib/session-lifecycle-serialize";
 import type { SessionLifecycleApiResponse, SessionLifecycleItem } from "@/lib/session-lifecycle-types";
 import {
-  CancellationNote, ChangeAnswer, CheckIcon, FlowTracker, Glyph, IconButton, PrimaryButton, ResolutionChip, SecondaryButton, TimeChip,
-  flowOf, formatClock, formatDateLong, formatRange, isClosed, postJson, resolutionOf, sessionActionUrl, tabOf, useNow,
+  CancellationNote, ChangeAnswer, CheckIcon, FlowTracker, IconButton, PrimaryButton, ResolutionChip, SecondaryButton, TimeChip,
+  MessageLink, RescheduleLink, canRescheduleSession, flowOf, formatClock, formatDateLong, formatRange, isClosed, postJson, resolutionOf, sessionActionUrl, tabOf, useNow,
   type StepState,
 } from "./session-ui";
 
@@ -45,12 +46,12 @@ export default function SessionLifecyclePanel({ session, onUpdated, full = false
   const onUpdatedRef = useRef(onUpdated);
 
   useEffect(() => { onUpdatedRef.current = onUpdated; }, [onUpdated]);
-  useEffect(() => { setActive(session); }, [session]);
+  useEffect(() => { setActive(session); }, [session]); // eslint-disable-line react-hooks/set-state-in-effect
 
   async function refresh() {
     try {
       const response = await fetch(sessionActionUrl(session.id), { cache: "no-store" });
-      const body = await response.json() as SessionLifecycleApiResponse;
+      const body = await readJson(response) as SessionLifecycleApiResponse;
       if (response.ok && body.session) { setActive(body.session); return body.session; }
     } catch { /* keep what is on screen */ }
     return undefined;
@@ -117,6 +118,12 @@ export default function SessionLifecyclePanel({ session, onUpdated, full = false
         <div className="flex gap-3"><dt className="w-11 shrink-0 pt-0.5 text-[10px] font-medium uppercase tracking-wide text-[#9a8e86]">Where</dt><dd className="min-w-0 flex-1"><SessionVenue session={active} closed={closed || now >= end} busy={busy} onSend={(payload) => send(payload, `${sessionActionUrl(active.id)}/venue`)} /></dd></div>
       </dl>
 
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <MessageLink session={active} className="min-h-9! flex-1 justify-center sm:flex-none" />
+        {canRescheduleSession(active, now) && <RescheduleLink session={active} className="min-h-9! flex-1 justify-center sm:flex-none" />}
+        {role === "ACADEMIC_MATE" && active.groupId && !closed && <IconButton icon="list" label="Open attendance list" href={`/student/sessions?group=${encodeURIComponent(active.groupId)}`} className="h-8! w-8!" />}
+      </div>
+
       {resolution === "CANCELLED" && <CancellationNote info={active.cancellation} detailed className="mt-2.5" />}
       {message && <p role={message.tone === "error" ? "alert" : "status"} className={`mt-2.5 rounded-lg px-3 py-2 text-[13px] ${message.tone === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>{message.text}</p>}
       {active.arrangementStatus === "PAUSED" && !closed && <p className="mt-2.5 rounded-lg bg-amber-50 p-2.5 text-[13px] text-amber-900">This arrangement is paused, so new answers are on hold until it resumes.</p>}
@@ -131,9 +138,9 @@ export default function SessionLifecyclePanel({ session, onUpdated, full = false
             <>
               <p>{own === null ? (role === "STUDENT" ? "Tell us whether you attended." : "Tell us whether the student attended.") : `You answered: ${own ? "attended" : "didn't attend"}. Waiting for ${otherName}.`}</p>
               {actions.attendance && (
-                <div className="grid grid-cols-2 gap-2">
-                  <PrimaryButton disabled={busy} className="min-h-9!" onClick={() => void send({ type: "ATTENDANCE", attended: true })}><CheckIcon />{role === "STUDENT" ? "Yes, I attended" : "Attended"}</PrimaryButton>
-                  <SecondaryButton disabled={busy} className="min-h-9!" onClick={() => void send({ type: "ATTENDANCE", attended: false })}>{role === "STUDENT" ? "No, I didn't" : "Didn't attend"}</SecondaryButton>
+                <div className="flex flex-wrap gap-2">
+                  <PrimaryButton disabled={busy} className="min-h-9! flex-1 basis-36 whitespace-nowrap px-3!" onClick={() => void send({ type: "ATTENDANCE", attended: true })}><CheckIcon className="h-4 w-4 shrink-0" />{role === "STUDENT" ? "Yes, I attended" : "Attended"}</PrimaryButton>
+                  <SecondaryButton disabled={busy} className="min-h-9! flex-1 basis-36 whitespace-nowrap px-3!" onClick={() => void send({ type: "ATTENDANCE", attended: false })}>{role === "STUDENT" ? "No, I didn't" : "Didn't attend"}</SecondaryButton>
                 </div>
               )}
               {actions.changeAttendance && <ChangeAnswer saidYes={Boolean(own)} busy={busy} changesLeft={changesLeft} msLeft={answerChangeTimeLeftMs(snapshot, now)} onConfirm={async () => { await send({ type: "ATTENDANCE", attended: !own }); }} />}
@@ -182,10 +189,6 @@ export default function SessionLifecyclePanel({ session, onUpdated, full = false
         </div>
       )}
 
-      <footer className="mt-2.5 flex items-center gap-1 border-t border-[#f0e9e4] pt-2">
-        <IconButton icon="chat" label="Open chat" href={active.conversationUrl} className="h-9! w-9!" />
-        {role === "ACADEMIC_MATE" && active.groupId && !closed && <IconButton icon="list" label="Open attendance list" href={`/student/sessions?group=${encodeURIComponent(active.groupId)}`} className="h-9! w-9!" />}
-      </footer>
     </section>
   );
 }

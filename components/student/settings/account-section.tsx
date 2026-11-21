@@ -4,6 +4,7 @@ import { FOCUS, Icon, InfoNote, INPUT_READONLY, LABEL } from "./settings-ui";
 
 const STATUS_LABEL: Record<StudentStatus, string> = {
   ACTIVE: "Active",
+  COMPLETED: "Awaiting graduation",
   GRADUATED: "Graduated",
   SUSPENDED: "Suspended",
   WITHDRAWN: "Withdrawn",

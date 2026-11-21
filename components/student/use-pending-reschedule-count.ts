@@ -1,8 +1,9 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useState } from "react";
 
-const ENDPOINT = "/api/student/academic-mate/reschedule-requests/count";
+const ENDPOINT = "/api/student/reschedules/count";
 const INTERVAL_MS = 30_000;
 
 export function usePendingRescheduleCount() {
@@ -20,7 +21,7 @@ export function usePendingRescheduleCount() {
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const body = (await response.json()) as { count?: unknown };
+        const body = (await readJson(response)) as { count?: unknown };
         if (typeof body.count === "number" && Number.isFinite(body.count)) {
           setCount(Math.max(0, Math.floor(body.count)));
         }

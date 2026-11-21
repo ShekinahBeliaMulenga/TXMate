@@ -3,7 +3,9 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import VerificationPending from "@/components/auth/verification-pending";
+import PasswordRules from "@/components/auth/password-rules";
 import { authClient } from "@/lib/auth-client";
+import { passwordStrengthError } from "@/lib/password-policy";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -35,8 +37,9 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const weakPassword = passwordStrengthError(password);
+    if (weakPassword) {
+      setError(weakPassword);
       return;
     }
 
@@ -267,9 +270,7 @@ export default function RegisterPage() {
                 </button>
               </div>
 
-              <p className="mt-1.5 text-xs text-gray-500">
-                Use at least 8 characters.
-              </p>
+              <PasswordRules value={password} />
             </div>
 
             {/* Confirm Password Field */}

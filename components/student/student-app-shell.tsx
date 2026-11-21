@@ -12,6 +12,7 @@ import { usePendingRescheduleCount } from "./use-pending-reschedule-count";
 import NotificationBell from "./notification-bell";
 import SessionPromptHost from "./session-prompt";
 import NavSearch, { type NavSearchItem } from "./nav-search";
+import ConfirmSheet from "./confirm-sheet";
 import { Icon, type IconName } from "@/components/ui/icon";
 
 type NavigationItem = {
@@ -26,7 +27,7 @@ type NavigationItem = {
   showUnreadBadge?: boolean;
   /** Shows a green count of newly accepted requests (not yet opened) next to this item. */
   showAcceptedBadge?: boolean;
-  /** Shows pending rescheduling proposals assigned to this Academic Mate. */
+  /** Shows rescheduling proposals waiting for this student or Academic Mate to answer. */
   showRescheduleBadge?: boolean;
 };
 
@@ -62,6 +63,13 @@ const NAVIGATION_GROUPS: {
         href: "/student/sessions",
         icon: "calendar",
         keywords: "attendance completion schedule upcoming past confirm tutoring",
+      },
+      {
+        label: "Reschedules",
+        href: "/student/reschedules",
+        icon: "refresh",
+        keywords: "change time move session proposals reschedule new time",
+        showRescheduleBadge: true,
       },
 
       {
@@ -126,14 +134,6 @@ const NAVIGATION_GROUPS: {
         icon: "clock",
         keywords: "hours times slots free calendar",
       },
-      {
-        label: "Reschedules",
-        href: "/student/academic-mate/sessions",
-        icon: "refresh",
-        keywords: "change time move session proposals",
-        showRescheduleBadge: true,
-      },
-      
     ],
   },
   {
@@ -161,7 +161,7 @@ const NAVIGATION_GROUPS: {
   },
 ];
 
-/** The four main tabs pinned to the bottom bar on mobile (they are left out of the mobile drawer). */
+/** The main tabs pinned to the bottom bar on mobile (they are left out of the mobile drawer). */
 const BOTTOM_TABS: {
   label: string;
   href: string;
@@ -227,6 +227,7 @@ function NavigationGroups({
   acceptedCount = 0,
   rescheduleCount = 0,
   excludeHrefs = [],
+  excludeGroups = [],
 }: {
   pathname: string;
   onNavigate?: () => void;
@@ -234,13 +235,15 @@ function NavigationGroups({
   unreadCount?: number;
   acceptedCount?: number;
   rescheduleCount?: number;
+  /* Whole groups shown elsewhere (the desktop account menu) and so hidden here. */
+  excludeGroups?: string[];
 
   /* Items already shown elsewhere (the mobile bottom bar) and so hidden here. */
   excludeHrefs?: string[];
 }) {
   return (
     <nav aria-label="TXMate navigation" className="space-y-6">
-      {NAVIGATION_GROUPS.map((group) => {
+      {NAVIGATION_GROUPS.filter((group) => !excludeGroups.includes(group.title)).map((group) => {
         const items = group.items.filter(
           (item) => !excludeHrefs.includes(item.href)
         );
@@ -357,21 +360,107 @@ function initialsOf(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "S";
 }
 
-/** Round profile photo (or initials) in the top right corner. Opens the student profile. */
-function ProfileAvatarLink({ user, active }: { user?: ProfileUser; active: boolean }) {
+function AvatarFace({ user }: { user?: ProfileUser }) {
   const name = user?.name?.trim() || "Student";
+  return user?.image ? (
+    <Image src={user.image} alt="" width={64} height={64} unoptimized className="h-8 w-8 rounded-full object-cover" />
+  ) : (
+    <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7d1f2a] text-[11px] font-semibold text-white">{initialsOf(name)}</span>
+  );
+}
+
+/** Desktop: the profile picture opens a menu with the account links and Sign out. */
+function AccountMenu({ user, pathname, onSignOut, signingOut, signOutError }: { user?: ProfileUser; pathname: string; onSignOut: () => void; signingOut: boolean; signOutError: string | null }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const name = user?.name?.trim() || "Student";
+  const account = NAVIGATION_GROUPS.find((group) => group.title === "Account")?.items ?? [];
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setOpen(false); triggerRef.current?.focus(); }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-label="Account menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={name}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2"
+      >
+        <AvatarFace user={user} />
+      </button>
+
+      {open && (
+        <div role="menu" aria-label="Account" className="tx-pop absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[#e9e1db] bg-white shadow-[0_12px_32px_rgba(40,35,33,0.14)]">
+          <div className="border-b border-[#eee8e2] px-4 py-3">
+            <p className="truncate text-sm font-semibold text-[#282321]">{name}</p>
+            {user?.email && <p className="truncate text-xs text-[#94877e]">{user.email}</p>}
+          </div>
+          <ul className="p-1.5">
+            {account.map((item) => (
+              <li key={item.href} role="none">
+                <Link
+                  href={item.href}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
+                  className={`flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${isActivePath(pathname, item.href) ? "bg-[#f4eceb] font-semibold text-[#7d1f2a]" : "text-[#625954] hover:bg-[#f8f5f2] hover:text-[#282321]"}`}
+                >
+                  <Icon name={item.icon} className="h-4.25 w-4.25 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="border-t border-[#eee8e2] p-1.5">
+            {signOutError && <p role="alert" className="px-3 pb-1 pt-1.5 text-xs leading-5 text-red-700">{signOutError}</p>}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={onSignOut}
+              disabled={signingOut}
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#625954] transition-colors hover:bg-[#f8f5f2] hover:text-[#7d1f2a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 disabled:opacity-60"
+            >
+              <Icon name="logout" className="h-4.25 w-4.25 shrink-0" />
+              <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Desktop: Messages sits in the top bar next to Notifications. */
+function MessagesLink({ count, active }: { count: number; active: boolean }) {
   return (
     <Link
-      href="/student/profile"
-      aria-label="Your profile"
+      href="/student/messages"
+      aria-label={count > 0 ? `Messages, ${count} unread` : "Messages"}
       aria-current={active ? "page" : undefined}
-      title={name}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 ${active ? "ring-2 ring-[#7d1f2a] ring-offset-2" : "hover:ring-2 hover:ring-[#e2d9d0] hover:ring-offset-2"}`}
+      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${active ? "bg-[#f4eceb] text-[#7d1f2a]" : "text-[#625954] hover:bg-[#f5f0eb]"}`}
     >
-      {user?.image ? (
-        <Image src={user.image} alt="" width={64} height={64} unoptimized className="h-8 w-8 rounded-full object-cover" />
-      ) : (
-        <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7d1f2a] text-[11px] font-semibold text-white">{initialsOf(name)}</span>
+      <Icon name="messages" className="h-5 w-5" />
+      {count > 0 && (
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#7d1f2a] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">{count > 99 ? "99+" : count}</span>
       )}
     </Link>
   );
@@ -419,11 +508,6 @@ function ProfileCard({
         <span className="block truncate text-sm font-semibold text-[#282321]">
           {name}
         </span>
-        {user?.email && (
-          <span className="block truncate text-xs text-[#94877e]">
-            {user.email}
-          </span>
-        )}
         <span className="mt-0.5 block text-xs font-medium text-[#7d1f2a]">
           View profile
         </span>
@@ -488,10 +572,13 @@ function SidebarContents({
           unreadCount={unreadCount}
           acceptedCount={acceptedCount}
           rescheduleCount={rescheduleCount}
-          excludeHrefs={mobile ? BOTTOM_TAB_HREFS : []}
+          excludeHrefs={mobile ? [...BOTTOM_TAB_HREFS, "/student/profile"] : []}
+          excludeGroups={mobile ? [] : ["Account"]}
         />
       </div>
 
+      {/* On desktop, Account links and Sign out live in the profile menu in the top corner. */}
+      {mobile ? (
       <div className="shrink-0 border-t border-[#eee8e2] p-4">
         {signOutError && (
           <p role="alert" className="mb-3 text-xs leading-5 text-red-700">
@@ -509,12 +596,12 @@ function SidebarContents({
           <span>{signingOut ? "Signing out..." : "Sign out"}</span>
         </button>
 
-        {!mobile && (
-          <p className="mt-3 px-3 text-[10px] text-[#a0958d]">
-            TXMate · Shekinah B Mulenga
-          </p>
-        )}
       </div>
+      ) : (
+        <p className="shrink-0 border-t border-[#eee8e2] p-4 text-[10px] text-[#a0958d]">
+          TXMate · Shekinah B Mulenga
+        </p>
+      )}
     </>
   );
 }
@@ -554,6 +641,7 @@ export default function StudentAppShell({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   const pendingCount = usePendingRequestCount();
   const unreadCount = useUnreadMessageCount();
@@ -624,6 +712,13 @@ export default function StudentAppShell({
     };
   }, [mobileOpen]);
 
+  /** Signing out asks first, so a stray tap does not end the session. */
+  function requestSignOut() {
+    setMobileOpen(false);
+    setSignOutError(null);
+    setConfirmingSignOut(true);
+  }
+
   async function handleSignOut() {
     if (signingOut) return;
 
@@ -655,6 +750,7 @@ export default function StudentAppShell({
     unread: { count: unreadCount, tone: "brand" as const },
     accepted: { count: acceptedCount, tone: "green" as const },
   };
+  const tabBadgeWords = { unread: "unread", accepted: "newly accepted" } as const;
 
   const menuAttention = [
     acceptedCount > 0
@@ -681,7 +777,7 @@ export default function StudentAppShell({
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-[#e2d9d0] bg-white lg:flex animate-in fade-in slide-in-from-left duration-300">
         <SidebarContents
           pathname={pathname}
-          onSignOut={handleSignOut}
+          onSignOut={requestSignOut}
           signingOut={signingOut}
           signOutError={signOutError}
           pendingCount={pendingCount}
@@ -691,10 +787,11 @@ export default function StudentAppShell({
         />
       </aside>
 
-      {/* Desktop top bar: notifications and the profile sit in the right corner */}
+      {/* Desktop top bar: messages, notifications and the profile menu sit in the right corner */}
       <header className="sticky top-0 z-20 hidden h-18 items-center justify-end gap-2 border-b border-[#e2d9d0] bg-white/95 px-6 backdrop-blur lg:ml-72 lg:flex">
+        <MessagesLink count={unreadCount} active={isActivePath(pathname, "/student/messages")} />
         <NotificationBell />
-        <ProfileAvatarLink user={session?.user} active={isActivePath(pathname, "/student/profile")} />
+        <AccountMenu user={session?.user} pathname={pathname} onSignOut={requestSignOut} signingOut={signingOut} signOutError={signOutError} />
       </header>
 
       {/* Mobile top bar: brand only, navigation lives in the bottom bar */}
@@ -712,7 +809,17 @@ export default function StudentAppShell({
               <Icon name="search" className="h-5 w-5" />
             </button>
             <NotificationBell />
-            <ProfileAvatarLink user={session?.user} active={isActivePath(pathname, "/student/profile")} />
+            {/* The profile picture opens the menu */}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              aria-controls="student-mobile-navigation"
+              aria-expanded={mobileOpen}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2"
+            >
+              <AvatarFace user={session?.user} />
+            </button>
           </div>
         </div>
         {mobileSearchOpen && (
@@ -739,12 +846,10 @@ export default function StudentAppShell({
                   aria-current={active ? "page" : undefined}
                   aria-label={
                     badge && badge.count > 0
-                      ? `${tab.label}, ${badge.count} ${
-                          tab.badge === "unread" ? "unread" : "newly accepted"
-                        }`
+                      ? `${tab.label}, ${badge.count} ${tab.badge ? tabBadgeWords[tab.badge] : ""}`
                       : tab.label
                   }
-                  className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7d1f2a]/40 ${
+                  className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7d1f2a]/40 ${
                     active ? "text-[#7d1f2a]" : "text-[#7a6f68]"
                   }`}
                 >
@@ -757,7 +862,7 @@ export default function StudentAppShell({
                     />
                     {badge && <TabBadge count={badge.count} tone={badge.tone} />}
                   </span>
-                  <span>{tab.label}</span>
+                  <span className="max-w-full truncate px-0.5">{tab.label}</span>
                 </Link>
               </li>
             );
@@ -772,7 +877,7 @@ export default function StudentAppShell({
               aria-controls="student-mobile-navigation"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
-              className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#7a6f68] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7d1f2a]/40"
+              className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#7a6f68] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7d1f2a]/40"
             >
               <span className="relative">
                 <Icon name="menu" className="h-5.5 w-5.5" />
@@ -817,7 +922,7 @@ export default function StudentAppShell({
           <SidebarContents
             pathname={pathname}
             onNavigate={closeMobileDrawer}
-            onSignOut={handleSignOut}
+            onSignOut={requestSignOut}
             signingOut={signingOut}
             signOutError={signOutError}
             mobile
@@ -840,6 +945,19 @@ export default function StudentAppShell({
         {children}
       </div>
       <SessionPromptHost />
+      {confirmingSignOut && (
+        <ConfirmSheet
+          tone="neutral"
+          title="Sign out of TXMate?"
+          message="You'll need to sign in again to see your sessions and messages."
+          confirmLabel="Sign out"
+          busy={signingOut}
+          busyLabel="Signing out..."
+          error={signOutError}
+          onConfirm={() => void handleSignOut()}
+          onClose={() => { if (!signingOut) setConfirmingSignOut(false); }}
+        />
+      )}
     </div>
   );
 }

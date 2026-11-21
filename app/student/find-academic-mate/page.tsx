@@ -1,5 +1,6 @@
 "use client";
 
+import Sheet from "@/components/student/sheet";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -545,6 +546,8 @@ export default function FindAcademicMatePage() {
   // The top search bar links here with ?q=, so start from it.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
+    // Reads the URL once on mount, which only the browser can do.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q) setSearch(q.slice(0, 100));
   }, []);
   const [selectedCourseId, setSelectedCourseId] = useState("ALL");
@@ -769,14 +772,60 @@ export default function FindAcademicMatePage() {
   const fieldClass =
     "h-9 w-full rounded-lg border border-[#d8cec5] bg-white px-3 text-base text-[#282321] shadow-sm outline-none transition placeholder:text-[#a39a94] focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10 sm:h-8 sm:text-[13px]";
 
+  /** Price and session length, shared by the desktop sidebar and the phone sheet. */
+  const filterFields = (id: string) => (
+    <div className="mt-3 space-y-3">
+      <fieldset className="min-w-0">
+        <legend className="text-[11px] font-semibold text-[#6d6260]">Price</legend>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <div>
+            <label htmlFor={`${id}-min-price`} className="sr-only">Minimum price</label>
+            <input id={`${id}-min-price`} type="number" min="0" step="any" inputMode="decimal" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Min" className={fieldClass} />
+          </div>
+          <div>
+            <label htmlFor={`${id}-max-price`} className="sr-only">Maximum price</label>
+            <input id={`${id}-max-price`} type="number" min="0" step="any" inputMode="decimal" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Max" className={fieldClass} />
+          </div>
+        </div>
+      </fieldset>
+      <div>
+        <label htmlFor={`${id}-duration`} className="text-[11px] font-semibold text-[#6d6260]">Session length</label>
+        <select id={`${id}-duration`} value={durationFilter} onChange={(event) => setDurationFilter(event.target.value)} className={`${fieldClass} mt-1.5`}>
+          <option value="ALL">Any length</option>
+          <option value="UP_TO_30">30 minutes or less</option>
+          <option value="31_TO_60">31 to 60 minutes</option>
+          <option value="61_TO_90">61 to 90 minutes</option>
+          <option value="OVER_90">Over 90 minutes</option>
+        </select>
+      </div>
+    </div>
+  );
+
   return (
     <main className="min-h-[calc(100dvh-4rem)] bg-[#f9f8f6] px-3 py-4 sm:px-5 lg:px-6">
       <style>{CARD_STYLES}</style>
+      {showFilters && (
+        <Sheet
+          label="Filters"
+          onClose={() => setShowFilters(false)}
+          footer={
+            <div className="flex gap-2">
+              <button type="button" onClick={clearFilters} disabled={!hasAnyFilter} className="h-10 rounded-lg border border-[#ded4cd] px-4 text-sm font-semibold text-[#584c45] transition hover:bg-[#f4f0ec] disabled:opacity-40">Clear</button>
+              <button type="button" onClick={() => setShowFilters(false)} className="h-10 flex-1 rounded-lg bg-[#7d1f2a] px-4 text-sm font-semibold text-white transition hover:bg-[#681923]">Show {filteredOfferings.length} {filteredOfferings.length === 1 ? "offering" : "offerings"}</button>
+            </div>
+          }
+        >
+          <div className="px-4 pb-5 pt-4">
+            <h2 className="text-base font-semibold text-[#282321]">Filters</h2>
+            {filterFields("sheet")}
+          </div>
+        </Sheet>
+      )}
 
       <div className="mx-auto max-w-6xl">
         <header className="mb-3">
           <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Find an Academic Mate</h1>
-          <p className="mt-0.5 max-w-2xl text-xs leading-4 text-[#6d6260]">
+          <p className="mt-0.5 hidden max-w-2xl text-xs leading-4 text-[#6d6260] sm:block">
             Compare course offerings, experience and rates. Tap a card to see the full profile.
           </p>
         </header>
@@ -799,8 +848,7 @@ export default function FindAcademicMatePage() {
             <button
               type="button"
               onClick={() => setShowFilters((v) => !v)}
-              aria-expanded={showFilters}
-              aria-controls="filter-panel"
+              aria-haspopup="dialog"
               className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold shadow-sm transition lg:hidden ${
                 showFilters || activeFilterCount > 0 ? "border-[#7d1f2a]/40 bg-[#f8f2f0] text-[#7d1f2a]" : "border-[#d8cec5] bg-white text-[#4b423e]"
               }`}
@@ -839,40 +887,11 @@ export default function FindAcademicMatePage() {
 
         <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start lg:gap-5">
           {/* ---------- filters (sidebar on desktop, drawer-style panel on mobile) ---------- */}
-          <aside
-            id="filter-panel"
-            aria-label="Price and duration filters"
-            className={`${showFilters ? "block" : "hidden"} mb-2 rounded-lg border border-[#e4dbd3] bg-white p-3 lg:sticky lg:top-3 lg:mb-0 lg:block`}
-          >
+          <aside id="filter-panel" aria-label="Price and duration filters" className="hidden rounded-lg border border-[#e4dbd3] bg-white p-3 lg:sticky lg:top-3 lg:block">
             <h2 className="text-[13px] font-semibold text-[#282321]">Filters</h2>
-
-            <fieldset className="mt-2.5">
-              <legend className="text-[11px] font-semibold text-[#6d6260]">Price</legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
-                <div>
-                  <label htmlFor="min-price" className="sr-only">Minimum price</label>
-                  <input id="min-price" type="number" min="0" step="any" inputMode="decimal" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Min" className={fieldClass} />
-                </div>
-                <div>
-                  <label htmlFor="max-price" className="sr-only">Maximum price</label>
-                  <input id="max-price" type="number" min="0" step="any" inputMode="decimal" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Max" className={fieldClass} />
-                </div>
-              </div>
-            </fieldset>
-
-            <div className="mt-2.5">
-              <label htmlFor="duration-filter" className="text-[11px] font-semibold text-[#6d6260]">Session length</label>
-              <select id="duration-filter" value={durationFilter} onChange={(event) => setDurationFilter(event.target.value)} className={`${fieldClass} mt-1.5`}>
-                <option value="ALL">Any length</option>
-                <option value="UP_TO_30">30 minutes or less</option>
-                <option value="31_TO_60">31 to 60 minutes</option>
-                <option value="61_TO_90">61 to 90 minutes</option>
-                <option value="OVER_90">Over 90 minutes</option>
-              </select>
-            </div>
-
+            {filterFields("side")}
             {hasAnyFilter && (
-              <button type="button" onClick={clearFilters} className="mt-2.5 w-full rounded-lg border border-[#e4dbd3] py-1 text-[11px] font-semibold text-[#7d1f2a] transition hover:bg-[#f8f2f0]">
+              <button type="button" onClick={clearFilters} className="mt-3 w-full rounded-lg border border-[#e4dbd3] py-1 text-[11px] font-semibold text-[#7d1f2a] transition hover:bg-[#f8f2f0]">
                 Clear all filters
               </button>
             )}

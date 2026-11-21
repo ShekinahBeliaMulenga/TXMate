@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Course = {
@@ -102,7 +103,7 @@ async function readApiResponse<T>(response: Response): Promise<T & ApiResponse> 
     throw new Error("The service returned an unexpected response.");
   }
 
-  const body = (await response.json()) as T & ApiResponse;
+  const body = (await readJson(response)) as T & ApiResponse;
 
   if (!response.ok) {
     throw new Error(body.error || "The request could not be completed.");

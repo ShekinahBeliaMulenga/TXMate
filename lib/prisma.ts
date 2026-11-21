@@ -4,6 +4,7 @@ import { PrismaClient } from "../generated/prisma/client";
 import {
   dispatchPushForNotification,
   dispatchPushForRecentNotifications,
+  recoverStalePushDeliveries,
 } from "./push-notification-delivery";
 
 const connectionString = process.env.DATABASE_URL;
@@ -83,4 +84,9 @@ export async function flushRecentPushNotifications(windowMs = 3 * 60_000): Promi
   });
   if (recipients.length === 0) return;
   await dispatchPushForRecentNotifications(basePrisma, recipients.map((row) => row.userId), since);
+}
+
+/** Retries push deliveries that were claimed but never finished. Uses the unextended client, like the other push helpers. */
+export function recoverStalePushDeliveriesWithBaseClient(now = new Date()) {
+  return recoverStalePushDeliveries(basePrisma, now);
 }

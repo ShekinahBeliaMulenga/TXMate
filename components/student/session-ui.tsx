@@ -214,6 +214,37 @@ export function IconButton({ icon, label, onClick, href, disabled, tone = "plain
   return <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={classes}><Glyph name={icon} /></button>;
 }
 
+/** A future, still-scheduled session in an active arrangement can be moved to another time. */
+export function canRescheduleSession(session: SessionLifecycleItem, now: number) {
+  return session.status === "SCHEDULED" && session.arrangementStatus === "ACTIVE" && Date.parse(session.scheduledStart) > now;
+}
+
+/** Opens the conversation for this session. */
+export function MessageLink({ session, className = "" }: { session: SessionLifecycleItem; className?: string }) {
+  return (
+    <Link
+      href={session.conversationUrl}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e2d8d0] bg-white px-3 text-xs font-semibold text-[#584c45] transition hover:border-[#7d1f2a]/40 hover:bg-[#fdf6f3] hover:text-[#7d1f2a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${className}`}
+    >
+      <Glyph name="chat" className="h-3.5 w-3.5" />
+      Message
+    </Link>
+  );
+}
+
+/** Opens the conversation with the reschedule form already showing. */
+export function RescheduleLink({ session, className = "" }: { session: SessionLifecycleItem; className?: string }) {
+  return (
+    <Link
+      href={`${session.conversationUrl}?reschedule=1`}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e2d8d0] bg-white px-3 text-xs font-semibold text-[#584c45] transition hover:border-[#7d1f2a]/40 hover:bg-[#fdf6f3] hover:text-[#7d1f2a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${className}`}
+    >
+      <Glyph name="clock" className="h-3.5 w-3.5" />
+      Reschedule
+    </Link>
+  );
+}
+
 // ------------------------------------------------------------------ workflow steps
 
 export type StepState = "done" | "current" | "todo" | "problem";

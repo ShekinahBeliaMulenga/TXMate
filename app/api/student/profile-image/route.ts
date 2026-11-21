@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { BodyTooLargeError, readLimitedJson } from "@/lib/read-limited-body";
 import { prisma } from "@/lib/prisma";
 import { deleteR2Object, uploadR2Object } from "@/lib/r2";
 import { detectImageFormat } from "@/lib/image-signature";
@@ -52,24 +53,18 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Refuse an oversized upload before reading it into memory.
-    const declaredLength = Number(request.headers.get("content-length"));
-
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
-      return NextResponse.json(
-        {
-          error:
-            "The processed profile picture must not exceed 10 MB.",
-        },
-        { status: 413 },
-      );
-    }
-
+    // Count the bytes as they arrive, so a missing or false Content-Length cannot get a huge body buffered.
     let body: unknown;
 
     try {
-      body = await request.json();
-    } catch {
+      body = await readLimitedJson(request, MAX_REQUEST_BYTES);
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          { error: "The processed profile picture must not exceed 10 MB." },
+          { status: 413 },
+        );
+      }
       return NextResponse.json(
         { error: "Request body must contain valid JSON." },
         { status: 400 },

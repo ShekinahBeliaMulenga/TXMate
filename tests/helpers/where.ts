@@ -3,6 +3,7 @@
  * comparing a missing (NULL) value is "unknown", `NOT unknown` is still unknown, and a row is kept only when the
  * whole filter is TRUE. A plain two-valued evaluator would hide bugs where a NOT over a nullable column silently drops rows.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any -- a test double that walks arbitrary Prisma filter shapes */
 type Truth = boolean | null;
 
 const and = (parts: Truth[]): Truth => (parts.includes(false) ? false : parts.includes(null) ? null : true);

@@ -6,7 +6,7 @@ import { snapshotOf } from "@/lib/session-lifecycle-serialize";
 import type { SessionLifecycleItem } from "@/lib/session-lifecycle-types";
 import {
   CancellationNote, ChangeAnswer, CheckIcon, DateBlock, FlowTracker, Glyph, IconButton, PrimaryButton, ResolutionChip, SecondaryButton, TimeChip,
-  flowOf, formatRange, isClosed, postJson, resolutionOf, sessionActionUrl, tabOf,
+  RescheduleLink, canRescheduleSession, flowOf, formatRange, isClosed, postJson, resolutionOf, sessionActionUrl, tabOf,
 } from "./session-ui";
 
 /** Compact buttons: the card already shows the question, so the buttons only need to be tappable, not big. */
@@ -58,6 +58,7 @@ export default function SessionCard({ session, now, onOpen, onChanged }: { sessi
         {session.arrangementType === "RECURRING" && <span className="inline-flex items-center rounded-full bg-[#f4f0ec] px-2 py-px text-[10px] font-medium text-[#6f655f]">Weekly</span>}
         {role === "ACADEMIC_MATE" && !closed && session.suggestedLocation && <span className="inline-flex items-center rounded-full bg-[#fdf1ee] px-2 py-px text-[10px] font-semibold text-[#8a2630] ring-1 ring-inset ring-[#e2c9c5]">Venue suggestion</span>}
         <span className="ml-auto flex items-center gap-1.5">
+          {canRescheduleSession(session, now) && <RescheduleLink session={session} />}
           {!closed && <FlowTracker attendance={flow.attendance} completion={flow.completion} />}
           <IconButton icon="chat" label="Open chat" href={session.conversationUrl} className="h-8! w-8!" />
         </span>

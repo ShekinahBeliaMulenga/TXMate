@@ -86,7 +86,7 @@ describe("database filters agree with the displayed state", () => {
                       checked++;
                     }
     expect(checked).toBeGreaterThan(10000);
-  });
+  }, 60_000); // about 15,000 combinations: slower than bun's default 5 s on a modest machine
 });
 
 describe("date range", () => {

@@ -3,7 +3,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Glyph } from "./session-ui";
-import { changePasswordErrorMessage, PASSWORD_MIN_LENGTH, validateChangePassword, type ChangePasswordErrors, type ChangePasswordInput } from "@/lib/password-policy";
+import PasswordRules from "@/components/auth/password-rules";
+import { changePasswordErrorMessage, validateChangePassword, type ChangePasswordErrors, type ChangePasswordInput } from "@/lib/password-policy";
 
 const INPUT =
   "w-full rounded-lg border bg-white px-3.5 py-2.5 pr-12 text-sm text-[#282321] outline-none transition placeholder:text-[#a79b95] focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10";
@@ -107,10 +108,11 @@ export default function ChangePasswordForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <PasswordField id="current" label="Current password" value={values.current} autoComplete="current-password" error={errors.current} disabled={busy} onChange={(v) => update("current", v)} />
-      <PasswordField id="next" label="New password" value={values.next} autoComplete="new-password" error={errors.next} hint={`At least ${PASSWORD_MIN_LENGTH} characters.`} disabled={busy} onChange={(v) => update("next", v)} />
+      <PasswordField id="next" label="New password" value={values.next} autoComplete="new-password" error={errors.next} disabled={busy} onChange={(v) => update("next", v)} />
+      <PasswordRules value={values.next} />
       <PasswordField id="confirm" label="Confirm new password" value={values.confirm} autoComplete="new-password" error={errors.confirm} disabled={busy} onChange={(v) => update("confirm", v)} />
       {formError ? <p role="alert" className="text-sm text-[#7d1f2a]">{formError}</p> : null}
-      {done ? <p role="status" className="text-sm text-[#28633b]">Password changed. You've been signed out of your other devices.</p> : null}
+      {done ? <p role="status" className="text-sm text-[#28633b]">Password changed. You&apos;ve been signed out of your other devices.</p> : null}
       <div className="flex justify-end">
         <button
           type="submit"

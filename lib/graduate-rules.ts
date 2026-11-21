@@ -1,0 +1,59 @@
+/**
+ * Rules for graduate accounts: people who have finished their programme and are either waiting to graduate
+ * ("COMPLETED": results are out, the ceremony or degree has not happened yet) or already hold the degree ("GRADUATED").
+ * Pure functions so the sign-up route and the tests share one definition.
+ */
+
+export type AccountType = "STUDENT" | "GRADUATE";
+export type GraduateStage = "COMPLETED" | "GRADUATED";
+
+/** The earliest graduation year we accept; anything older is almost certainly a typing mistake. */
+export const EARLIEST_GRADUATION_YEAR = 1990;
+/** How far ahead someone who has finished can expect to graduate. */
+export const MAX_YEARS_UNTIL_GRADUATION = 2;
+
+export type GraduateInput = { stage: GraduateStage; graduationYear: number };
+
+const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
+
+export function parseAccountType(value: unknown): AccountType | null {
+  if (value === undefined || value === null) return "STUDENT";
+  return value === "STUDENT" || value === "GRADUATE" ? value : null;
+}
+
+export function parseGraduateStage(value: unknown): GraduateStage | null {
+  return value === "COMPLETED" || value === "GRADUATED" ? value : null;
+}
+
+/**
+ * Checks the stage and graduation year. `currentYear` is the calendar year in Zambia.
+ * For GRADUATED the year is when the degree was awarded; for COMPLETED it is when they expect to graduate.
+ * Returns an error message for the person, or null when the details are acceptable.
+ */
+export function validateGraduateDetails(stage: unknown, graduationYear: unknown, currentYear: number): { ok: true; value: GraduateInput } | { ok: false; error: string } {
+  const parsedStage = parseGraduateStage(stage);
+  if (!parsedStage) return { ok: false, error: "Choose whether you have graduated or are waiting to graduate." };
+  if (!isInteger(graduationYear)) {
+    return { ok: false, error: parsedStage === "GRADUATED" ? "Enter the year you graduated." : "Enter the year you expect to graduate." };
+  }
+  if (parsedStage === "GRADUATED") {
+    if (graduationYear < EARLIEST_GRADUATION_YEAR || graduationYear > currentYear) {
+      return { ok: false, error: `The year you graduated must be between ${EARLIEST_GRADUATION_YEAR} and ${currentYear}.` };
+    }
+  } else if (graduationYear < currentYear || graduationYear > currentYear + MAX_YEARS_UNTIL_GRADUATION) {
+    return { ok: false, error: `The year you expect to graduate must be between ${currentYear} and ${currentYear + MAX_YEARS_UNTIL_GRADUATION}.` };
+  }
+  return { ok: true, value: { stage: parsedStage, graduationYear } };
+}
+
+/** The last year of a programme, chosen by the server so a graduate's profile never depends on a year they picked. */
+export function finalProgrammeYear<T extends { yearNumber: number }>(years: T[]): T | null {
+  let last: T | null = null;
+  for (const year of years) if (!last || year.yearNumber > last.yearNumber) last = year;
+  return last;
+}
+
+/** The calendar year in Zambia (UTC+2, no daylight saving) for a moment in time. */
+export function zambiaYear(now: Date): number {
+  return new Date(now.getTime() + 2 * 3_600_000).getUTCFullYear();
+}

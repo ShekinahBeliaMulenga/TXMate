@@ -262,6 +262,8 @@ function useChatViewport(rootRef: RefObject<HTMLElement | null>) {
 const ic = { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const BackIcon = () => <svg {...ic} className="h-5 w-5"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>;
 const PaperJetIcon = () => <svg {...ic} className="-mr-0.5 h-5 w-5"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.843 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904l-18-8.5Z" /><path d="M6 12h15" /></svg>;
+const PauseIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>;
+const PlayIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6Z" /></svg>;
 const RefreshIcon = () => <svg {...ic} className="h-4 w-4"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 5v4h4M4 13a8 8 0 0 0 14.5 4.5M20 19v-4h-4" /></svg>;
 const CalendarIcon = () => <svg {...ic} className="h-3.5 w-3.5 shrink-0"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>;
 const LockIcon = () => <svg {...ic} className="h-3.5 w-3.5 shrink-0"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
@@ -346,6 +348,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   const [showRescheduleForm, setShowRescheduleForm] = useState(false);
   const [proposedStart, setProposedStart] = useState("");
   const [manualProposedStart, setManualProposedStart] = useState("");
+  // True when the person chose to type a time instead of picking one of the listed slots.
+  const [pickManually, setPickManually] = useState(false);
   const [selectedDay, setSelectedDay] = useState("");
   const [rescheduleReason, setRescheduleReason] = useState("");
   const [rescheduleBusy, setRescheduleBusy] = useState(false);
@@ -638,6 +642,20 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   const slotGroups = useMemo(() => groupSlots(rescheduleSlots), [rescheduleSlots]);
   const activeGroup = slotGroups.find((group) => group.key === selectedDay) ?? slotGroups[0];
   const selectedSlot = rescheduleSlots.find((slot) => slot.start === proposedStart) ?? null;
+  const manualTimeField = (
+        <div>
+          <label htmlFor="reschedule-manual-time" className="mb-1 block text-xs font-medium text-stone-700">Proposed date and time ({TIME_ZONE})</label>
+          <input
+            id="reschedule-manual-time"
+            type="datetime-local"
+            value={manualProposedStart}
+            min={toDateTimeLocalValue(new Date(nowMs), TIME_ZONE)}
+            onChange={(event) => { setManualProposedStart(event.target.value); setRescheduleError(""); }}
+            required
+            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10"
+          />
+        </div>
+  );
 
   /* ---------- reschedule form ---------- */
   /** Loads published slots. Runs from click handlers (open / "Try again"), so it can reset the form up front. */
@@ -650,6 +668,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     setRescheduleSlots([]);
     setProposedStart("");
     setManualProposedStart("");
+    setPickManually(false);
     setSelectedDay("");
     requestJson<RescheduleSlotsResponse>(`/api/student/sessions/${encodeURIComponent(sessionId)}/reschedule`, "Unable to load available times.", { signal: controller.signal })
       .then((body) => setRescheduleSlots(Array.isArray(body.slots) ? body.slots : []))
@@ -664,11 +683,25 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     loadSlots();
   }
 
+  // "Reschedule" on a session card links here with ?reschedule=1: open the form once, as soon as the session is known.
+  const autoRescheduleDone = useRef(false);
+  useEffect(() => {
+    if (autoRescheduleDone.current || !canRescheduleCurrentSession) return;
+    if (new URLSearchParams(window.location.search).get("reschedule") !== "1") return;
+    autoRescheduleDone.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the form the person asked for, once
+    openReschedule();
+    // openReschedule is recreated each render and only reads current state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canRescheduleCurrentSession]);
+
   function closeReschedule() {
     slotsAbortRef.current?.abort();
     setShowRescheduleForm(false);
     setProposedStart("");
     setManualProposedStart("");
+    setPickManually(false);
     setSelectedDay("");
     setRescheduleReason("");
     setRescheduleError("");
@@ -782,7 +815,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   async function submitReschedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session || rescheduleBusy) return;
-    const selectedDate = rescheduleSlots.length === 0 ? parseDateTimeLocal(manualProposedStart, TIME_ZONE) : proposedStart ? new Date(proposedStart) : null;
+    const selectedDate = pickManually || rescheduleSlots.length === 0 ? parseDateTimeLocal(manualProposedStart, TIME_ZONE) : proposedStart ? new Date(proposedStart) : null;
     if (!selectedDate || Number.isNaN(selectedDate.getTime())) { setRescheduleError("Choose a valid date and time."); return; }
     if (selectedDate.getTime() <= Date.now()) { setRescheduleError("Choose a future date and time."); return; }
     setRescheduleBusy(true);
@@ -921,13 +954,16 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
             </p>
           </div>
           {role === "ACADEMIC_MATE" && conversation && (
+            // The glow shows the state (green: messaging is live, amber: paused); the icon shows what a tap does.
             <button
               type="button"
               disabled={changingMessaging}
               onClick={() => void toggleStudentMessaging()}
-              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${conversation.studentMessagingEnabled ? "border border-stone-300 text-stone-700 hover:bg-stone-50" : "bg-[#7d1f2a] text-white hover:bg-[#681923]"}`}
+              aria-label={conversation.studentMessagingEnabled ? "Pause messaging" : "Reopen messaging"}
+              title={conversation.studentMessagingEnabled ? "Messaging is on. Tap to pause it." : "Messaging is paused. Tap to reopen it."}
+              className={`${changingMessaging ? "" : "tx-glow"} flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7d1f2a] disabled:opacity-50 ${conversation.studentMessagingEnabled ? "border-emerald-200 bg-emerald-50 text-emerald-700 [--tx-glow-a:rgba(16,185,129,0.18)] [--tx-glow-b:rgba(16,185,129,0.4)] hover:bg-emerald-100" : "border-amber-200 bg-amber-50 text-amber-700 [--tx-glow-a:rgba(245,158,11,0.2)] [--tx-glow-b:rgba(245,158,11,0.45)] hover:bg-amber-100"}`}
             >
-              {changingMessaging ? "Updating..." : conversation.studentMessagingEnabled ? "Pause" : "Reopen"}
+              {conversation.studentMessagingEnabled ? <PauseIcon /> : <PlayIcon />}
             </button>
           )}
           <button type="button" disabled={loading || !conversation} onClick={refreshMessages} aria-label="Refresh messages" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-2 focus-visible:outline-[#7d1f2a] active:scale-95 disabled:opacity-40">
@@ -1183,26 +1219,23 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((n) => <div key={n} className="h-10 animate-pulse rounded-lg bg-stone-200/60" />)}</div>
               </div>
             ) : rescheduleSlotsError ? (
+              <div className="space-y-3">
               <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-3">
                 <p className="text-xs text-red-700">{rescheduleSlotsError}</p>
                 <button type="button" onClick={loadSlots} className="mt-2 text-xs font-semibold text-[#7d1f2a] hover:underline">Try again</button>
+              </div>
+              {manualTimeField}
+              </div>
+            ) : pickManually ? (
+              <div className="space-y-3">
+                {manualTimeField}
+                <button type="button" onClick={() => { setPickManually(false); setRescheduleError(""); }} className="text-xs font-semibold text-[#7d1f2a] hover:underline">Back to available times</button>
               </div>
             ) : slotGroups.length === 0 || !activeGroup ? (
               <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-4">
                 <p className="text-xs font-medium text-stone-800">No published slots were found for the next 30 days.</p>
                 <p className="text-xs leading-relaxed text-stone-600">You can still propose a specific future date and time for this existing session. This does not change the booking automatically; the other participant must accept the proposal.</p>
-                <div>
-                  <label htmlFor="reschedule-manual-time" className="mb-1 block text-xs font-medium text-stone-700">Proposed date and time ({TIME_ZONE})</label>
-                  <input
-                    id="reschedule-manual-time"
-                    type="datetime-local"
-                    value={manualProposedStart}
-                    min={toDateTimeLocalValue(new Date(nowMs), TIME_ZONE)}
-                    onChange={(event) => { setManualProposedStart(event.target.value); setRescheduleError(""); }}
-                    required
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10"
-                  />
-                </div>
+                {manualTimeField}
                 <p className="text-[11px] leading-relaxed text-stone-500">The recipient&apos;s acceptance confirms they agree to the proposed time. TXMate will still reject past times, duplicate session times, and conflicts with this student&apos;s other sessions.</p>
               </div>
             ) : (
@@ -1253,6 +1286,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                 <p aria-live="polite" className={`rounded-lg px-3 py-2 text-xs ${selectedSlot ? "bg-[#7d1f2a]/5 font-medium text-[#7d1f2a]" : "bg-stone-50 text-stone-500"}`}>
                   {selectedSlot ? `New time: ${zoneFormat(selectedSlot.start, selectedSlot.timezone || TIME_ZONE, "full")}, ${slotTimeLabel(selectedSlot)}` : "Pick a time to continue."}
                 </p>
+                <button type="button" onClick={() => { setPickManually(true); setRescheduleError(""); }} className="text-xs font-semibold text-[#7d1f2a] hover:underline">Pick a different time</button>
               </>
             )}
 
@@ -1267,7 +1301,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                 placeholder="Why does the session need to move?"
                 className="w-full resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 outline-none focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10 sm:text-sm"
               />
-              <p className="mt-1.5 text-[11px] leading-snug text-stone-500">Listed slots are suggestions. If none are available, you can propose a specific future time. The session changes only after the other participant accepts.</p>
+              <p className="mt-1.5 text-[11px] leading-snug text-stone-500">Listed slots are suggestions; you can also pick a different future time. The session changes only after the other participant accepts.</p>
             </div>
 
             {rescheduleError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{rescheduleError}</p>}
@@ -1276,7 +1310,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
               <button type="button" onClick={closeReschedule} disabled={rescheduleBusy} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50">Cancel</button>
               <button
                 type="submit"
-                disabled={rescheduleBusy || rescheduleSlotsLoading || !!rescheduleSlotsError || (rescheduleSlots.length > 0 ? !proposedStart : !manualProposedStart)}
+                disabled={rescheduleBusy || rescheduleSlotsLoading || (pickManually || rescheduleSlots.length === 0 ? !manualProposedStart : !proposedStart)}
                 className="rounded-lg bg-[#7d1f2a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#681923] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {rescheduleBusy ? "Sending proposal..." : "Send proposal"}

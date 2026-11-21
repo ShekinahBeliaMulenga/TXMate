@@ -1,6 +1,7 @@
 
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default function NotificationBell({ className = "", align = "right" }: { 
     try {
       const response = await fetch("/api/student/notifications?countOnly=1", { cache: "no-store" });
       if (!response.ok) return;
-      const body = await response.json() as { unreadCount?: number };
+      const body = await readJson(response) as { unreadCount?: number };
       if (typeof body.unreadCount === "number") setUnread(body.unreadCount);
     } catch { /* The next poll will retry. */ }
   }, []);
@@ -31,7 +32,7 @@ export default function NotificationBell({ className = "", align = "right" }: { 
     try {
       const response = await fetch("/api/student/notifications", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!response.ok) return;
-      const body = await response.json() as { unreadCount?: number };
+      const body = await readJson(response) as { unreadCount?: number };
       if (typeof body.unreadCount === "number") setUnread(body.unreadCount);
     } catch { /* Keep navigation independent of notification updates. */ }
   }, []);
@@ -41,7 +42,7 @@ export default function NotificationBell({ className = "", align = "right" }: { 
     setError("");
     try {
       const response = await fetch("/api/student/notifications?limit=20", { cache: "no-store" });
-      const body = await response.json() as { notifications?: NotificationItem[]; unreadCount?: number; error?: string };
+      const body = await readJson(response) as { notifications?: NotificationItem[]; unreadCount?: number; error?: string };
       if (!response.ok || !Array.isArray(body.notifications)) throw new Error(body.error || "Unable to load notifications.");
       setItems(body.notifications);
       if ((body.unreadCount ?? 0) > 0) void post({ action: "READ_ALL" });
@@ -135,7 +136,7 @@ export default function NotificationBell({ className = "", align = "right" }: { 
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notifications" className={`fixed inset-x-2 top-[4.25rem] bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border border-[#e9e1db] bg-white shadow-[0_12px_40px_rgba(40,25,20,0.16)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-12 sm:max-h-[min(75vh,620px)] sm:w-[400px] sm:rounded-xl ${align === "left" ? "sm:left-0" : "sm:right-0"}`}>
+        <div role="dialog" aria-label="Notifications" className={`tx-pop fixed inset-x-2 top-[4.25rem] bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border border-[#e9e1db] bg-white shadow-[0_12px_40px_rgba(40,25,20,0.16)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-12 sm:max-h-[min(75vh,620px)] sm:w-[400px] sm:rounded-xl ${align === "left" ? "sm:left-0" : "sm:right-0"}`}>
           <header className="flex shrink-0 items-center justify-between border-b border-[#eee8e2] px-4 py-3">
             <div>
               <div className="flex items-center gap-2">

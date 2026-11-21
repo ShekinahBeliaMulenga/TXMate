@@ -1,7 +1,9 @@
 "use client";
+
+import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { priceBasisText, priceText } from "@/lib/offering-price";
@@ -158,7 +160,7 @@ function StatusBadge({ status, label }: { status: string; label?: string }) {
   const styles = statusStyles(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${styles.badge}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium leading-4 ring-1 ring-inset ${styles.badge}`}
     >
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} />
       {label ?? (status === "REQUESTED" ? "Pending" : formatStatus(status))}
@@ -169,7 +171,7 @@ function StatusBadge({ status, label }: { status: string; label?: string }) {
 function RequestBadges({ item }: { item: Pick<RequestItem, "status" | "arrangementStatus"> }) {
   const notable = item.status === "ACCEPTED" && item.arrangementStatus && !["ACTIVE", "PENDING"].includes(item.arrangementStatus);
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-col lg:items-start">
       <StatusBadge status={item.status} />
       {notable ? <StatusBadge status={item.arrangementStatus as string} label={`Arrangement ${formatStatus(item.arrangementStatus as string).toLowerCase()}`} /> : null}
     </span>
@@ -300,7 +302,7 @@ export default function AcademicMateRequestsPage() {
             signal: controller.signal,
           }
         );
-        const body = (await response.json()) as RequestsResponse;
+        const body = (await readJson(response)) as RequestsResponse;
         if (!response.ok) {
           throw new Error(body.error || "Unable to load requests.");
         }
@@ -359,7 +361,7 @@ export default function AcademicMateRequestsPage() {
           body: JSON.stringify({ action }),
         }
       );
-      const body = (await response.json()) as { error?: string };
+      const body = (await readJson(response)) as { error?: string };
       if (!response.ok) {
         throw new Error(body.error || "Unable to update this request.");
       }
@@ -601,8 +603,8 @@ export default function AcademicMateRequestsPage() {
               emptyState
             ) : (
               <ul className="divide-y divide-[#eee8e2]">
-                {requests.map((item) => (
-                  <li key={item.id} className="space-y-3 px-4 py-4 sm:px-5">
+                {requests.map((item, index) => (
+                  <li key={item.id} style={{ "--i": Math.min(index, 8) } as CSSProperties} className="tx-rise space-y-3 px-4 py-4 sm:px-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                       <StudentProfileAvatar item={item} className="h-10 w-10 text-sm" />
@@ -611,8 +613,8 @@ export default function AcademicMateRequestsPage() {
                           <p className="mt-0.5 text-xs text-[#756b65]">{item.student.programme.name}, Year {item.student.yearNumber}</p>
                         </div>
                       </div>
-                      <RequestBadges item={item} />
                     </div>
+                    <RequestBadges item={item} />
                     <div>
                       <p className="text-sm">
                         <span className="font-semibold text-[#7d1f2a]">
@@ -654,19 +656,19 @@ export default function AcademicMateRequestsPage() {
             <table className="w-full table-fixed border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#e8e1da] bg-[#faf8f6] text-xs font-medium text-[#83776f]">
-                  <th scope="col" className="w-[28%] px-5 py-3">
+                  <th scope="col" className="w-[27%] px-5 py-3">
                     Student
                   </th>
-                  <th scope="col" className="w-[26%] px-4 py-3">
+                  <th scope="col" className="w-[22%] px-4 py-3">
                     Course
                   </th>
-                  <th scope="col" className="w-[12%] px-4 py-3">
+                  <th scope="col" className="w-[11%] px-4 py-3">
                     Received
                   </th>
-                  <th scope="col" className="w-[12%] px-4 py-3">
+                  <th scope="col" className="w-[19%] px-4 py-3">
                     Status
                   </th>
-                  <th scope="col" className="w-[22%] px-4 py-3">
+                  <th scope="col" className="w-[21%] px-4 py-3">
                     Actions
                   </th>
                 </tr>
@@ -686,10 +688,11 @@ export default function AcademicMateRequestsPage() {
                     <td colSpan={5}>{emptyState}</td>
                   </tr>
                 ) : (
-                  requests.map((item) => (
+                  requests.map((item, index) => (
                     <tr
                       key={item.id}
-                      className="align-top transition hover:bg-[#fcfaf8]"
+                      style={{ "--i": Math.min(index, 8) } as CSSProperties}
+                      className="tx-rise align-top transition-colors hover:bg-[#fcf8f6]"
                     >
                       <td className="px-5 py-4">
                       <div className="flex items-start gap-3">

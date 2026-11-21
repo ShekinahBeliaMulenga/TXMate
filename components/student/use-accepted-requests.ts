@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useState } from "react";
 
 // The My Requests page dispatches this event (same string) after it marks accepted requests as seen.
@@ -19,7 +20,7 @@ export function useAcceptedRequestCount() {
         signal,
       });
       if (!response.ok) return;
-      const data = (await response.json()) as { count?: number };
+      const data = (await readJson(response)) as { count?: number };
       setCount(typeof data.count === "number" ? data.count : 0);
     } catch {
       // Keep the last known count on network errors and aborts.

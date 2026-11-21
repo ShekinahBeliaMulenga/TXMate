@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -41,19 +42,21 @@ function SessionsView() {
   const openGroupId = searchParams.get("group");
   const openPopup = useCallback((key: "session" | "group", id: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("session"); params.delete("group"); params.set(key, id);
+    params.delete("session"); params.delete("group"); params.delete("from"); params.delete("tab"); params.set(key, id);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }, [router, pathname, searchParams]);
+  // A session opened from a group's Details tab remembers that group, so closing it goes back there.
   const closePopup = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("session"); params.delete("group");
+    const backToGroup = params.get("session") ? params.get("from") : null;
+    params.delete("session"); params.delete("group"); params.delete("from"); params.delete("tab");
+    if (backToGroup) { params.set("group", backToGroup); params.set("tab", "details"); }
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [router, pathname, searchParams]);
   const [sessions, setSessions] = useState<SessionLifecycleItem[]>([]);
   const [tab, setTab] = useState<TimeStatus>("UPCOMING");
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,7 +74,7 @@ function SessionsView() {
     inflight.current = controller;
     try {
       const response = await fetch("/api/student/sessions", { cache: "no-store", signal: controller.signal });
-      const body = await response.json() as SessionLifecycleApiResponse;
+      const body = await readJson(response) as SessionLifecycleApiResponse;
       if (controller.signal.aborted) return;
       if (!response.ok || !body.sessions) throw new Error(body.error || "We couldn't load your sessions.");
       setSessions((current) => {
@@ -92,7 +95,7 @@ function SessionsView() {
   }, []);
 
   const cancelLoad = useCallback(() => inflight.current?.abort(), []);
-  useEffect(() => { void load(); return cancelLoad; }, [load, cancelLoad]);
+  useEffect(() => { void load(); return cancelLoad; }, [load, cancelLoad]); // eslint-disable-line react-hooks/set-state-in-effect
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") void load(); };
     const timer = window.setInterval(refresh, 30_000);
@@ -105,7 +108,7 @@ function SessionsView() {
     setLoadingHistory(true);
     try {
       const response = await fetch(`/api/student/sessions?historyCursor=${encodeURIComponent(historyCursor)}`, { cache: "no-store" });
-      const body = await response.json() as SessionLifecycleApiResponse;
+      const body = await readJson(response) as SessionLifecycleApiResponse;
       if (!response.ok || !body.sessions) throw new Error(body.error || "We couldn't load older sessions.");
       setSessions((current) => {
         const merged = new Map(current.map((item) => [item.id, item]));
@@ -136,9 +139,12 @@ function SessionsView() {
     pickedTab.current = true;
     const live = entries.some((entry) => tabOfEntry(entry) === "IN_PROGRESS");
     const upcoming = entries.some((entry) => tabOfEntry(entry) === "UPCOMING");
+    // Picks the starting tab once, after the first load.
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (needAnswer.length > 0) setTab(tabOfEntry(needAnswer[0]));
     else if (live) setTab("IN_PROGRESS");
     else if (!upcoming) setTab("PAST");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [loading, entries, needAnswer, tabOfEntry]);
 
   // A group card shows only the members that match the filter, not the whole group.
@@ -171,9 +177,14 @@ function SessionsView() {
   return (
     <main className="min-h-[calc(100dvh-3.5rem)] bg-[#f9f8f6] px-3 pb-8 pt-4 text-[#282321] sm:px-5 lg:pt-6">
       <div className="mx-auto max-w-2xl">
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Sessions</h1>
-          <p className="mt-1 text-sm text-[#756a63]">Your tutoring sessions, and anything waiting on your answer.</p>
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Sessions</h1>
+            <p className="mt-1 text-sm text-[#756a63]">Your tutoring sessions, and anything waiting on your answer.</p>
+          </div>
+          <Link href="/student/reports" aria-label="Attendance report" title="Attendance report" className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e2d8d0] bg-white text-[#7d1f2a] transition hover:bg-[#faf7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M10 12h5M10 15.5h5M10 18.5h3" /></svg>
+          </Link>
         </header>
 
         <div className="relative mt-3">
@@ -200,20 +211,17 @@ function SessionsView() {
           ))}
         </div>
 
-        <div className="mt-2">
-          <button type="button" onClick={() => setFilterOpen((open) => !open)} aria-expanded={filterOpen} aria-controls="session-filter-panel" aria-label={`Filter sessions by status. Showing: ${FILTERS.find((item) => item.id === filter)?.label ?? "All"}`} className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${filter !== "ALL" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e2d8d0] bg-white text-[#625954] hover:bg-[#faf7f5]"}`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" /></svg>
-            {filter === "ALL" ? "Filter" : FILTERS.find((item) => item.id === filter)?.label}
-            <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-3 w-3 transition-transform ${filterOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-          {filter !== "ALL" && <button type="button" onClick={() => setFilter("ALL")} aria-label="Clear filter" title="Clear filter" className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#81766f] hover:bg-[#f4f0ec]"><svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg></button>}
-          {filterOpen && (
-            <div id="session-filter-panel" role="group" aria-label="Filter by status" className="mt-1.5 flex flex-wrap gap-1.5 rounded-lg border border-[#e8e0d9] bg-white p-2">
-              {FILTERS.map((item) => (
-                <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => { setFilter(item.id); setFilterOpen(false); }} className={`min-h-7 rounded-full border px-3 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${filter === item.id ? "border-[#7d1f2a] bg-[#7d1f2a] text-white" : "border-[#e2d8d0] bg-white text-[#625954] hover:bg-[#faf7f5]"}`}>{item.label}</button>
-              ))}
-            </div>
-          )}
+        <div className="mt-2 flex items-center gap-1.5">
+          <label htmlFor="session-status-filter" className="sr-only">Filter sessions by status</label>
+          <select
+            id="session-status-filter"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as Filter)}
+            className={`w-48 shrink-0 truncate rounded-full border py-1.5 pl-3 pr-7 text-xs font-semibold outline-none transition focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10 ${filter !== "ALL" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e4dbd3] bg-white text-[#625954]"}`}
+          >
+            {FILTERS.map((item) => <option key={item.id} value={item.id}>{item.id === "ALL" ? "All statuses" : item.label}</option>)}
+          </select>
+          {filter !== "ALL" && <button type="button" onClick={() => setFilter("ALL")} className="min-h-8 rounded-full px-2.5 text-xs font-semibold text-[#7d1f2a] hover:bg-[#f4eceb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">Clear</button>}
         </div>
 
         {error && <div role="alert" className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-800"><span>{error}</span><button type="button" onClick={() => void load()} className="shrink-0 font-semibold underline">Try again</button></div>}
@@ -247,7 +255,7 @@ function SessionsView() {
           {openLimitReached && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs leading-5 text-amber-900">You have a lot of active sessions, so only the next 250 are shown. Use search to find a specific one.</p>}
         </div>
       </div>
-      {openGroupId ? <GroupSheetDialog key={openGroupId} groupId={openGroupId} onClose={closePopup} onChanged={() => load()} />
+      {openGroupId ? <GroupSheetDialog key={openGroupId} groupId={openGroupId} initialTab={searchParams.get("tab") === "details" ? "details" : undefined} onClose={closePopup} onChanged={() => load()} />
         : openSessionId ? <SessionDetailDialog key={openSessionId} sessionId={openSessionId} onClose={closePopup} onChanged={() => load()} /> : null}
     </main>
   );

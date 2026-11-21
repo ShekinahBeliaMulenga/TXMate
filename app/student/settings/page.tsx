@@ -74,6 +74,8 @@ export default function StudentSettingsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    // Loads the profile on mount; the state is set once the request returns.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadProfile(controller.signal, false, false);
     return () => controller.abort();
   }, [loadProfile]);
@@ -81,7 +83,7 @@ export default function StudentSettingsPage() {
   // The open screen lives in the URL hash so the browser and phone Back buttons return to the menu.
   useEffect(() => {
     const sync = () => setSection(readSectionFromHash());
-    sync(); // eslint-disable-line react-hooks/set-state-in-effect
+    sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);

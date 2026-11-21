@@ -7,6 +7,7 @@ import { Weekday } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRecurringOccurrencesOverlappingRange, type RecurringArrangementPlan } from "@/lib/recurring-arrangements";
+import { getMateBusyStarts } from "@/lib/mate-conflicts";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
 
 export const runtime = "nodejs";
@@ -867,6 +868,17 @@ export async function POST(
           excludeRequestId: currentRequest.id,
         });
         if (scheduleConflict) return { kind: "conflict" as const };
+
+        // The Academic Mate cannot be in two places at once (a group session at the same time is the one exception).
+        // Checked here, under the mate's lock, so two students booking different slots-in-flight cannot both win.
+        const mateBusy = await getMateBusyStarts(tx, {
+          academicMateProfileId: academicMate.id,
+          offeringId: offering.id,
+          durationMinutes: offering.sessionDurationMinutes,
+          occurrenceStarts: [scheduledStart],
+          excludeArrangementId: currentRequest.id,
+        });
+        if (mateBusy.size > 0) return { kind: "conflict" as const };
 
         const createdSession = await tx.tutoringSession.create({
           data: {

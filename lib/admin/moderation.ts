@@ -4,7 +4,7 @@ import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
 import { canAccessUniversity } from "./permissions";
 import type { RequestContext } from "./request-context";
-import { REASON_MAX, REASON_MIN, REVIEW_PAGE_SIZE, type ConversationView, type ReviewPage } from "./moderation-types";
+import { REASON_MAX, REASON_MIN, REVIEW_PAGE_SIZE, REVIEW_STUDENT_PAGE_SIZE, type ConversationView, type ReviewPage, type ReviewRow, type StudentReviewPage } from "./moderation-types";
 import { sessionScope } from "./disputes";
 
 type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
@@ -13,16 +13,54 @@ const reasonProblem = (reason: string) => (reason.length < REASON_MIN || reason.
 
 // ------------------------------------------------------------------ reviews
 
-export async function listReviews(admin: AdminContext, input: { q: string; state: string; page: number; from?: string; to?: string }): Promise<ReviewPage> {
-  const page = Math.max(1, Math.min(10000, Math.floor(input.page) || 1));
+type ReviewInput = { q: string; state: string; page: number; from?: string; to?: string };
+
+function reviewWhere(admin: AdminContext, input: ReviewInput) {
   const q = input.q.trim().slice(0, 100);
   const written = dayRangeFilter(input.from, input.to);
-  const where = {
+  return {
     session: { is: sessionScope(admin) },
     ...(written ? { createdAt: written } : {}),
     ...(input.state === "hidden" ? { hiddenAt: { not: null } } : input.state === "visible" ? { hiddenAt: null } : {}),
     ...(q ? { OR: [{ comment: { contains: q, mode: "insensitive" as const } }, { reviewerUser: { is: { name: { contains: q, mode: "insensitive" as const } } } }, { mateProfile: { is: { user: { is: { name: { contains: q, mode: "insensitive" as const } } } } } }] } : {}),
   };
+}
+
+const reviewSelect = {
+  id: true, rating: true, comment: true, createdAt: true, hiddenAt: true, hiddenReason: true, reviewerUserId: true, mateProfileId: true,
+  reviewerUser: { select: { name: true } },
+  mateProfile: { select: { user: { select: { name: true } }, university: { select: { code: true } } } },
+  session: { select: { request: { select: { offering: { select: { course: { select: { code: true } } } } } } } },
+} as const;
+
+type ReviewDbRow = {
+  id: string; rating: number; comment: string | null; createdAt: Date; hiddenAt: Date | null; hiddenReason: string | null;
+  reviewerUserId: string; mateProfileId: string;
+  reviewerUser: { name: string };
+  mateProfile: { user: { name: string }; university: { code: string } };
+  session: { request: { offering: { course: { code: string } } } };
+};
+
+function toReviewRow(row: ReviewDbRow): ReviewRow {
+  return {
+    id: row.id,
+    rating: row.rating,
+    comment: row.comment,
+    createdAt: row.createdAt.toISOString(),
+    reviewer: row.reviewerUser.name,
+    reviewerId: row.reviewerUserId,
+    mate: row.mateProfile.user.name,
+    mateId: row.mateProfileId,
+    course: row.session.request.offering.course.code,
+    university: row.mateProfile.university.code,
+    hidden: row.hiddenAt !== null,
+    hiddenReason: row.hiddenReason,
+  };
+}
+
+export async function listReviews(admin: AdminContext, input: ReviewInput): Promise<ReviewPage> {
+  const page = Math.max(1, Math.min(10000, Math.floor(input.page) || 1));
+  const where = reviewWhere(admin, input);
   const [total, rows] = await Promise.all([
     prisma.review.count({ where }),
     prisma.review.findMany({
@@ -30,31 +68,55 @@ export async function listReviews(admin: AdminContext, input: { q: string; state
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * REVIEW_PAGE_SIZE,
       take: REVIEW_PAGE_SIZE,
-      select: {
-        id: true, rating: true, comment: true, createdAt: true, hiddenAt: true, hiddenReason: true,
-        reviewerUser: { select: { name: true } },
-        mateProfile: { select: { user: { select: { name: true } }, university: { select: { code: true } } } },
-        session: { select: { request: { select: { offering: { select: { course: { select: { code: true } } } } } } } },
-      },
+      select: reviewSelect,
     }),
   ]);
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      rating: row.rating,
-      comment: row.comment,
-      createdAt: row.createdAt.toISOString(),
-      reviewer: row.reviewerUser.name,
-      mate: row.mateProfile.user.name,
-      course: row.session.request.offering.course.code,
-      university: row.mateProfile.university.code,
-      hidden: row.hiddenAt !== null,
-      hiddenReason: row.hiddenReason,
-    })),
+    items: rows.map(toReviewRow),
     page,
     pageCount: Math.max(1, Math.ceil(total / REVIEW_PAGE_SIZE)),
     total,
   };
+}
+
+/**
+ * The same reviews, grouped by the student who wrote them. Pages are pages of students (most recently active first),
+ * so a student's reviews are never split across pages. Filters apply to reviews: a student appears only with the
+ * reviews that match.
+ */
+export async function listReviewsByStudent(admin: AdminContext, input: ReviewInput): Promise<StudentReviewPage> {
+  const page = Math.max(1, Math.min(10000, Math.floor(input.page) || 1));
+  const where = reviewWhere(admin, input);
+  // Newest first, so the first time a student is seen is their most recent review.
+  const light = await prisma.review.findMany({ where, orderBy: { createdAt: "desc" }, select: { reviewerUserId: true } });
+  const studentIds = [...new Set(light.map((row) => row.reviewerUserId))];
+  const pageIds = studentIds.slice((page - 1) * REVIEW_STUDENT_PAGE_SIZE, page * REVIEW_STUDENT_PAGE_SIZE);
+  const rows = pageIds.length
+    ? await prisma.review.findMany({ where: { AND: [where, { reviewerUserId: { in: pageIds } }] }, orderBy: { createdAt: "desc" }, select: reviewSelect })
+    : [];
+  const byStudent = new Map<string, ReviewRow[]>();
+  for (const row of rows.map(toReviewRow)) byStudent.set(row.reviewerId, [...(byStudent.get(row.reviewerId) ?? []), row]);
+  const groups = pageIds.flatMap((studentId) => {
+    const reviews = byStudent.get(studentId) ?? [];
+    if (!reviews.length) return [];
+    const mates = new Map<string, { id: string; name: string; count: number }>();
+    for (const review of reviews) {
+      const entry = mates.get(review.mateId);
+      if (entry) entry.count++;
+      else mates.set(review.mateId, { id: review.mateId, name: review.mate, count: 1 });
+    }
+    return [{
+      studentId,
+      student: reviews[0].reviewer,
+      reviewCount: reviews.length,
+      hiddenCount: reviews.filter((review) => review.hidden).length,
+      averageRating: Math.round((reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length) * 10) / 10,
+      lastReviewedAt: reviews[0].createdAt,
+      mates: [...mates.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      reviews,
+    }];
+  });
+  return { groups, page, pageCount: Math.max(1, Math.ceil(studentIds.length / REVIEW_STUDENT_PAGE_SIZE)), total: studentIds.length, reviewTotal: light.length };
 }
 
 /** Hides or restores one review. A hidden review stays on record but is not shown to students or counted in ratings. */

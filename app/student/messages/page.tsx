@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MessageHits, useMessageSearch } from "./MessageHits";
@@ -61,7 +62,7 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Un
 
 async function fetchConversations(signal?: AbortSignal): Promise<ConversationsData> {
   const response = await fetch("/api/student/messages", { cache: "no-store", signal });
-  const data = await response.json();
+  const data = (await readJson(response)) as { error?: string; conversations?: ConversationsData["conversations"]; currentUserId?: unknown };
   if (!response.ok) throw new Error(data.error || "Unable to load messages.");
   return {
     conversations: data.conversations ?? [],
@@ -289,6 +290,8 @@ export default function MessagesPage() {
   // The top search bar links here with ?q=, so start from it.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
+    // Reads the URL once on mount, which only the browser can do.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q) setQuery(q.slice(0, 100));
   }, []);
   const [unreadOnly, setUnreadOnly] = useState(false);

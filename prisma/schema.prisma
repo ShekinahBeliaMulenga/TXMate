@@ -28,6 +28,8 @@ enum ProgrammeLevel {
 
 enum StudentStatus {
   ACTIVE
+  /// Finished the programme and waiting to graduate (results are out, no degree yet).
+  COMPLETED
   GRADUATED
   SUSPENDED
   WITHDRAWN
@@ -488,6 +490,8 @@ model StudentProfile {
   programmeId       String
   programmeYearId   String
   status            StudentStatus        @default(ACTIVE)
+  /// For COMPLETED the year they expect to graduate; for GRADUATED the year they graduated. Empty for current students.
+  graduationYear    Int?
   phoneNumber       String?              @unique
   bio               String?
   profileVisibility ProfileVisibility    @default(PUBLIC)
@@ -582,6 +586,8 @@ enum EvidenceKind {
   PASSPORT
   PROOF_OF_ENROLMENT
   ACADEMIC_RESULTS
+  DEGREE_CERTIFICATE
+  COMPLETION_LETTER
 }
 
 enum EvidenceReview {

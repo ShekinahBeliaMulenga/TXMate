@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import AdminPage from "@/components/admin/admin-page";
@@ -294,7 +295,7 @@ export default function AdminAcademicMatesPage() {
           }
         );
 
-        const body = (await response.json()) as
+        const body = (await readJson(response)) as
           | QueueResponse
           | { error?: string };
 

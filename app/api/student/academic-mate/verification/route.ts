@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { missingForSubmission } from "@/lib/verification-evidence";
+import { applicantStage, isMateEligibleStatus, missingForSubmission } from "@/lib/verification-evidence";
 
 async function getAuthenticatedUser() {
     const session = await auth.api.getSession({
@@ -53,6 +53,7 @@ export async function GET() {
                         select: {
                             id: true,
                             status: true,
+                            graduationYear: true,
                             university: {
                                 select: {
                                     id: true,
@@ -150,6 +151,8 @@ export async function GET() {
             );
         }
 
+        const stage = applicantStage(academicMate.studentProfile?.status);
+
         const readiness = {
             profile: Boolean(
                 academicMate.headline?.trim() &&
@@ -158,7 +161,7 @@ export async function GET() {
 
             studentProfile: Boolean(
                 academicMate.studentProfile &&
-                academicMate.studentProfile.status === "ACTIVE",
+                isMateEligibleStatus(academicMate.studentProfile.status),
             ),
 
             academicBackground: Boolean(
@@ -168,7 +171,7 @@ export async function GET() {
             ),
 
             offerings: academicMate.offerings.length > 0,
-            evidence: missingForSubmission(academicMate.evidence).length === 0,
+            evidence: missingForSubmission(academicMate.evidence, stage).length === 0,
         };
 
         const readyForVerification =
@@ -199,7 +202,8 @@ export async function GET() {
                 ...item,
                 createdAt: item.createdAt.toISOString(),
             })),
-            evidenceMissing: missingForSubmission(academicMate.evidence),
+            evidenceMissing: missingForSubmission(academicMate.evidence, stage),
+            stage,
 
             counts: {
                 activeOfferings: academicMate.offerings.length,
@@ -334,8 +338,9 @@ export async function POST() {
         }
 
         if (
-            academicMate.studentProfile.status !==
-            "ACTIVE"
+            !isMateEligibleStatus(
+                academicMate.studentProfile.status,
+            )
         ) {
             return NextResponse.json(
                 {
@@ -405,7 +410,10 @@ export async function POST() {
             );
         }
 
-        const missingEvidence = missingForSubmission(academicMate.evidence);
+        const missingEvidence = missingForSubmission(
+            academicMate.evidence,
+            applicantStage(academicMate.studentProfile.status),
+        );
 
         if (missingEvidence.length > 0) {
             return NextResponse.json(

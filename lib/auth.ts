@@ -20,6 +20,15 @@ import { consumeToken } from "./email/token-use";
 import { resolveAppOrigin, trustedOriginsFor } from "./app-config";
 import { prismaTokenStore } from "./email/token-store";
 import { prisma } from "./prisma";
+import { passwordStrengthError } from "./password-policy";
+
+/** Which body field holds the new password on each auth route that sets one. */
+const NEW_PASSWORD_FIELDS: Record<string, string> = {
+  "/sign-up/email": "password",
+  "/change-password": "newPassword",
+  "/reset-password": "newPassword",
+  "/set-password": "newPassword",
+};
 
 const EXPIRES_IN_MINUTES = Math.round(VERIFICATION_LINK_TTL_SECONDS / 60);
 
@@ -127,6 +136,15 @@ export const auth = betterAuth({
   hooks: {
     // Every verification and change-email link works once: the first time a token is presented it is recorded.
     before: createAuthMiddleware(async (ctx) => {
+      // A new password must follow the same rules as the forms show, even when the request skips the form.
+      const passwordField = NEW_PASSWORD_FIELDS[ctx.path];
+      if (passwordField) {
+        const body = ctx.body as Record<string, unknown> | undefined;
+        const candidate = body?.[passwordField];
+        const weak = typeof candidate === "string" ? passwordStrengthError(candidate) : null;
+        if (weak) throw new APIError("BAD_REQUEST", { message: weak, code: "PASSWORD_TOO_WEAK" });
+        return;
+      }
       // A sign-in method can only be disconnected while a password remains, so nobody is locked out.
       if (ctx.path === "/unlink-account") {
         const session = await getSessionFromCtx(ctx);

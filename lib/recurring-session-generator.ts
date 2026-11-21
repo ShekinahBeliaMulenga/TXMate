@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { RECURRING_GENERATION_HORIZON_DAYS, getRecurringOccurrenceStarts, type RecurringArrangementPlan } from "@/lib/recurring-arrangements";
+import { getMateBusyStarts } from "@/lib/mate-conflicts";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
 import { DEFAULT_MEETING_LOCATION, isVenueUnset } from "@/lib/session-venue";
 
@@ -38,6 +39,7 @@ async function generateOneOccurrence(
         },
         offering: {
           select: {
+            id: true,
             title: true,
             sessionDurationMinutes: true,
             course: { select: { code: true, name: true } },
@@ -137,8 +139,17 @@ async function generateOneOccurrence(
       excludeRequestId: arrangement.id,
     });
 
+    // The Academic Mate may have taken another session at this time since the arrangement was agreed.
+    const mateBusy = await getMateBusyStarts(tx, {
+      academicMateProfileId: arrangement.offering.academicMateProfile.id,
+      offeringId: arrangement.offering.id,
+      durationMinutes: duration,
+      occurrenceStarts: [scheduledStart],
+      excludeArrangementId: arrangement.id,
+    });
+
     const scheduledEnd = new Date(scheduledStart.getTime() + duration * 60_000);
-    if (conflict) {
+    if (conflict || mateBusy.size > 0) {
       const timezone = arrangement.recurrenceTimezone ?? "Africa/Lusaka";
       let localLabel: string;
       try {

@@ -11,12 +11,16 @@ const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", 
 const FULL = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium" });
 const ACTION_OPTIONS = [{ id: "", label: "All actions" }, ...Object.entries(AUDIT_ACTION_LABEL).map(([id, label]) => ({ id, label }))];
 
-async function fetchAudit(action: string, actor: string, from: string, to: string, cursor: string | null, signal: AbortSignal): Promise<AuditPage> {
+type Order = "desc" | "asc";
+const ORDER_OPTIONS = [{ id: "desc", label: "Newest first" }, { id: "asc", label: "Oldest first" }];
+
+async function fetchAudit(action: string, actor: string, from: string, to: string, order: Order, cursor: string | null, signal: AbortSignal): Promise<AuditPage> {
   const params = new URLSearchParams();
   if (action) params.set("action", action);
   if (actor) params.set("actor", actor);
   if (from) params.set("from", from);
   if (to) params.set("to", to);
+  if (order === "asc") params.set("order", order);
   if (cursor) params.set("cursor", cursor);
   const response = await fetch(`/api/admin/audit?${params.toString()}`, { headers: { Accept: "application/json" }, cache: "no-store", signal });
   if (response.status === 401) {
@@ -59,6 +63,7 @@ export default function AuditViewer() {
   const [actor, setActor] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [order, setOrder] = useState<Order>("desc");
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +81,7 @@ export default function AuditViewer() {
     const controller = new AbortController();
     setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
     setError(null);
-    fetchAudit(action, actor, from, to, null, controller.signal)
+    fetchAudit(action, actor, from, to, order, null, controller.signal)
       .then((page) => { setItems(page.items); setNextCursor(page.nextCursor); setOpen(null); })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -86,13 +91,13 @@ export default function AuditViewer() {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [action, actor, from, to, reloadKey]);
+  }, [action, actor, from, to, order, reloadKey]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await fetchAudit(action, actor, from, to, nextCursor, new AbortController().signal);
+      const page = await fetchAudit(action, actor, from, to, order, nextCursor, new AbortController().signal);
       setItems((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]);
       setNextCursor(page.nextCursor);
     } catch (err) {
@@ -120,6 +125,7 @@ export default function AuditViewer() {
     <div className="space-y-4">
       <Toolbar>
         <SelectField label="Action" value={action} onChange={setAction} options={ACTION_OPTIONS} />
+        <SelectField label="Sort" value={order} onChange={(value) => setOrder(value === "asc" ? "asc" : "desc")} options={ORDER_OPTIONS} />
         <SearchField value={actorInput} onChange={setActorInput} placeholder="Search by admin name" label="Search by admin name" />
         <DateRangeFields from={from} to={to} onFrom={setFrom} onTo={setTo} fromLabel="Recorded from" toLabel="Recorded to" />
         <GhostButton onClick={() => setReloadKey((value) => value + 1)} disabled={loading} aria-label="Refresh" className="sm:ml-auto">
@@ -185,7 +191,7 @@ export default function AuditViewer() {
       </Panel>
 
       {nextCursor && !loading ? (
-        <div className="flex justify-center"><GhostButton onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Show older entries"}</GhostButton></div>
+        <div className="flex justify-center"><GhostButton onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : order === "asc" ? "Show newer entries" : "Show older entries"}</GhostButton></div>
       ) : null}
     </div>
   );

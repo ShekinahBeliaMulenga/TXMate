@@ -9,6 +9,7 @@ import { FOCUS, Icon, InfoNote } from "./settings-ui";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 10 * 1024 * 1024;
+const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /**
  * Profile photo screen. Self-contained: it validates the file, shows the crop dialog and talks to
@@ -22,6 +23,7 @@ export default function ProfilePhotoSection({ name, image, onImageChange }: { na
   const [success, setSuccess] = useState(false);
   const [inputKey, setInputKey] = useState(0);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [openingCurrent, setOpeningCurrent] = useState(false);
 
   // Step 1: validate the chosen file, then open the crop dialog instead of uploading.
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -65,6 +67,28 @@ export default function ProfilePhotoSection({ name, image, onImageChange }: { na
     }
   }
 
+  // Edit: open the crop dialog on the photo already in use, so it can be repositioned, zoomed or rotated
+  // without choosing a file again. It works on the saved copy, which is the 512 pixel square.
+  async function editCurrentPhoto() {
+    if (!image || uploading || openingCurrent) return;
+    setError(null);
+    setSuccess(false);
+    setOpeningCurrent(true);
+    try {
+      const response = await fetch(image, { cache: "no-store" });
+      if (!response.ok) throw new Error("not ok");
+      const blob = await response.blob();
+      const extension = EXTENSION[blob.type];
+      if (!extension) throw new Error("unsupported");
+      setPendingFile(new File([blob], `profile.${extension}`, { type: blob.type }));
+    } catch {
+      // A photo that came from another site (for example a Google account picture) cannot be opened here.
+      setError("This photo could not be opened for editing. Choose a new photo instead.");
+    } finally {
+      setOpeningCurrent(false);
+    }
+  }
+
   function cancelCrop() {
     setPendingFile(null);
     setError(null);
@@ -104,13 +128,25 @@ export default function ProfilePhotoSection({ name, image, onImageChange }: { na
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            disabled={uploading}
+            disabled={uploading || openingCurrent}
             aria-label={image ? "Change profile photo" : "Add profile photo"}
             title={image ? "Change photo" : "Add photo"}
             className={`flex h-10 w-10 items-center justify-center rounded-full bg-[#7d1f2a] text-white shadow-sm transition hover:bg-[#681923] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`}
           >
             <Icon name="camera" className="h-5 w-5" />
           </button>
+          {image ? (
+            <button
+              type="button"
+              onClick={() => void editCurrentPhoto()}
+              disabled={uploading || openingCurrent}
+              aria-label="Edit profile photo"
+              title="Edit photo"
+              className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#e3d9d3] bg-white text-[#7d1f2a] shadow-sm transition hover:bg-[#faeef0] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`}
+            >
+              <Icon name="pencil" className="h-5 w-5" />
+            </button>
+          ) : null}
           {image ? (
             <button
               type="button"
@@ -128,7 +164,7 @@ export default function ProfilePhotoSection({ name, image, onImageChange }: { na
 
       <input key={inputKey} ref={inputRef} type="file" accept={ACCEPTED_TYPES.join(",")} className="sr-only" tabIndex={-1} onChange={handleFileChange} disabled={uploading} />
 
-      {uploading && !pendingFile ? <p role="status" className="mt-2 text-center text-sm text-[#6d6260]">Updating…</p> : null}
+      {(uploading && !pendingFile) || openingCurrent ? <p role="status" className="mt-2 text-center text-sm text-[#6d6260]">{openingCurrent ? "Opening your photo…" : "Updating…"}</p> : null}
       {!pendingFile && error ? <p role="alert" className="mt-4 text-sm leading-5 text-[#7d1f2a]">{error}</p> : null}
       {success ? <p role="status" className="mt-4 text-sm leading-5 text-[#28633b]">Profile picture updated successfully.</p> : null}
 

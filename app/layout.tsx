@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FirebaseForegroundPushListener from "@/components/firebase-foreground-push-listener";
+import PwaRegister from "@/components/pwa-register";
+import SplashScreen from "@/components/splash-screen";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,7 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col"><FirebaseForegroundPushListener />{children}</body>
+      <body className="min-h-full flex flex-col">
+        <SplashScreen />
+        <PwaRegister />
+        <FirebaseForegroundPushListener />
+        {children}
+      </body>
     </html>
   );
 }

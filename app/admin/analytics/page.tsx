@@ -103,7 +103,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Tile title="Tutoring activity, by week" className="lg:col-span-2"><AreaChart id="tutor" label="Requests made and sessions completed by week" labels={labels} series={[{ name: "Requests made", values: report.weeks.map((week) => week.requests), color: GOLD }, { name: "Sessions completed", values: report.weeks.map((week) => week.completed), color: GREEN }]} /></Tile>
-          <Tile title="Sessions by state"><Donut label="Sessions by state" centerLabel="sessions" slices={report.sessionMix} colors={SESSION_COLORS} /></Tile>
+          <Tile title="Sessions by state" hint="Sessions scheduled in this period or later. Same states and rules as the Tutoring page."><Donut label="Sessions by state" centerLabel="sessions" slices={report.sessionMix} colors={SESSION_COLORS} /></Tile>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">

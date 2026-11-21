@@ -21,32 +21,31 @@ function OfferingCard({ offering, request, canRequest, busy, onRequest, onCancel
   onCancel: () => void;
 }) {
   const topics = offering.topics.slice(0, 4).map((topic) => topic.name).join(", ");
-  const subtitle = topics || offering.title || offering.course.code;
+  const free = offering.rateType === "FREE";
+  const basis = rateTypeLabel[offering.rateType];
 
   return (
-    <li className="rounded-xl border border-[#ece5de] bg-white p-3">
-      <div className="flex items-start gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7d1f2a] text-white">
-          <Icon name="book" className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[13px] font-semibold leading-5 text-[#282321]">{offering.course.name}</h3>
-          <p className="mt-0.5 text-xs leading-4 text-[#6d6260]">
-            <span className="font-semibold text-[#7d1f2a]">{offering.course.code}</span>
-            {subtitle !== offering.course.code ? <span> · {subtitle}</span> : null}
-          </p>
+    <li className="rounded-xl border border-[#e2d9d0] bg-white p-5 shadow-sm">
+      {/* Course */}
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-[#7d1f2a]">{offering.course.code}</span>
+          <h3 className="truncate text-sm font-semibold text-[#241f1c]">{offering.course.name}</h3>
         </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[13px] font-bold leading-5 text-[#282321]">{priceText(offering.rate, offering.currency, offering.rateType)}</p>
-          {rateTypeLabel[offering.rateType] && <p className="text-[11px] leading-4 text-[#6d6260]">{rateTypeLabel[offering.rateType]}</p>}
-        </div>
+        {offering.title ? <p className="mt-0.5 truncate text-xs text-[#6b625c]">{offering.title}</p> : null}
       </div>
 
-      {offering.description ? <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#625b55]">{offering.description}</p> : null}
+      {offering.description ? <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#625b55]">{offering.description}</p> : null}
+      {topics ? <p className="mt-1.5 text-xs leading-4 text-[#6b625c]">Topics: {topics}</p> : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#4e4742]">
-        <span className="inline-flex items-center gap-1"><Icon name="clock" className="h-3 w-3 text-[#8a817a]" />{offering.sessionDurationMinutes} min session</span>
-        <span className="inline-flex items-center gap-1 font-medium text-emerald-700"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatStatus(offering.status)}</span>
+      {/* Details: icon + plain text, no labels */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#4e4742]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#241f1c]">
+          <svg className="h-3.5 w-3.5 text-[#7d1f2a]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 6v12m5-9H9.5a2.5 2.5 0 100 5h5a2.5 2.5 0 110 5H7" /></svg>
+          {free ? "Free" : `${priceText(offering.rate, offering.currency, offering.rateType)}${basis ? ` · ${basis}` : ""}`}
+        </span>
+        <span className="inline-flex items-center gap-1.5"><Icon name="clock" className="h-3.5 w-3.5 text-[#8a817a]" />{offering.sessionDurationMinutes} min session</span>
+        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatStatus(offering.status)}</span>
       </div>
 
       {offering.rateType === "CUSTOM" && offering.rateDetails ? (
@@ -97,7 +96,7 @@ export default function CoursesTab({ offerings, requestsByOffering, viewer, busy
         <Icon name="book" className="h-4 w-4 text-[#7d1f2a]" />
         Courses offered
       </h2>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {offerings.map((offering) => (
           <OfferingCard
             key={offering.id}

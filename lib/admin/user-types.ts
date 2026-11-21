@@ -25,6 +25,7 @@ export type UserPage = { items: UserRow[]; nextCursor: string | null };
 export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
+  COMPLETED: "Awaiting graduation",
   GRADUATED: "Graduated",
   WITHDRAWN: "Withdrawn",
   INACTIVE: "Inactive",

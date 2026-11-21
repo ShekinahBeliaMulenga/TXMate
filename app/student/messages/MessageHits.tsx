@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { readJson } from "@/lib/client/read-json";
 
 export type MessageHit = {
   messageId: string;
@@ -52,7 +53,7 @@ export function useMessageSearch(query: string) {
           cache: "no-store",
           signal: controller.signal,
         });
-        const data = await res.json();
+        const data = (await readJson(res)) as { error?: string; results?: MessageHit[] };
         if (!res.ok) throw new Error(data.error || "Search failed.");
         setHits(data.results ?? []);
         setFailed(false);

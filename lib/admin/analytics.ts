@@ -83,7 +83,8 @@ export async function getAnalytics(admin: AdminContext, input: { weeks: RangeWee
 
   const [requestCounts, sessionCounts, ratingRows, ratingAvg, courseGroups, requestsByUniversity] = await Promise.all([
     Promise.all(REQUEST_STATUSES.map((status) => prisma.mateRequest.count({ where: { status, createdAt: current, ...scope } }))),
-    Promise.all(ADMIN_SESSION_STATES.map((state) => prisma.tutoringSession.count({ where: { AND: [sessionStateWhere(state, new Date()) as never, { scheduledStart: current }, sScope] } }))),
+    // From the start of the period with no end date, so sessions still to come (Upcoming) are counted, as on the Tutoring page.
+    Promise.all(ADMIN_SESSION_STATES.map((state) => prisma.tutoringSession.count({ where: { AND: [sessionStateWhere(state, new Date()) as never, { scheduledStart: { gte: start } }, sScope] } }))),
     Promise.all([1, 2, 3, 4, 5].map((rating) => prisma.review.count({ where: { rating, hiddenAt: null, createdAt: current, session: { is: sScope } } }))),
     prisma.review.aggregate({ where: { hiddenAt: null, createdAt: current, session: { is: sScope } }, _avg: { rating: true } }),
     prisma.mateRequest.groupBy({ by: ["offeringId"], where: { createdAt: current, ...scope }, _count: { _all: true } }),

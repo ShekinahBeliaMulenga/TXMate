@@ -15,10 +15,10 @@ function cleanDetails(value: unknown): Record<string, string | number | boolean 
 }
 
 /**
- * Newest-first audit entries. Platform admins see everything; others see entries for their universities
+ * Audit entries, newest first unless `order` is "asc" (oldest first). Platform admins see everything; others see entries for their universities
  * only (entries with no university, such as sign-ins, are visible to platform admins only).
  */
-export async function listAudit(admin: AdminContext, input: { action?: string | null; actor?: string | null; from?: string; to?: string; cursor?: string | null }): Promise<AuditPage> {
+export async function listAudit(admin: AdminContext, input: { action?: string | null; actor?: string | null; from?: string; to?: string; order?: "asc" | "desc"; cursor?: string | null }): Promise<AuditPage> {
   const when = dayRangeFilter(input.from, input.to);
   const where = {
     ...(when ? { createdAt: when } : {}),
@@ -28,7 +28,7 @@ export async function listAudit(admin: AdminContext, input: { action?: string | 
   };
   const rows = await prisma.adminAuditLog.findMany({
     where,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: [{ createdAt: input.order === "asc" ? "asc" : "desc" }, { id: input.order === "asc" ? "asc" : "desc" }],
     take: AUDIT_PAGE_SIZE + 1,
     ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
     select: { id: true, actorName: true, actorRole: true, action: true, summary: true, targetType: true, targetId: true, ipAddress: true, metadata: true, createdAt: true },

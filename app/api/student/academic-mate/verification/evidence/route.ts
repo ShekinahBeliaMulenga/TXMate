@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { BodyTooLargeError, readLimitedBody } from "@/lib/read-limited-body";
 import { deleteR2Object, uploadR2Object } from "@/lib/r2";
-import { MAX_FILE_BYTES, MAX_PER_KIND, MAX_TOTAL, isEvidenceKind, sniffContentType, storageKeyFor } from "@/lib/verification-evidence";
+import { EVIDENCE_LABEL, MAX_FILE_BYTES, MAX_PER_KIND, MAX_TOTAL, applicantStage, isEvidenceKind, kindAllowedForStage, sniffContentType, storageKeyFor } from "@/lib/verification-evidence";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,12 +18,15 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     const userId = session?.user?.id;
     if (!userId) return fail("You must be signed in.", 401);
-    // Reject oversized uploads before reading them into memory.
-    const declared = Number(request.headers.get("content-length") ?? 0);
-    if (declared > MAX_FILE_BYTES + 200 * 1024) return fail("That file is too large. The limit is 5 MB.", 413);
-
+    // Count the bytes as they arrive, so an upload with no (or a false) Content-Length cannot fill memory.
     let form: FormData;
-    try { form = await request.formData(); } catch { return fail("Send the document as a file upload.", 400); }
+    try {
+      const raw = await readLimitedBody(request, MAX_FILE_BYTES + 200 * 1024);
+      form = await new Response(raw as unknown as BodyInit, { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData();
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) return fail("That file is too large. The limit is 5 MB.", 413);
+      return fail("Send the document as a file upload.", 400);
+    }
     const kind = form.get("kind");
     const file = form.get("file");
     if (!isEvidenceKind(kind)) return fail("Choose which document this is.", 400);
@@ -31,10 +35,11 @@ export async function POST(request: Request) {
 
     const profile = await prisma.academicMateProfile.findUnique({
       where: { userId },
-      select: { id: true, status: true, verificationStatus: true, evidence: { select: { kind: true, sha256: true } } },
+      select: { id: true, status: true, verificationStatus: true, studentProfile: { select: { status: true } }, evidence: { select: { kind: true, sha256: true } } },
     });
     if (!profile) return fail("Academic Mate profile not found.", 404);
     if (profile.status !== "ACTIVE") return fail("Only an active Academic Mate profile can upload documents.", 400);
+    if (!kindAllowedForStage(kind, applicantStage(profile.studentProfile?.status))) return fail(`${EVIDENCE_LABEL[kind]} is not one of the documents asked for on your account. Choose one of the listed documents.`, 400);
     if (profile.verificationStatus === "PENDING") return fail("Your application is being reviewed, so documents cannot be changed now.", 409);
     if (profile.verificationStatus === "VERIFIED") return fail("Your profile is already verified.", 409);
     if (profile.evidence.length >= MAX_TOTAL) return fail(`You can upload up to ${MAX_TOTAL} documents. Delete one first.`, 409);

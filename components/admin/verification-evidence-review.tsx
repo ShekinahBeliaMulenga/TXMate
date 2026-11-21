@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import EvidencePreview from "./evidence-preview";
 import { EVIDENCE_LABEL, REJECTION_REASONS, type EvidenceKind, type EvidenceReview } from "@/lib/verification-evidence";
 
 export type AdminEvidence = { id: string; kind: EvidenceKind; contentType: string; sizeBytes: number; reviewStatus: EvidenceReview; rejectionReason: string | null; reviewedAt: string | null; reviewedBy: string | null; uploadedAt: string };
@@ -18,28 +19,12 @@ const when = (value: string) => { const d = new Date(value); return Number.isNaN
 /** The identity documents of one application: open each one, then accept it or reject it with a reason. */
 export default function VerificationEvidenceReview({ academicMateId, items, blockers, reviewable, onChanged }: { academicMateId: string; items: AdminEvidence[]; blockers: string[]; reviewable: boolean; onChanged: () => void | Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState<AdminEvidence | null>(null);
+  const closePreview = useCallback(() => setPreviewing(null), []);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const base = `/api/admin/academic-mates/verification/${encodeURIComponent(academicMateId)}/evidence`;
-
-  async function open(item: AdminEvidence) {
-    if (busy) return;
-    setBusy(`open-${item.id}`); setError("");
-    // Open the tab first, in response to the click, so the browser does not block it.
-    const tab = window.open("about:blank", "_blank");
-    try {
-      const response = await fetch(`${base}/${encodeURIComponent(item.id)}`, { cache: "no-store" });
-      const body = await response.json().catch(() => ({})) as { url?: string; error?: string };
-      if (!response.ok || !body.url) throw new Error(body.error || "Unable to open this document.");
-      if (!tab) throw new Error("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
-      tab.opener = null;
-      tab.location.href = body.url;
-    } catch (err) {
-      tab?.close();
-      setError(err instanceof Error ? err.message : "Unable to open this document.");
-    } finally { setBusy(null); }
-  }
 
   async function decide(item: AdminEvidence, decision: "ACCEPTED" | "REJECTED") {
     if (busy) return;
@@ -66,7 +51,7 @@ export default function VerificationEvidenceReview({ academicMateId, items, bloc
         </div>
       )}
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">{error}</p>}
-      <p className="text-xs text-stone-500">Each time you open a document it is recorded in the audit log. Links stop working after a minute.</p>
+      <p className="text-xs text-stone-500">Each time you view a document it is recorded in the audit log.</p>
       <ul className="space-y-2">
         {items.map((item) => (
           <li key={item.id} className="rounded-xl border border-stone-200 bg-white p-3.5">
@@ -77,7 +62,7 @@ export default function VerificationEvidenceReview({ academicMateId, items, bloc
             </div>
             {item.reviewStatus !== "PENDING" && <p className="mt-1 text-xs text-stone-500">{LABEL[item.reviewStatus]}{item.reviewedBy ? ` by ${item.reviewedBy}` : ""}{item.reviewedAt ? ` on ${when(item.reviewedAt)}` : ""}{item.rejectionReason ? `. Reason: ${item.rejectionReason}` : ""}</p>}
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void open(item)} disabled={busy !== null} className={`${BTN} border border-stone-300 bg-white text-stone-800 hover:bg-stone-50`}>{busy === `open-${item.id}` ? "Opening…" : "Open document"}</button>
+              <button type="button" onClick={() => setPreviewing(item)} disabled={busy !== null} className={`${BTN} border border-stone-300 bg-white text-stone-800 hover:bg-stone-50`}>View document</button>
               {reviewable && item.reviewStatus !== "ACCEPTED" && <button type="button" onClick={() => void decide(item, "ACCEPTED")} disabled={busy !== null} className={`${BTN} bg-emerald-700 text-white hover:bg-emerald-800`}>Accept</button>}
               {reviewable && item.reviewStatus !== "REJECTED" && rejecting !== item.id && <button type="button" onClick={() => { setRejecting(item.id); setReason(""); }} disabled={busy !== null} className={`${BTN} text-red-800 hover:bg-red-50`}>Reject…</button>}
             </div>
@@ -98,6 +83,18 @@ export default function VerificationEvidenceReview({ academicMateId, items, bloc
           </li>
         ))}
       </ul>
+      {previewing && (
+        <EvidencePreview
+          title={EVIDENCE_LABEL[previewing.kind]}
+          meta={`${previewing.contentType === "application/pdf" ? "PDF" : previewing.contentType.replace("image/", "").toUpperCase()} · ${size(previewing.sizeBytes)} · ${LABEL[previewing.reviewStatus]}`}
+          endpoint={`${base}/${encodeURIComponent(previewing.id)}`}
+          isPdf={previewing.contentType === "application/pdf"}
+          onClose={closePreview}
+        >
+          {reviewable && previewing.reviewStatus !== "REJECTED" && <button type="button" onClick={() => { setRejecting(previewing.id); setReason(""); setPreviewing(null); }} className={`${BTN} bg-white/10 text-white hover:bg-white/20`}>Reject…</button>}
+          {reviewable && previewing.reviewStatus !== "ACCEPTED" && <button type="button" onClick={async () => { const item = previewing; await decide(item, "ACCEPTED"); setPreviewing(null); }} disabled={busy !== null} className={`${BTN} bg-emerald-600 text-white hover:bg-emerald-500`}>{busy === `decide-${previewing.id}` ? "Saving…" : "Accept"}</button>}
+        </EvidencePreview>
+      )}
     </div>
   );
 }

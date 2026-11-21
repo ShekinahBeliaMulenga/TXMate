@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getMateBusyStarts } from "@/lib/mate-conflicts";
 import { getScheduleConflictingStarts, hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
 
 export const runtime = "nodejs";
@@ -175,7 +176,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     const candidates = [...candidateSlots.values()];
     if (!candidates.length) return NextResponse.json({ slots: [] });
 
-    const [heldStarts, conflictingStarts] = await Promise.all([
+    const [heldStarts, conflictingStarts, mateBusyStarts] = await Promise.all([
       prisma.tutoringSession.findMany({
         where: {
           arrangementId: existing.arrangementId,
@@ -194,12 +195,20 @@ export async function GET(_request: Request, { params }: RouteContext) {
         includeExcludedRequestRecurrence: true,
         ignoreOccurrenceSlotStart: existing.occurrenceSlotStart,
       }),
+      getMateBusyStarts(prisma, {
+        academicMateProfileId: mate.id,
+        offeringId: offering.id,
+        durationMinutes: duration,
+        occurrenceStarts: candidates.map((slot) => slot.start),
+        excludeArrangementId: existing.arrangementId,
+      }),
     ]);
     const heldStartTimes = new Set(heldStarts.map((session) => session.scheduledStart.getTime()));
 
     const slots = candidates
       .filter((slot) => !heldStartTimes.has(slot.start.getTime()))
       .filter((slot) => !conflictingStarts.has(slot.start.getTime()))
+      .filter((slot) => !mateBusyStarts.has(slot.start.getTime()))
       .sort((a, b) => a.start.getTime() - b.start.getTime())
       .map((slot) => ({
         start: slot.start.toISOString(),
@@ -503,6 +512,16 @@ export async function POST(
 
       if (conflict) return { kind: "conflict" as const };
 
+      // The Academic Mate must also be free then. Checked under the participant locks taken above.
+      const mateBusy = await getMateBusyStarts(tx, {
+        academicMateProfileId: mate.id,
+        offeringId: offering.id,
+        durationMinutes,
+        occurrenceStarts: [proposedStart],
+        excludeArrangementId: current.arrangementId,
+      });
+      if (mateBusy.size > 0) return { kind: "mate-busy" as const };
+
       const proposal =
         await tx.sessionRescheduleRequest.create({
           data: {
@@ -566,6 +585,10 @@ export async function POST(
         { error: "Another occurrence in this tutoring arrangement already uses that exact start time. Choose a different available slot." },
         { status: 409 },
       );
+    }
+
+    if (result.kind === "mate-busy") {
+      return NextResponse.json({ error: "The Academic Mate already has another session at that time. Choose a different time." }, { status: 409 });
     }
 
     if (result.kind === "conflict") {

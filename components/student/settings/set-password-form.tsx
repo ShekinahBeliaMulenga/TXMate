@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PASSWORD_MIN_LENGTH, validateSetPassword, type SetPasswordErrors } from "@/lib/password-policy";
+import PasswordRules from "@/components/auth/password-rules";
+import { validateSetPassword, type SetPasswordErrors } from "@/lib/password-policy";
 import { FOCUS, HINT, INPUT, LABEL } from "./settings-ui";
 
 /** For accounts that sign in with Google only. Adds a password so Google can be disconnected safely. */
@@ -48,7 +49,8 @@ export default function SetPasswordForm({ onDone }: { onDone: () => void }) {
       <div>
         <label htmlFor="set-password-new" className={LABEL}>New password</label>
         <input id="set-password-new" type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} disabled={busy} className={`mt-2 ${INPUT}`} />
-        {errors.next ? <p role="alert" className="mt-1 text-xs text-red-700">{errors.next}</p> : <p className={HINT}>At least {PASSWORD_MIN_LENGTH} characters.</p>}
+        {errors.next ? <p role="alert" className="mt-1 text-xs text-red-700">{errors.next}</p> : null}
+        <PasswordRules value={next} />
       </div>
       <div>
         <label htmlFor="set-password-confirm" className={LABEL}>Confirm new password</label>

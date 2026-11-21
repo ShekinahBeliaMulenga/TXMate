@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { readJson } from "@/lib/client/read-json";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { CATEGORY_KEYS, NOTIFICATION_CATEGORIES, categoryOfType, type CategoryCounts, type NotificationCategory } from "@/lib/notification-categories";
-import { NOTIFICATIONS_CHANGED_EVENT, ago, dayLabel, noticeKind, type NoticeKind, type NotificationItem } from "./notification-format";
+import { KIND_STYLES, NOTIFICATIONS_CHANGED_EVENT, ago, dayLabel, noticeKind, type NoticeKind, type NotificationItem } from "./notification-format";
 
 type Item = NotificationItem;
 type Selected = "all" | NotificationCategory;
@@ -15,7 +16,7 @@ const EMPTY_COUNTS: CategoryCounts = { sessions: 0, requests: 0, messages: 0, re
 const TABS: { id: Selected; label: string }[] = [{ id: "all", label: "All" }, ...CATEGORY_KEYS.map(key => ({ id: key as Selected, label: NOTIFICATION_CATEGORIES[key].label }))];
 
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
-const SELECT = `rounded-md border border-[#e4dbd3] bg-white py-1 pl-2 pr-6 text-xs font-medium text-[#625954] ${FOCUS}`;
+const PILL = "rounded-full border py-1.5 pl-3 pr-7 text-xs font-semibold outline-none transition focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10";
 
 function kindIcon(kind: NoticeKind): IconName {
   return ({ attendance: "check", completion: "complete", review: "star", message: "message", request: "request", session: "calendar", general: "info" } as Record<NoticeKind, IconName>)[kind];
@@ -42,6 +43,8 @@ export default function NotificationsCenter() {
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const latest = useRef(0);
+  const unreadRef = useRef(0);
+  const [incoming, setIncoming] = useState(0);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
   const loadMoreRef = useRef<() => Promise<void>>(async () => {});
@@ -68,9 +71,10 @@ export default function NotificationsCenter() {
     const id = ++latest.current;
     setLoading(true);
     setError("");
+    setIncoming(0);
     try {
       const response = await fetch(buildUrl(null), { cache: "no-store" });
-      const body = await response.json() as ListResponse;
+      const body = await readJson(response) as ListResponse;
       if (id !== latest.current) return;
       if (!response.ok || !Array.isArray(body.notifications)) throw new Error(body.error || "Unable to load notifications.");
       setItems(body.notifications);
@@ -96,7 +100,7 @@ export default function NotificationsCenter() {
     setError("");
     try {
       const response = await fetch(buildUrl(nextCursor), { cache: "no-store" });
-      const body = await response.json() as ListResponse;
+      const body = await readJson(response) as ListResponse;
       if (id !== latest.current) return;
       if (!response.ok || !Array.isArray(body.notifications)) throw new Error(body.error || "Unable to load more notifications.");
       const more = body.notifications;
@@ -112,6 +116,24 @@ export default function NotificationsCenter() {
   }
 
   useEffect(() => { loadMoreRef.current = loadMore; });
+  useEffect(() => { unreadRef.current = unread; });
+
+  // While the page is open, check quietly for new notifications and offer to show them instead of moving the list.
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const response = await fetch("/api/student/notifications?countOnly=1", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const body = await readJson(response) as { unreadCount?: number };
+        if (typeof body.unreadCount === "number" && body.unreadCount > unreadRef.current) setIncoming(body.unreadCount - unreadRef.current);
+      } catch { /* The next check will try again. */ }
+    }
+    const timer = window.setInterval(() => void check(), 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, []);
 
   // Loads the next page shortly before the end of the list scrolls into view. Stops while an error is showing.
   useEffect(() => {
@@ -124,7 +146,7 @@ export default function NotificationsCenter() {
 
   async function send(payload: Record<string, unknown>, method: "POST" | "DELETE") {
     const response = await fetch("/api/student/notifications", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const body = await response.json() as { error?: string };
+    const body = await readJson(response) as { error?: string };
     if (!response.ok) throw new Error(body.error || "Unable to update notifications.");
     announceChange();
   }
@@ -211,8 +233,8 @@ export default function NotificationsCenter() {
   return (
     <div className="mx-auto w-full max-w-3xl overflow-x-clip px-4 py-4 sm:px-6 sm:py-6">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight text-[#282321]">Notifications</h1>
-        <p className="mt-0.5 text-[13px] text-[#756b65]">Stay updated on your sessions, requests and account activity.</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Notifications</h1>{unread > 0 && <span className="tx-pop inline-flex items-center gap-1.5 rounded-full bg-[#f7e9e6] px-2.5 py-1 text-xs font-semibold text-[#7d1f2a]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#7d1f2a]" />{unread} unread</span>}</div>
+        <p className="mt-1 text-sm text-[#756b65]">Stay updated on your sessions, requests and account activity.</p>
       </header>
 
       {/* Search and mark-all sit on one row; the search field takes the free space. */}
@@ -229,25 +251,28 @@ export default function NotificationsCenter() {
         </button>
       </div>
 
-      {/* The type filters wrap onto more lines instead of scrolling sideways. */}
-      <nav aria-label="Notification types" className="mt-3">
-        <ul className="flex flex-wrap gap-1">
+      {/* Type and sort share one row of matching dropdowns. */}
+      <div className="mt-2.5 flex items-center gap-2">
+        <label htmlFor="notification-type" className="sr-only">Filter notifications by type</label>
+        <select
+          id="notification-type"
+          value={selected}
+          onChange={event => setSelected(event.target.value as Selected)}
+          className={`min-w-0 flex-1 truncate sm:max-w-52 sm:flex-none ${PILL} ${selected !== "all" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e4dbd3] bg-white text-[#625954]"}`}
+        >
           {TABS.map(tab => {
-            const active = selected === tab.id;
             const value = tabCount(tab.id);
-            return (
-              <li key={tab.id}>
-                <button type="button" onClick={() => setSelected(tab.id)} aria-pressed={active} className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${FOCUS} ${active ? "bg-[#7d1f2a] text-white" : "text-[#625954] hover:bg-[#f5f0ed]"}`}>
-                  {tab.label}
-                  {value > 0 && <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums ${active ? "bg-white/20 text-white" : "bg-[#f4eceb] text-[#7d1f2a]"}`}>{value}</span>}
-                </button>
-              </li>
-            );
+            return <option key={tab.id} value={tab.id}>{tab.id === "all" ? "All notifications" : tab.label}{value > 0 ? ` (${value})` : ""}</option>;
           })}
-        </ul>
-      </nav>
+        </select>
+        <label htmlFor="notification-order" className="sr-only">Sort notifications</label>
+        <select id="notification-order" value={order} onChange={event => setOrder(event.target.value as Order)} className={`min-w-0 flex-1 truncate sm:max-w-40 sm:flex-none ${PILL} border-[#e4dbd3] bg-white text-[#625954]`}>
+          <option value="newest">Latest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2 flex min-h-7 flex-wrap items-center gap-2">
         <div className="flex items-center gap-2 text-xs text-[#756b65]">
           {filtered ? (
             <>
@@ -257,13 +282,6 @@ export default function NotificationsCenter() {
           ) : (
             <button type="button" onClick={() => setConfirmClear(value => !value)} disabled={busy || items.length === 0} className={`rounded px-1.5 py-0.5 font-medium text-[#756b65] hover:bg-[#f3e9e6] hover:text-[#7d1f2a] disabled:opacity-40 ${FOCUS}`}>Delete all</button>
           )}
-        </div>
-        <div>
-          <label htmlFor="notification-order" className="sr-only">Sort notifications</label>
-          <select id="notification-order" value={order} onChange={event => setOrder(event.target.value as Order)} className={SELECT}>
-            <option value="newest">Latest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
         </div>
       </div>
 
@@ -281,6 +299,14 @@ export default function NotificationsCenter() {
       )}
 
       <div className="mt-2" aria-busy={loading}>
+        {incoming > 0 && (
+          <div className="sticky top-16 z-20 flex justify-center pb-2 lg:top-20">
+            <button type="button" onClick={() => void load()} role="status" className={`tx-pop inline-flex items-center gap-2 rounded-full bg-[#7d1f2a] px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(125,31,42,0.3)] transition hover:bg-[#681923] ${FOCUS}`}>
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
+              {incoming} new {incoming === 1 ? "notification" : "notifications"}. Show
+            </button>
+          </div>
+        )}
         {error && (
           <div role="alert" className="mb-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
             {error}
@@ -288,37 +314,42 @@ export default function NotificationsCenter() {
           </div>
         )}
 
-        {loading && items.length === 0 && <p className="border-t border-[#eee8e3] px-1 py-10 text-center text-[13px] text-[#81766f]">Loading notifications…</p>}
+        {loading && items.length === 0 && <div role="status" className="space-y-2">{[1, 2, 3].map(key => <div key={key} className="h-[72px] animate-pulse rounded-xl border border-[#ebe4de] bg-white motion-reduce:animate-none" />)}<span className="sr-only">Loading notifications…</span></div>}
         {!loading && !error && items.length === 0 && (
-          <div className="border-t border-[#eee8e3] px-4 py-10 text-center">
-            <p className="text-[13px] font-medium text-[#342d29]">{filtered ? "No notifications match" : "You're all caught up"}</p>
+          <div className="tx-pop rounded-2xl border border-dashed border-[#ddd3cc] bg-white px-4 py-12 text-center">
+            <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#f4ebe8] text-[#7d1f2a]"><Icon name={filtered ? "search" : "check"} className="h-5 w-5" /></span>
+            <p className="text-sm font-semibold text-[#342d29]">{filtered ? "No notifications match" : "You're all caught up"}</p>
             <p className="mx-auto mt-0.5 max-w-xs text-xs leading-5 text-[#81766f]">{filtered ? "Try another type or a different search." : "Updates about your sessions, requests and messages will appear here."}</p>
           </div>
         )}
 
         {grouped.map(group => (
           <section key={group.label} aria-label={group.label} className="mt-3 first:mt-1">
-            <h2 className="px-0.5 pb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8b7e76]">{group.label}</h2>
-            <ul className="divide-y divide-[#eee8e3] border-y border-[#eee8e3]">
-              {group.items.map(item => {
+            <h2 className="sticky top-14 z-10 -mx-1 bg-[#f9f8f6]/90 px-1.5 py-1.5 text-xs font-semibold text-[#6d6260] backdrop-blur lg:top-18">{group.label}</h2>
+            <ul className="divide-y divide-[#efe8e3] overflow-hidden rounded-2xl border border-[#ebe4de] bg-white shadow-[0_1px_2px_rgba(40,25,20,0.04)]">
+              {group.items.map((item, index) => {
                 const kind = noticeKind(item);
                 const menuOpen = menuFor === item.id;
                 return (
-                  <li key={item.id} className="relative flex items-start">
-                    {!item.read && <span aria-hidden="true" className="absolute left-1 top-4 h-1.5 w-1.5 rounded-full bg-[#7d1f2a]" />}
-                    <button type="button" onClick={() => openItem(item)} className={`flex min-w-0 flex-1 items-start gap-2.5 py-2.5 pl-4 pr-1 text-left hover:bg-[#faf7f5] ${FOCUS}`}>
-                      <Icon name={kindIcon(kind)} className={`mt-0.5 h-4 w-4 shrink-0 ${kind === "general" ? "text-[#756b65]" : "text-[#7d1f2a]"}`} />
+                  <li key={item.id} style={{ "--i": Math.min(index, 8) } as CSSProperties} className={`tx-rise group/row relative flex items-start transition-colors ${item.read ? "bg-white hover:bg-[#fbf8f6]" : "bg-[#fbf1ef] hover:bg-[#f9ebe8]"}`}>
+                    {!item.read && <span aria-hidden="true" className="absolute left-2 top-[1.65rem] h-2 w-2 rounded-full bg-[#7d1f2a]" />}
+                    <button type="button" onClick={() => openItem(item)} className={`flex min-w-0 flex-1 items-start gap-3 py-3 pl-6 pr-1 text-left ${FOCUS}`}>
+                      <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${KIND_STYLES[kind].color}`}><Icon name={kindIcon(kind)} className="h-[18px] w-[18px]" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span className={`min-w-0 break-words text-[13px] leading-snug text-[#282321] ${item.read ? "font-normal" : "font-semibold"}`}>
                             {item.title}{!item.read && <span className="sr-only"> (unread)</span>}
                           </span>
-                          <span className="shrink-0 pt-px text-[11px] text-[#8b7e76]">{ago(item.createdAt)}</span>
+                          <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString("en-ZM", { dateStyle: "medium", timeStyle: "short" })} className="shrink-0 pt-px text-[11px] text-[#8b7e76]">{ago(item.createdAt)}</time>
                         </span>
                         {item.body && <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-[#6d6260]">{item.body}</span>}
                       </span>
                     </button>
-                    <div data-notification-menu className="relative shrink-0 pr-0.5 pt-1.5">
+                    <div className="hidden shrink-0 items-center gap-0.5 pr-1.5 pt-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100 md:flex">
+                      {!item.read && <button type="button" onClick={() => markRead(item)} aria-label={`Mark as read: ${item.title}`} title="Mark as read" className={`flex h-8 w-8 items-center justify-center rounded-md text-[#7d1f2a] hover:bg-[#f4e3df] ${FOCUS}`}><Icon name="check" className="h-4 w-4" /></button>}
+                      <button type="button" onClick={() => void remove(item)} disabled={busy} aria-label={`Delete: ${item.title}`} title="Delete" className={`flex h-8 w-8 items-center justify-center rounded-md text-[#8b7e76] hover:bg-[#f4e3df] hover:text-[#7d1f2a] disabled:opacity-50 ${FOCUS}`}><Icon name="trash" className="h-4 w-4" /></button>
+                    </div>
+                    <div data-notification-menu className="relative shrink-0 pr-0.5 pt-1.5 md:hidden">
                       <button type="button" onClick={() => setMenuFor(menuOpen ? null : item.id)} aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`More actions: ${item.title}`} className={`flex h-8 w-8 items-center justify-center rounded-md text-[#8b7e76] hover:bg-black/5 ${FOCUS}`}>
                         <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="16" cy="10" r="1.6" /></svg>
                       </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/client/read-json";
 import { useEffect, useState } from "react";
 
 /** Dispatch this on `window` after marking a conversation as read so the sidebar updates immediately. */
@@ -18,7 +19,7 @@ export function useUnreadMessageCount(intervalMs = 15_000) {
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const data = (await response.json()) as { count?: number };
+        const data = (await readJson(response)) as { count?: number };
         setCount(typeof data.count === "number" ? data.count : 0);
       } catch {
         // Ignore network errors and aborts; the next poll will try again.

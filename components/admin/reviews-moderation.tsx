@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { REASON_MAX, REASON_MIN, type ReviewPage, type ReviewRow } from "@/lib/admin/moderation-types";
+import { REASON_MAX, REASON_MIN, type ReviewPage, type ReviewRow, type StudentReviewGroup, type StudentReviewPage } from "@/lib/admin/moderation-types";
 import { getJson, sendJson, type ApiResult } from "./api-client";
 import { DateRangeFields, GhostButton, PrimaryButton, SearchField, SelectField, Toolbar } from "./admin-controls";
 import { Badge, EmptyState, FOCUS, Panel } from "./admin-ui";
@@ -11,9 +11,13 @@ const STATES = [
   { id: "visible", label: "Shown" },
   { id: "hidden", label: "Hidden" },
 ];
+const VIEWS: Array<{ id: "students" | "list"; label: string }> = [
+  { id: "students", label: "By student" },
+  { id: "list", label: "All reviews" },
+];
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lusaka" });
 
-function ReviewItem({ row, onChanged }: { row: ReviewRow; onChanged: () => void }) {
+function ReviewItem({ row, onChanged, grouped = false }: { row: ReviewRow; onChanged: () => void; grouped?: boolean }) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,7 +36,7 @@ function ReviewItem({ row, onChanged }: { row: ReviewRow; onChanged: () => void 
     <li className="px-4 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#1f1a17]">{row.rating} out of 5 <span className="font-normal text-[#6b635d]">· {row.reviewer} about {row.mate}</span></p>
+          <p className="text-sm font-semibold text-[#1f1a17]">{row.rating} out of 5 <span className="font-normal text-[#6b635d]">{grouped ? <>· about <a href={`/admin/academic-mates/${encodeURIComponent(row.mateId)}`} className={`font-medium text-[#3a332f] underline-offset-2 hover:underline ${FOCUS}`}>{row.mate}</a></> : <>· {row.reviewer} about {row.mate}</>}</span></p>
           <p className="mt-0.5 text-[13px] text-[#6b635d]">{row.course} · {row.university} · {when(row.createdAt)}</p>
         </div>
         <Badge tone={row.hidden ? "danger" : "success"}>{row.hidden ? "Hidden from students" : "Shown to students"}</Badge>
@@ -56,14 +60,41 @@ function ReviewItem({ row, onChanged }: { row: ReviewRow; onChanged: () => void 
   );
 }
 
+function StudentGroup({ group, onChanged, defaultOpen }: { group: StudentReviewGroup; onChanged: () => void; defaultOpen: boolean }) {
+  return (
+    <details open={defaultOpen} className="group border-b border-[#eee9e3] last:border-b-0">
+      <summary className={`flex cursor-pointer list-none flex-wrap items-start justify-between gap-3 px-4 py-4 hover:bg-[#faf9f7] ${FOCUS}`}>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#1f1a17]">
+            <a href={`/admin/users/${encodeURIComponent(group.studentId)}`} onClick={(event) => event.stopPropagation()} className={`underline-offset-2 hover:underline ${FOCUS}`}>{group.student}</a>
+            <span className="font-normal text-[#6b635d]"> · {group.reviewCount} {group.reviewCount === 1 ? "review" : "reviews"} · average {group.averageRating} out of 5 · latest {when(group.lastReviewedAt)}</span>
+          </p>
+          <p className="mt-1 text-[13px] text-[#6b635d]">
+            Reviewed {group.mates.length} {group.mates.length === 1 ? "Academic Mate" : "Academic Mates"}: {group.mates.map((mate, index) => <span key={mate.id}>{index > 0 ? ", " : ""}<span className="font-medium text-[#3a332f]">{mate.name}</span>{mate.count > 1 ? ` (${mate.count})` : ""}</span>)}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {group.hiddenCount > 0 ? <Badge tone="danger">{group.hiddenCount} hidden</Badge> : null}
+          <span aria-hidden="true" className="text-[13px] text-[#6b635d] group-open:hidden">Show</span>
+          <span aria-hidden="true" className="hidden text-[13px] text-[#6b635d] group-open:inline">Hide list</span>
+        </div>
+      </summary>
+      <ul className="divide-y divide-[#eee9e3] border-t border-[#eee9e3] bg-[#fdfcfb]">
+        {group.reviews.map((row) => <ReviewItem key={`${row.id}-${row.hidden}`} row={row} onChanged={onChanged} grouped />)}
+      </ul>
+    </details>
+  );
+}
+
 export default function ReviewsModeration() {
+  const [view, setView] = useState<"students" | "list">("students");
   const [state, setState] = useState("all");
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<ReviewPage | null>(null);
+  const [data, setData] = useState<ReviewPage | StudentReviewPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -78,28 +109,30 @@ export default function ReviewsModeration() {
     const controller = new AbortController();
     setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
     setError(null);
-    getJson<ReviewPage>(`/api/admin/reviews?${new URLSearchParams({ state, q, from, to, page: String(page) }).toString()}`, controller.signal)
+    getJson<ReviewPage | StudentReviewPage>(`/api/admin/reviews?${new URLSearchParams({ view, state, q, from, to, page: String(page) }).toString()}`, controller.signal)
       .then((body) => setData(body))
       .catch((err) => { if (!(err instanceof DOMException && err.name === "AbortError")) { setData(null); setError(err instanceof Error ? err.message : "Unable to load reviews."); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [state, q, from, to, page, tick]);
+  }, [view, state, q, from, to, page, tick]);
 
   return (
     <div className="space-y-4">
       <Toolbar>
         <SearchField value={input} onChange={setInput} placeholder="Search comment, reviewer or mate" label="Search reviews" />
+        <SelectField label="Group" value={view} onChange={(value) => { setView(value); setData(null); setPage(1); }} options={VIEWS} />
         <SelectField label="Show" value={state} onChange={(value) => { setState(value); setPage(1); }} options={STATES} />
         <DateRangeFields from={from} to={to} onFrom={(v) => { setFrom(v); setPage(1); }} onTo={(v) => { setTo(v); setPage(1); }} fromLabel="Written from" toLabel="Written to" />
       </Toolbar>
       <Panel>
         {loading && !data ? <div aria-busy="true">{[0, 1, 2].map((n) => <div key={n} className="h-20 animate-pulse border-b border-[#eee9e3] bg-[#faf9f7]" />)}</div>
         : error ? <div role="alert" className="p-6 text-center text-sm text-[#a3262a]">{error}</div>
-        : !data || data.items.length === 0 ? <EmptyState icon="star" title="No reviews found" hint="Reviews appear here after students rate completed sessions." />
+        : !data || ("groups" in data ? data.groups.length === 0 : data.items.length === 0) ? <EmptyState icon="star" title="No reviews found" hint="Reviews appear here after students rate completed sessions." />
+        : "groups" in data ? <div>{data.groups.map((group) => <StudentGroup key={group.studentId} group={group} onChanged={reload} defaultOpen={data.groups.length === 1} />)}</div>
         : <ul className="divide-y divide-[#eee9e3]">{data.items.map((row) => <ReviewItem key={`${row.id}-${row.hidden}`} row={row} onChanged={reload} />)}</ul>}
       </Panel>
       {data && data.pageCount > 1 ? (
-        <div className="flex items-center justify-between gap-3 text-[13px] text-[#6b635d]"><span>{data.total} total, page {data.page} of {data.pageCount}</span>
+        <div className="flex items-center justify-between gap-3 text-[13px] text-[#6b635d]"><span>{"groups" in data ? `${data.total} students, ${data.reviewTotal} reviews` : `${data.total} total`}, page {data.page} of {data.pageCount}</span>
           <div className="flex gap-2"><GhostButton onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={loading || page <= 1}>Previous</GhostButton><GhostButton onClick={() => setPage((value) => Math.min(data.pageCount, value + 1))} disabled={loading || page >= data.pageCount}>Next</GhostButton></div>
         </div>
       ) : null}

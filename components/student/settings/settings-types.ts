@@ -1,5 +1,5 @@
 export type ProfileVisibility = "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
-export type StudentStatus = "ACTIVE" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
+export type StudentStatus = "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
 
 export type ProfileResponse = {
   studentProfile: {
