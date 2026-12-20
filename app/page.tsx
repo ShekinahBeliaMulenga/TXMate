@@ -272,6 +272,61 @@ function Tick() {
   );
 }
 
+function Unanswered() {
+  const messages = [
+    ["Can someone explain question 3 from the tutorial?", "Seen by 41"],
+    ["Is the test on chapters 4 to 6, or on all of them?", "Seen by 87"],
+    ["Did anyone here take this course last year?", "Seen by 112"],
+  ] as const;
+  return (
+    <figure className="mx-auto w-full max-w-sm">
+      <div className="rounded-3xl bg-white p-4 shadow-[0_18px_40px_-22px_rgba(125,31,42,0.35)] ring-1 ring-[#e4dbd3] sm:p-5">
+        <div className="flex items-center justify-between border-b border-[#f1ebe5] pb-3 text-xs text-[#8a7f7a]">
+          <span className="font-semibold text-[#514844]">Class group chat</span>
+          <span>23:40</span>
+        </div>
+        <div className="space-y-3.5 py-4">
+          {messages.map(([text, seen], i) => (
+            <Reveal key={text} delay={250 + i * 450}>
+              <div className="flex flex-col items-end">
+                <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#f3ece7] px-3.5 py-2.5 text-sm leading-5 text-[#282321]">{text}</p>
+                <span className="mt-1 text-[11px] text-[#9a8f89]">{seen}</span>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <p className="border-t border-[#f1ebe5] pt-3 text-center text-xs font-medium text-[#7d1f2a]">No replies</p>
+      </div>
+      <figcaption className="mt-2 text-center text-[11px] text-[#9a8f89]">Illustration</figcaption>
+    </figure>
+  );
+}
+
+function GapChart() {
+  const assumed = "30,150 86,138 170,100 255,62 340,30";
+  const follow = "30,150 86,138 170,132 255,128 340,124";
+  return (
+    <figure>
+      <svg viewBox="0 0 360 214" className="w-full" role="img" aria-label="A line chart over twelve weeks. What the course assumes rises steadily. What you follow stops rising after week three, and the gap between them keeps growing until the test.">
+        <polygon points="86,138 170,100 255,62 340,30 340,124 255,128 170,132 86,138" fill="#7d1f2a" opacity=".12" />
+        <line x1="30" x2="340" y1="170" y2="170" stroke="#d8cec5" />
+        <polyline points={assumed} fill="none" stroke="#7d1f2a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={follow} fill="none" stroke="#f5b324" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 4" />
+        <line x1="86" x2="86" y1="22" y2="170" stroke="#b9aea6" strokeDasharray="2 3" />
+        <circle cx="86" cy="138" r="4" fill="#fff" stroke="#7d1f2a" strokeWidth="1.8" />
+        <text x="90" y="30" fontSize="9" fill="#6d6260">Week 3: a topic is missed</text>
+        <line x1="312" x2="312" y1="22" y2="170" stroke="#7d1f2a" strokeWidth="1.4" />
+        <text x="308" y="16" fontSize="9" fill="#7d1f2a" textAnchor="end">Test</text>
+        <text x="30" y="186" fontSize="9" fill="#8a7f7a">Week 1</text>
+        <text x="340" y="186" fontSize="9" fill="#8a7f7a" textAnchor="end">Week 12</text>
+        <text x="250" y="52" fontSize="9" fill="#7d1f2a" textAnchor="end">What the course assumes</text>
+        <text x="250" y="146" fontSize="9" fill="#a7791a" textAnchor="end">What you follow</text>
+      </svg>
+      <figcaption className="mt-1 text-center text-[11px] text-[#9a8f89]">Illustration</figcaption>
+    </figure>
+  );
+}
+
 /* ---------- content ---------- */
 
 const STEPS = [
@@ -336,7 +391,6 @@ export default function Home() {
         .tilt:hover .arrow{transform:translateX(3px)}
         .tl{opacity:0;transform:translateX(-10px);transition:opacity .5s ease,transform .5s ease}
         .rv.in .tl{opacity:1;transform:none}
-        .termgrid{background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:32px 32px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 70% 40%,#000,transparent);mask-image:radial-gradient(ellipse 80% 70% at 70% 40%,#000,transparent)}
         @media (prefers-reduced-motion:reduce){.tl{opacity:1;transform:none}}
         @media (prefers-reduced-motion:reduce){.mcard .st{opacity:1}.tickp{stroke-dashoffset:0}}
         @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.bar{transform:none}.row{opacity:1;transform:none}.draw{stroke-dashoffset:0}}
@@ -354,17 +408,63 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 lg:grid-cols-2 lg:pt-24">
+      {/* Problem */}
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
         <div>
-          <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
-            Academic help from students who have taken your courses.
+          <h1 className="font-display text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl">
+            Stuck on a course, with nobody to ask?
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-8 text-[#6b625d]">
-            TXMate connects you with verified Academic Mates at your university, so help with the courses you&apos;re struggling in is always one request away.
+            The lecture moved on, the notes stopped making sense and the test date has not changed. Most students deal with that alone.
           </p>
+          <a href="#problem" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
+            See why it gets worse
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+          </a>
         </div>
+        <Reveal><Unanswered /></Reveal>
+      </section>
 
+      {/* Agitation */}
+      <section id="problem" className="mx-auto max-w-6xl px-5 py-16">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <Reveal>
+            <div>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">A small gap does not stay small.</h2>
+              <p className="mt-4 max-w-lg text-[#6b625d]">Each topic builds on the one before it. Miss one idea in week three and week eight stops making sense.</p>
+              <ul className="mt-8 space-y-5">
+                {[
+                  ["Questions wait.", "Lecture time is short, and a question in a busy group chat often goes unanswered."],
+                  ["Tutors are hard to judge.", "It is difficult to tell whether someone ever took your course, or passed it."],
+                  ["The date stays fixed.", "Tests and assignments arrive on schedule, whether or not the topic has been understood."],
+                ].map(([t, b]) => (
+                  <li key={t} className="flex gap-3.5">
+                    <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#7d1f2a]" />
+                    <p className="text-[#514844]"><b className="font-semibold text-[#282321]">{t}</b> {b}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+          <Reveal delay={120}><GapChart /></Reveal>
+        </div>
+      </section>
+
+      {/* Solution */}
+      <section id="solution" className="mx-auto max-w-6xl px-5 py-16">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <Reveal>
+            <div>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Ask a student who has already passed your course.</h2>
+              <p className="mt-4 max-w-lg text-[#6b625d]">
+                TXMate lists verified Academic Mates from your own university, course by course. Send a request, agree a time and a place, and study together.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link href="/register" className="rounded-full bg-[#7d1f2a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2">Find an Academic Mate</Link>
+                <a href="#about" className="rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">See how it works</a>
+              </div>
+            </div>
+          </Reveal>
         <Reveal>
           <Tilt>
             {/* Mirrors the real Academic Mate card on the Find page, same layout, sizes and wording. */}
@@ -432,12 +532,13 @@ export default function Home() {
             </article>
           </Tilt>
         </Reveal>
+        </div>
       </section>
 
       {/* Subject showcase */}
       <section id="subjects" className="mx-auto max-w-6xl px-5 py-12">
         <Reveal>
-          <h2 className="text-center text-3xl font-extrabold tracking-tight sm:text-4xl">Support across your core courses</h2>
+          <h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Support across your core courses</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate who has already completed the course you&apos;re taking.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2">
@@ -474,7 +575,7 @@ export default function Home() {
 
       {/* How it works */}
       <section id="about" className="mx-auto max-w-6xl px-5 py-20">
-        <Reveal><h2 className="text-center text-3xl font-extrabold tracking-tight sm:text-4xl">How TXMate works</h2></Reveal>
+        <Reveal><h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">How TXMate works</h2></Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <Reveal key={s.n} delay={i * 130}>
@@ -491,40 +592,29 @@ export default function Home() {
       {/* Why */}
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#1b1613] p-6 text-white sm:p-12">
-            <div aria-hidden="true" className="termgrid pointer-events-none absolute inset-0" />
-            <div aria-hidden="true" className="blob pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#7d1f2a]/50 blur-3xl" />
+          <div className="relative overflow-hidden rounded-[2rem] bg-[#2a1215] p-6 text-white sm:p-12">
+            <div aria-hidden="true" className="blob pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#7d1f2a]/60 blur-3xl" />
+            <div aria-hidden="true" className="blob pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#f5b324]/10 blur-3xl" />
             <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div>
-                <p className="font-mono text-xs text-[#f5b324]">{"// why txmate"}</p>
-                <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Built for students, by design.</h2>
-                <p className="mt-4 text-[#cfc6bf]">Whether you need help or want to give it, TXMate keeps it trusted, relevant and private.</p>
-                <Link href="/register" className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#f5b324] px-5 py-3 font-mono text-sm font-bold text-[#1b1613] transition hover:bg-[#ffc94d]">
-                  <span aria-hidden="true">$</span> Become an Academic Mate
+                <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Built for students, by design.</h2>
+                <p className="mt-4 max-w-md text-[#e2d6cf]">Whether you need help or want to give it, TXMate keeps it trusted, relevant and private.</p>
+                <Link href="/register" className="mt-8 inline-flex items-center rounded-full bg-[#f5b324] px-6 py-3 text-sm font-bold text-[#2a1215] transition hover:bg-[#ffc94d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#2a1215]">
+                  Become an Academic Mate
                 </Link>
               </div>
 
-              <div className="overflow-hidden rounded-xl bg-[#120e0c] font-mono text-[13px] shadow-2xl ring-1 ring-white/10">
-                <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
-                  <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" /><i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" /><i className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-                  <span className="ml-3 text-[11px] text-[#8a7f7a]">~/txmate: check</span>
-                </div>
-                <div className="space-y-3.5 p-5">
-                  <p><span className="text-emerald-400">$</span> txmate check<span className="caret" /></p>
-                  {FEATURES.map(([t, b], i) => (
-                    <div key={t} className="tl flex gap-3" style={{ transitionDelay: `${500 + i * 350}ms` }}>
-                      <span className="text-emerald-400">✓</span>
-                      <div>
-                        <p className="font-semibold text-[#f5e6c8]">{t}</p>
-                        <p className="mt-0.5 leading-5 text-[#a89d96]">{b}</p>
-                      </div>
+              <ul className="divide-y divide-white/10 rounded-2xl bg-white/[0.05] px-5 ring-1 ring-white/10 sm:px-6">
+                {FEATURES.map(([t, b], i) => (
+                  <li key={t} className="tl flex gap-3.5 py-4" style={{ transitionDelay: `${300 + i * 200}ms` }}>
+                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f5b324]/15 text-[#f5b324]"><Tick /></span>
+                    <div>
+                      <p className="font-semibold text-white">{t}</p>
+                      <p className="mt-0.5 text-sm leading-6 text-[#cdbfb7]">{b}</p>
                     </div>
-                  ))}
-                  <p className="tl border-t border-white/10 pt-3 text-[#8a7f7a]" style={{ transitionDelay: "2000ms" }}>
-                    <span className="font-semibold text-emerald-400">{FEATURES.length} passed</span> · 0 failed
-                  </p>
-                </div>
-              </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </Reveal>
@@ -533,14 +623,41 @@ export default function Home() {
       {/* CTA */}
       <section className="mx-auto max-w-3xl px-5 py-20 text-center">
         <Reveal>
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Ready to find your Academic Mate?</h2>
-          <p className="mt-3 text-[#6b625d]">Join TXMate and find your Academic Mate today.</p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Your next test already has a date.</h2>
+          <p className="mt-3 text-[#6b625d]">Join TXMate and ask someone who has already passed the course.</p>
           <Link href="/register" className="mt-8 inline-block rounded-full bg-[#7d1f2a] px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/25 transition hover:-translate-y-0.5 hover:bg-[#681923]">Create your account</Link>
         </Reveal>
       </section>
 
-      <footer className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 border-t border-[#f0ebe5] px-5 py-8 text-xs text-[#8a7f7a]">
-        <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate</span><span>Peer academic support for university students</span>
+      <footer className="border-t border-[#efe8e1]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Link href="/" className="font-display text-[1.65rem] font-normal leading-none">TX<span className="text-[#7d1f2a]">Mate</span></Link>
+            <p className="mt-3 max-w-xs text-sm leading-6 text-[#6d6260]">Peer academic support from verified students at your university.</p>
+          </div>
+          <nav aria-label="Explore">
+            <p className="text-sm font-semibold text-[#282321]">Explore</p>
+            <ul className="mt-3 space-y-2 text-sm text-[#6d6260]">
+              <li><a href="#subjects" className="hover:text-[#7d1f2a]">Courses</a></li>
+              <li><a href="#about" className="hover:text-[#7d1f2a]">How it works</a></li>
+              <li><Link href="/verify" className="hover:text-[#7d1f2a]">Check an attendance record</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Account">
+            <p className="text-sm font-semibold text-[#282321]">Account</p>
+            <ul className="mt-3 space-y-2 text-sm text-[#6d6260]">
+              <li><Link href="/login" className="hover:text-[#7d1f2a]">Log in</Link></li>
+              <li><Link href="/register" className="hover:text-[#7d1f2a]">Create an account</Link></li>
+              <li><Link href="/register" className="hover:text-[#7d1f2a]">Become an Academic Mate</Link></li>
+            </ul>
+          </nav>
+        </div>
+        <div className="border-t border-[#f0ebe5]">
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-[#8a7f7a]">
+            <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate</span>
+            <span>Made for university students in Zambia</span>
+          </div>
+        </div>
       </footer>
     </div>
   );
