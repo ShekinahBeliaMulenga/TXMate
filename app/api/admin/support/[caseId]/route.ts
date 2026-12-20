@@ -2,7 +2,7 @@ import { authorizeAdmin } from "@/lib/admin/guard";
 import { badRequest, field, readObject, respond, serverError } from "@/lib/admin/api-helpers";
 import { updateCase, type CaseChange } from "@/lib/admin/support";
 
-/** PATCH /api/admin/support/[caseId]  { status?, priority?, assign?: "me"|"none", resolution?, note? } */
+/** PATCH /api/admin/support/[caseId]  { status?, priority?, assign?: "me"|"none", resolution?, note?, visibleToReporter?, shareOutcome? } */
 export async function PATCH(request: Request, context: { params: Promise<{ caseId: string }> }) {
   try {
     const result = await authorizeAdmin("support:manage");
@@ -17,6 +17,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ caseI
       const value = field(body, key, 10000);
       if (value === null) return badRequest(`${key} is invalid.`);
       change[key] = value;
+    }
+    if (body.visibleToReporter !== undefined) {
+      if (typeof body.visibleToReporter !== "boolean") return badRequest("visibleToReporter must be true or false.");
+      change.visibleToReporter = body.visibleToReporter;
+    }
+    if (body.shareOutcome !== undefined) {
+      if (typeof body.shareOutcome !== "boolean") return badRequest("shareOutcome must be true or false.");
+      change.shareOutcome = body.shareOutcome;
     }
     if (body.assign !== undefined) {
       if (body.assign !== "me" && body.assign !== "none") return badRequest("assign must be me or none.");

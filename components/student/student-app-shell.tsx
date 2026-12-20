@@ -1,5 +1,6 @@
 "use client";
 
+import HelpAssistantLauncher from "@/components/student/help/help-assistant-launcher";
 import Image from "next/image";
 import {useCallback,useEffect,useRef,useState,type ReactNode,} from "react";
 import Link from "next/link";
@@ -10,9 +11,13 @@ import { useUnreadMessageCount } from "./use-unread-messages";
 import { useAcceptedRequestCount } from "./use-accepted-requests";
 import { usePendingRescheduleCount } from "./use-pending-reschedule-count";
 import NotificationBell from "./notification-bell";
+import { useIsMobileNav, useUnreadNotificationCount } from "./use-unread-notifications";
 import SessionPromptHost from "./session-prompt";
 import NavSearch, { type NavSearchItem } from "./nav-search";
 import ConfirmSheet from "./confirm-sheet";
+import ModeSwitch from "./mode-switch";
+import { dashboardFor, modeForPath, type AppMode } from "@/lib/app-mode";
+import { useStoredMode, writeMode } from "@/lib/client/app-mode";
 import { Icon, type IconName } from "@/components/ui/icon";
 
 type NavigationItem = {
@@ -33,10 +38,13 @@ type NavigationItem = {
 
 const NAVIGATION_GROUPS: {
   title: string;
+  /** The side this group belongs to. A group without one shows on both sides. */
+  mode?: AppMode;
   items: NavigationItem[];
 }[] = [
   {
     title: "Student Actions",
+    mode: "STUDENT",
     items: [
       {
         label: "Dashboard",
@@ -89,51 +97,26 @@ const NAVIGATION_GROUPS: {
     ],
   },
   {
-    title: "Academic Mate Profile",
+    title: "Academic Mate",
+    mode: "MATE",
     items: [
-      {
-        label: "Profile overview",
-        href: "/student/academic-mate",
-        icon: "academic",
-        keywords: "academic mate dashboard earnings",
-      },
-      {
-        label: "Preview profile",
-        href: "/student/academic-mate/profile",
-        icon: "eye",
-        keywords: "public profile ratings reviews see how others see",
-      },
-      {
-        label: "Mate profile",
-        href: "/student/academic-mate/edit",
-        icon: "edit",
-        keywords: "edit bio headline about me",
-      },
-      {
-        label: "Verification",
-        href: "/student/academic-mate/verification",
-        icon: "shield",
-        keywords: "verify documents id transcript approval",
-      },
-      {
-        label: "Offerings",
-        href: "/student/academic-mate/offerings",
-        icon: "layers",
-        keywords: "courses price teach rates sessions offer",
-      },
-      {
-        label: "Mate requests",
-        href: "/student/academic-mate/requests",
-        icon: "list",
-        keywords: "incoming requests students accept decline",
-        showPendingBadge: true,
-      },
-      {
-        label: "Availability",
-        href: "/student/academic-mate/availability",
-        icon: "clock",
-        keywords: "hours times slots free calendar",
-      },
+      { label: "Dashboard", href: "/student/academic-mate/dashboard", icon: "dashboard", keywords: "home overview today mate sessions teaching" },
+      { label: "Mate requests", href: "/student/academic-mate/requests", icon: "list", keywords: "incoming requests students accept decline", showPendingBadge: true },
+      { label: "Sessions", href: "/student/sessions", icon: "calendar", keywords: "attendance completion schedule upcoming past confirm tutoring teaching" },
+      { label: "Reschedules", href: "/student/reschedules", icon: "refresh", keywords: "change time move session proposals reschedule new time", showRescheduleBadge: true },
+      { label: "Messages", href: "/student/messages", icon: "messages", keywords: "chat inbox conversations group talk", showUnreadBadge: true },
+    ],
+  },
+  {
+    title: "Mate profile",
+    mode: "MATE",
+    items: [
+      { label: "Profile overview", href: "/student/academic-mate", icon: "academic", keywords: "academic mate profile earnings summary" },
+      { label: "Preview profile", href: "/student/academic-mate/profile", icon: "eye", keywords: "public profile ratings reviews see how others see" },
+      { label: "Mate profile", href: "/student/academic-mate/edit", icon: "edit", keywords: "edit bio headline about me" },
+      { label: "Verification", href: "/student/academic-mate/verification", icon: "shield", keywords: "verify documents id transcript approval" },
+      { label: "Offerings", href: "/student/academic-mate/offerings", icon: "layers", keywords: "courses price teach rates sessions offer" },
+      { label: "Availability", href: "/student/academic-mate/availability", icon: "clock", keywords: "hours times slots free calendar" },
     ],
   },
   {
@@ -157,6 +140,12 @@ const NAVIGATION_GROUPS: {
         icon: "settings",
         keywords: "password security notifications push alerts privacy visibility photo account sign in",
       },
+      {
+        label: "Help",
+        href: "/student/help",
+        icon: "info",
+        keywords: "support report problem contact faq questions answers bug issue complaint",
+      },
     ],
   },
 ];
@@ -166,15 +155,24 @@ const BOTTOM_TABS: {
   label: string;
   href: string;
   icon: IconName;
-  badge?: "unread" | "accepted";
+  badge?: "unread" | "accepted" | "notifications" | "pending";
 }[] = [
   { label: "Dashboard", href: "/student/dashboard", icon: "dashboard" },
   { label: "Find a Mate", href: "/student/find-academic-mate", icon: "search" },
   { label: "Sessions", href: "/student/sessions", icon: "calendar" },
-  { label: "Messages", href: "/student/messages", icon: "messages", badge: "unread" },
+  // Messages sits in the phone top bar; the Notifications page takes its place here (no pop-out on phones).
+  { label: "Notifications", href: "/student/notifications", icon: "bell", badge: "notifications" },
 ];
 
-const BOTTOM_TAB_HREFS = BOTTOM_TABS.map((tab) => tab.href);
+/** The same four tabs for the Academic Mate side. */
+const MATE_BOTTOM_TABS: typeof BOTTOM_TABS = [
+  { label: "Dashboard", href: "/student/academic-mate/dashboard", icon: "dashboard" },
+  { label: "Requests", href: "/student/academic-mate/requests", icon: "list", badge: "pending" },
+  { label: "Sessions", href: "/student/sessions", icon: "calendar" },
+  { label: "Notifications", href: "/student/notifications", icon: "bell", badge: "notifications" },
+];
+
+const tabsFor = (mode: AppMode) => (mode === "MATE" ? MATE_BOTTOM_TABS : BOTTOM_TABS);
 
 const NAV_SEARCH_ITEMS: NavSearchItem[] = NAVIGATION_GROUPS.flatMap((group) =>
   group.items.map((item) => ({ label: item.label, href: item.href, keywords: item.keywords })),
@@ -228,9 +226,12 @@ function NavigationGroups({
   rescheduleCount = 0,
   excludeHrefs = [],
   excludeGroups = [],
+  mode,
 }: {
   pathname: string;
   onNavigate?: () => void;
+  /** Only the groups for this side (and the shared ones) are shown. */
+  mode: AppMode;
   pendingCount?: number;
   unreadCount?: number;
   acceptedCount?: number;
@@ -243,7 +244,7 @@ function NavigationGroups({
 }) {
   return (
     <nav aria-label="TXMate navigation" className="space-y-6">
-      {NAVIGATION_GROUPS.filter((group) => !excludeGroups.includes(group.title)).map((group) => {
+      {NAVIGATION_GROUPS.filter((group) => !excludeGroups.includes(group.title) && (!group.mode || group.mode === mode)).map((group) => {
         const items = group.items.filter(
           (item) => !excludeHrefs.includes(item.href)
         );
@@ -337,13 +338,13 @@ function NavigationGroups({
   );
 }
 
-function Brand({ onClick }: { onClick?: () => void }) {
+function Brand({ onClick, href = "/student/dashboard" }: { onClick?: () => void; href?: string }) {
   return (
     <Link
-      href="/student/dashboard"
+      href={href}
       onClick={onClick}
       aria-label="TXMate dashboard"
-      className="text-xl font-semibold tracking-tight text-[#282321] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40"
+      className="font-display text-[1.65rem] font-normal leading-none text-[#282321] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40"
     >
       TX<span className="text-[#7d1f2a]">Mate</span>
     </Link>
@@ -449,7 +450,7 @@ function AccountMenu({ user, pathname, onSignOut, signingOut, signOutError }: { 
   );
 }
 
-/** Desktop: Messages sits in the top bar next to Notifications. */
+/** Messages icon with its unread count: in the desktop top bar next to Notifications, and in the phone top bar. */
 function MessagesLink({ count, active }: { count: number; active: boolean }) {
   return (
     <Link
@@ -529,8 +530,10 @@ function SidebarContents({
   acceptedCount = 0,
   rescheduleCount = 0,
   user,
+  mode,
 }: {
   pathname: string;
+  mode: AppMode;
   onNavigate?: () => void;
   onSignOut: () => void;
   signingOut: boolean;
@@ -546,7 +549,7 @@ function SidebarContents({
   return (
     <>
       <div className="flex h-18 shrink-0 items-center justify-between border-b border-[#eee8e2] px-5">
-        <Brand onClick={onNavigate} />
+        <Brand onClick={onNavigate} href={dashboardFor(mode)} />
 
         {mobile && (
           <button
@@ -564,15 +567,20 @@ function SidebarContents({
       {/* Profile details come first in the mobile drawer */}
       {mobile && <ProfileCard user={user} onNavigate={onNavigate} />}
 
+      <div className="shrink-0 px-4 pt-4">
+        <ModeSwitch mode={mode} onNavigate={onNavigate} />
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
         <NavigationGroups
+          mode={mode}
           pathname={pathname}
           onNavigate={onNavigate}
           pendingCount={pendingCount}
           unreadCount={unreadCount}
           acceptedCount={acceptedCount}
           rescheduleCount={rescheduleCount}
-          excludeHrefs={mobile ? [...BOTTOM_TAB_HREFS, "/student/profile"] : []}
+          excludeHrefs={mobile ? [...tabsFor(mode).map((tab) => tab.href), "/student/messages", "/student/profile"] : []}
           excludeGroups={mobile ? [] : ["Account"]}
         />
       </div>
@@ -643,8 +651,18 @@ export default function StudentAppShell({
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
+  // Pages that belong to one side decide the mode; shared pages (Sessions, Messages) follow the saved choice.
+  const storedMode = useStoredMode();
+  const pageMode = modeForPath(pathname);
+  const mode: AppMode = pageMode ?? storedMode;
+  useEffect(() => {
+    if (pageMode && pageMode !== storedMode) writeMode(pageMode);
+  }, [pageMode, storedMode]);
+  const bottomTabs = tabsFor(mode);
+
   const pendingCount = usePendingRequestCount();
   const unreadCount = useUnreadMessageCount();
+  const notificationCount = useUnreadNotificationCount(useIsMobileNav());
   const acceptedCount = useAcceptedRequestCount();
   const rescheduleCount = usePendingRescheduleCount();
 
@@ -749,8 +767,10 @@ export default function StudentAppShell({
   const tabBadges = {
     unread: { count: unreadCount, tone: "brand" as const },
     accepted: { count: acceptedCount, tone: "green" as const },
+    notifications: { count: notificationCount, tone: "brand" as const },
+    pending: { count: pendingCount, tone: "brand" as const },
   };
-  const tabBadgeWords = { unread: "unread", accepted: "newly accepted" } as const;
+  const tabBadgeWords = { unread: "unread", accepted: "newly accepted", notifications: "unread", pending: "pending" } as const;
 
   const menuAttention = [
     acceptedCount > 0
@@ -776,6 +796,7 @@ export default function StudentAppShell({
       {/* Persistent desktop sidebar (with entrance fade-in & slide-in) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-[#e2d9d0] bg-white lg:flex animate-in fade-in slide-in-from-left duration-300">
         <SidebarContents
+          mode={mode}
           pathname={pathname}
           onSignOut={requestSignOut}
           signingOut={signingOut}
@@ -797,7 +818,7 @@ export default function StudentAppShell({
       {/* Mobile top bar: brand only, navigation lives in the bottom bar */}
       <header className="sticky top-0 z-30 border-b border-[#e2d9d0] bg-white lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 px-4">
-          <Brand />
+          <Brand href={dashboardFor(mode)} />
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -808,7 +829,7 @@ export default function StudentAppShell({
             >
               <Icon name="search" className="h-5 w-5" />
             </button>
-            <NotificationBell />
+            <MessagesLink count={unreadCount} active={isActivePath(pathname, "/student/messages")} />
             {/* The profile picture opens the menu */}
             <button
               type="button"
@@ -835,7 +856,7 @@ export default function StudentAppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e2d9d0] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid grid-cols-5">
-          {BOTTOM_TABS.map((tab) => {
+          {bottomTabs.map((tab) => {
             const active = isActivePath(pathname, tab.href);
             const badge = tab.badge ? tabBadges[tab.badge] : null;
 
@@ -908,7 +929,7 @@ export default function StudentAppShell({
           aria-label="Close navigation"
           tabIndex={-1}
           onClick={closeMobileDrawer}
-          className="absolute inset-0 cursor-default bg-black/40"
+          className="absolute inset-0 cursor-default bg-[#1f1715]/45 backdrop-blur-sm"
         />
 
         <aside
@@ -920,6 +941,7 @@ export default function StudentAppShell({
           }`}
         >
           <SidebarContents
+            mode={mode}
             pathname={pathname}
             onNavigate={closeMobileDrawer}
             onSignOut={requestSignOut}
@@ -945,6 +967,7 @@ export default function StudentAppShell({
         {children}
       </div>
       <SessionPromptHost />
+      <HelpAssistantLauncher />
       {confirmingSignOut && (
         <ConfirmSheet
           tone="neutral"

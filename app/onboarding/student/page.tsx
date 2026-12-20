@@ -27,7 +27,7 @@ export default async function StudentOnboardingPage() {
     return (
       <main className="min-h-screen bg-[#f7f4ef] px-6 py-12 text-[#2d1b1b]">
         <div className="mx-auto max-w-2xl rounded-3xl border border-[#ded6cb] bg-white p-8 shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#7d1f2a]">
+          <p className="font-display text-2xl font-normal leading-none text-[#7d1f2a]">
             TXMate
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">

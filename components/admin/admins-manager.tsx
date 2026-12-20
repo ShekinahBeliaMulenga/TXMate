@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { Fragment, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
+import PopupSelect from "@/components/ui/popup-select";
 import type { AdminRow } from "@/lib/admin/admins";
 import { ADMIN_ROLE_LABEL, type AdminRoleName } from "@/lib/admin/permissions";
 import { GhostButton, PrimaryButton, SearchField, TextField } from "./admin-controls";
 import { Badge, EmptyState, FOCUS, Panel, TABLE } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 type University = { id: string; code: string; name: string };
 type Result = { ok: boolean; message: string } | null;
@@ -23,7 +25,7 @@ async function send(url: string, method: "POST" | "PATCH" | "DELETE", body?: unk
   try {
     const response = await fetch(url, { method, headers: { "Content-Type": "application/json", Accept: "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     if (response.status === 401) {
-      window.location.assign("/admin/login?expired=1");
+      redirectToAdminSignIn();
       return { ok: false, message: "Your session expired." };
     }
     const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
@@ -45,9 +47,9 @@ function AccessFields({ role, setRole, selected, setSelected, universities }: { 
     <>
       <label className="block">
         <span className="text-[13px] font-medium text-[#3a332f]">Role</span>
-        <select value={role} onChange={(event) => setRole(event.target.value as AdminRoleName)} className={`mt-1 h-10 w-full rounded-md border border-[#d9d3cc] bg-white px-3 text-sm ${FOCUS}`}>
+        <PopupSelect label="Role" value={role} onChange={(event) => setRole(event.target.value as AdminRoleName)} className={`mt-1 h-10 w-full rounded-md border border-[#d9d3cc] bg-white px-3 text-sm ${FOCUS}`}>
           {ROLES.map((id) => <option key={id} value={id}>{ADMIN_ROLE_LABEL[id]}</option>)}
-        </select>
+        </PopupSelect>
         <span className="mt-1 block text-xs text-[#7a716a]">{ROLE_HELP[role]}</span>
       </label>
       {role === "PLATFORM_ADMIN" ? null : (

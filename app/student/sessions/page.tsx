@@ -1,5 +1,6 @@
 "use client";
 
+import { SessionListSkeleton, SessionsPageSkeleton } from "@/components/student/session-skeleton";
 import { readJson } from "@/lib/client/read-json";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -8,15 +9,18 @@ import GroupCard from "@/components/student/group-card";
 import GroupSheetDialog from "@/components/student/group-sheet-dialog";
 import SessionDetailDialog from "@/components/student/session-detail-dialog";
 import SessionCard from "@/components/student/session-card";
-import { Glyph, dayLabel, dateKey, isClosed, tabOf, useNow } from "@/components/student/session-ui";
-import type { TimeStatus } from "@/lib/session-lifecycle-rules";
+import { Glyph, dayLabel, dateKey, isClosed, sessionTabOf, useNow, type SessionTab } from "@/components/student/session-ui";
 import { INITIAL_HISTORY, buildEntries, filterEntries, historyAfterPage, historyAfterRefresh, matchesFilter, matchesSearch, membersOf, needsAnswer, type HistoryState, type SessionEntry as Entry, type SessionFilter as Filter } from "@/lib/session-list";
 import type { SessionLifecycleApiResponse, SessionLifecycleItem } from "@/lib/session-lifecycle-types";
+import SelectSheet from "@/components/student/select-sheet";
+import { sessionsForMode } from "@/lib/app-mode";
+import { useStoredMode, writeMode } from "@/lib/client/app-mode";
 
-const TABS: { id: TimeStatus; label: string }[] = [
+const TABS: { id: SessionTab; label: string }[] = [
   { id: "UPCOMING", label: "Upcoming" },
   { id: "IN_PROGRESS", label: "In progress" },
   { id: "PAST", label: "Past" },
+  { id: "CANCELLED", label: "Cancelled" },
 ];
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "ALL", label: "All" },
@@ -25,7 +29,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "NEEDS_REVIEW", label: "Needs review" },
   { id: "NO_RESPONSE", label: "No response" },
   { id: "COMPLETED", label: "Completed" },
-  { id: "CANCELLED", label: "Cancelled" },
 ];
 
 function SearchIcon() {
@@ -55,7 +58,7 @@ function SessionsView() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [router, pathname, searchParams]);
   const [sessions, setSessions] = useState<SessionLifecycleItem[]>([]);
-  const [tab, setTab] = useState<TimeStatus>("UPCOMING");
+  const [tab, setTab] = useState<SessionTab>("UPCOMING");
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [loading, setLoading] = useState(true);
@@ -121,11 +124,15 @@ function SessionsView() {
   }
 
   const search = query.trim().toLowerCase();
-  const entries = useMemo(() => filterEntries(buildEntries(sessions), (s) => matchesSearch(s, search)), [sessions, search]);
+  // Sessions you attend and sessions you teach are shown separately, following the Student | Academic Mate switch.
+  const mode = useStoredMode();
+  const modeSessions = useMemo(() => sessionsForMode(sessions, mode), [sessions, mode]);
+  const otherSideCount = sessions.length - modeSessions.length;
+  const entries = useMemo(() => filterEntries(buildEntries(modeSessions), (s) => matchesSearch(s, search)), [modeSessions, search]);
 
-  const tabOfEntry = useCallback((entry: Entry) => tabOf(membersOf(entry)[0], now), [now]);
+  const tabOfEntry = useCallback((entry: Entry) => sessionTabOf(membersOf(entry)[0], now), [now]);
   const counts = useMemo(() => {
-    const result: Record<TimeStatus, number> = { UPCOMING: 0, IN_PROGRESS: 0, PAST: 0 };
+    const result: Record<SessionTab, number> = { UPCOMING: 0, IN_PROGRESS: 0, PAST: 0, CANCELLED: 0 };
     for (const entry of entries) result[tabOfEntry(entry)]++;
     return result;
   }, [entries, tabOfEntry]);
@@ -143,13 +150,13 @@ function SessionsView() {
     /* eslint-disable react-hooks/set-state-in-effect */
     if (needAnswer.length > 0) setTab(tabOfEntry(needAnswer[0]));
     else if (live) setTab("IN_PROGRESS");
-    else if (!upcoming) setTab("PAST");
+    else if (!upcoming) setTab(entries.some((entry) => tabOfEntry(entry) === "PAST") || !entries.some((entry) => tabOfEntry(entry) === "CANCELLED") ? "PAST" : "CANCELLED");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [loading, entries, needAnswer, tabOfEntry]);
 
   // A group card shows only the members that match the filter, not the whole group.
   const visible = useMemo(() => filterEntries(entries.filter((entry) => tabOfEntry(entry) === tab), (s) => matchesFilter(s, filter, now))
-    .sort((a, b) => tab === "PAST" ? b.start - a.start : a.start - b.start), [entries, tab, filter, now, tabOfEntry]);
+    .sort((a, b) => tab === "PAST" || tab === "CANCELLED" ? b.start - a.start : a.start - b.start), [entries, tab, filter, now, tabOfEntry]);
 
   const days = useMemo(() => {
     const result: { key: string; label: string; entries: Entry[] }[] = [];
@@ -171,7 +178,8 @@ function SessionsView() {
   const empty = {
     UPCOMING: ["No upcoming sessions", "When you book a session or an Academic Mate accepts your request, it shows up here."],
     IN_PROGRESS: ["Nothing in progress", "Sessions that are happening right now appear here."],
-    PAST: ["No past sessions yet", "Completed, cancelled and finished sessions are kept here."],
+    PAST: ["No past sessions yet", "Completed and finished sessions are kept here."],
+    CANCELLED: ["No cancelled sessions", "Sessions that you or the other person cancel are listed here, and stay out of Past."],
   }[tab];
 
   return (
@@ -179,8 +187,13 @@ function SessionsView() {
       <div className="mx-auto max-w-2xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Sessions</h1>
-            <p className="mt-1 text-sm text-[#756a63]">Your tutoring sessions, and anything waiting on your answer.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">{mode === "MATE" ? "Sessions you teach" : "Sessions as a student"}</h1>
+            <p className="mt-1 text-sm text-[#756a63]">{mode === "MATE" ? "Sessions with your students, and anything waiting on your answer." : "Your tutoring sessions, and anything waiting on your answer."}</p>
+            {otherSideCount > 0 && !loading && (
+              <button type="button" onClick={() => writeMode(mode === "MATE" ? "STUDENT" : "MATE")} className="mt-1 text-xs font-semibold text-[#7d1f2a] underline-offset-2 hover:underline">
+                {mode === "MATE" ? "See sessions as a student" : "See sessions as an Academic Mate"}
+              </button>
+            )}
           </div>
           <Link href="/student/reports" aria-label="Attendance report" title="Attendance report" className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e2d8d0] bg-white text-[#7d1f2a] transition hover:bg-[#faf7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M10 12h5M10 15.5h5M10 18.5h3" /></svg>
@@ -202,25 +215,25 @@ function SessionsView() {
           </button>
         )}
 
-        <div role="tablist" aria-label="Session time" className="mt-3 grid grid-cols-3 gap-0.5 rounded-lg bg-[#efeae5] p-0.5">
+        <div role="tablist" aria-label="Session time" className="mt-3 grid grid-cols-4 gap-0.5 rounded-lg bg-[#efeae5] p-0.5">
           {TABS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`flex min-h-8 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1 text-xs font-semibold transition sm:gap-1.5 sm:px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${tab === item.id ? "bg-white text-[#7d1f2a] shadow-sm" : "text-[#6f655f] hover:text-[#282321]"}`}>
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`flex min-h-8 items-center justify-center gap-0.5 whitespace-nowrap rounded-md px-0.5 text-[11px] font-semibold transition sm:gap-1.5 sm:px-2 sm:text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${tab === item.id ? "bg-white text-[#7d1f2a] shadow-sm" : "text-[#6f655f] hover:text-[#282321]"}`}>
               {item.label}
-              <span className={`rounded-full px-1.5 text-[10px] leading-4 tabular-nums ${tab === item.id ? "bg-[#f4e5e2] text-[#7d1f2a]" : "bg-[#e3dcd6] text-[#6f655f]"}`}>{counts[item.id]}{item.id === "PAST" && hasMoreHistory ? "+" : ""}</span>
+              <span className={`rounded-full px-1.5 text-[10px] leading-4 tabular-nums ${tab === item.id ? "bg-[#f4e5e2] text-[#7d1f2a]" : "bg-[#e3dcd6] text-[#6f655f]"}`}>{counts[item.id]}{(item.id === "PAST" || item.id === "CANCELLED") && hasMoreHistory ? "+" : ""}</span>
             </button>
           ))}
         </div>
 
         <div className="mt-2 flex items-center gap-1.5">
           <label htmlFor="session-status-filter" className="sr-only">Filter sessions by status</label>
-          <select
+          <SelectSheet
             id="session-status-filter"
+            label="Filter sessions by status"
             value={filter}
-            onChange={(event) => setFilter(event.target.value as Filter)}
-            className={`w-48 shrink-0 truncate rounded-full border py-1.5 pl-3 pr-7 text-xs font-semibold outline-none transition focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10 ${filter !== "ALL" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e4dbd3] bg-white text-[#625954]"}`}
-          >
-            {FILTERS.map((item) => <option key={item.id} value={item.id}>{item.id === "ALL" ? "All statuses" : item.label}</option>)}
-          </select>
+            onChange={setFilter}
+            options={FILTERS.map((item) => ({ value: item.id, label: item.id === "ALL" ? "All statuses" : item.label }))}
+            className={`w-48 shrink-0 rounded-full border py-1.5 pl-3 pr-2.5 text-xs font-semibold transition focus:border-[#7d1f2a] focus:outline-none focus:ring-4 focus:ring-[#7d1f2a]/10 ${filter !== "ALL" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e4dbd3] bg-white text-[#625954]"}`}
+          />
           {filter !== "ALL" && <button type="button" onClick={() => setFilter("ALL")} className="min-h-8 rounded-full px-2.5 text-xs font-semibold text-[#7d1f2a] hover:bg-[#f4eceb] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">Clear</button>}
         </div>
 
@@ -228,7 +241,7 @@ function SessionsView() {
 
         <div className="mt-4">
           {loading ? (
-            <div className="space-y-2" role="status" aria-busy="true"><span className="sr-only">Loading your sessions…</span>{[1, 2, 3].map((key) => <div key={key} className="h-24 animate-pulse rounded-xl border border-[#e8e0d9] bg-white motion-reduce:animate-none" />)}</div>
+            <SessionListSkeleton />
           ) : visible.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d9cec5] bg-white px-4 py-7 text-center">
               <h2 className="text-[13px] font-semibold">{search || filter !== "ALL" ? "No sessions match" : empty[0]}</h2>
@@ -251,7 +264,7 @@ function SessionsView() {
             </div>
           )}
 
-          {tab === "PAST" && hasMoreHistory && <button type="button" onClick={() => void loadMoreHistory()} disabled={loadingHistory} className="mt-4 min-h-9 w-full rounded-lg border border-[#e2d8d0] bg-white px-4 text-xs font-semibold text-[#625954] hover:bg-[#faf7f5] disabled:opacity-50">{loadingHistory ? "Loading…" : "Show older sessions"}</button>}
+          {(tab === "PAST" || tab === "CANCELLED") && hasMoreHistory && <button type="button" onClick={() => void loadMoreHistory()} disabled={loadingHistory} className="mt-4 min-h-9 w-full rounded-lg border border-[#e2d8d0] bg-white px-4 text-xs font-semibold text-[#625954] hover:bg-[#faf7f5] disabled:opacity-50">{loadingHistory ? "Loading…" : "Show older sessions"}</button>}
           {openLimitReached && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs leading-5 text-amber-900">You have a lot of active sessions, so only the next 250 are shown. Use search to find a specific one.</p>}
         </div>
       </div>
@@ -262,5 +275,5 @@ function SessionsView() {
 }
 
 export default function SessionsPage() {
-  return <Suspense fallback={<main className="min-h-[calc(100dvh-3.5rem)] bg-[#f9f8f6] px-4 py-8"><div className="mx-auto max-w-2xl"><div className="h-8 w-40 animate-pulse rounded bg-[#e8e0d9]" /></div></main>}><SessionsView /></Suspense>;
+  return <Suspense fallback={<SessionsPageSkeleton />}><SessionsView /></Suspense>;
 }

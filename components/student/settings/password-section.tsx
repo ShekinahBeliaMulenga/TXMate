@@ -5,6 +5,7 @@ import ChangePasswordForm from "@/components/student/change-password-form";
 import { authClient } from "@/lib/auth-client";
 import SetPasswordForm from "./set-password-form";
 import { InfoNote, Panel } from "./settings-ui";
+import { LoadingState } from "@/components/ui/spinner";
 
 /** Change password for people who have one; set one for people who signed up with Google only. */
 export default function PasswordSection() {
@@ -28,7 +29,7 @@ export default function PasswordSection() {
   }, [load]);
 
   if (loadError) return <InfoNote>We couldn’t load your sign-in methods. Refresh to try again.</InfoNote>;
-  if (hasPassword === null) return <p className="text-xs text-[#7a6f6a]">Loading…</p>;
+  if (hasPassword === null) return <LoadingState label="Loading" className="py-6" />;
 
   return (
     <Panel>

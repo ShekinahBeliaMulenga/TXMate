@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { readJson } from "@/lib/client/read-json";
 import Sheet from "./sheet";
-import { Avatar, CheckIcon, Glyph, PrimaryButton, formatRange } from "./session-ui";
+import { Avatar, CheckIcon, PrimaryButton, formatRange } from "./session-ui";
 import type { GroupSheetRow } from "@/lib/session-lifecycle-types";
 
 const TIME_ZONE_LABEL = "Africa/Lusaka";
@@ -59,7 +59,7 @@ export default function GroupReschedulePanel({ groupId, rows, scheduledStart, sc
       }
     })();
     return () => controller.abort();
-  }, [groupId]); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [groupId]);
 
   const days = useMemo(() => [...new Set(slots.map((slot) => slot.localDate).filter((value): value is string => Boolean(value)))], [slots]);
   const activeDay = day || days[0] || "";

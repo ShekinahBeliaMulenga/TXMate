@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { notifyOnce } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
+import { requestAnswerNotification, sessionBookedNotice } from "@/lib/request-notification";
 import {
   findMatchingAvailability,
   getLocalSchedule,
@@ -101,17 +103,25 @@ export async function PATCH(
     }
 
     const respondedAt = new Date();
+    const courseLabel = ownedRequest.offering.course.code ? `${ownedRequest.offering.course.code} · ${ownedRequest.offering.course.name}` : ownedRequest.offering.course.name;
+    const studentUserId = ownedRequest.studentProfile.userId;
 
     if (action === "DECLINED") {
-      const updateResult = await prisma.mateRequest.updateMany({
-        where: {
-          id: requestId,
-          status: "REQUESTED",
-          offering: { is: { academicMateProfileId: academicMate.id } },
-        },
-        data: { status: "DECLINED", respondedAt },
+      // The answer and the student's notice are saved together: both happen, or neither.
+      const saved = await prisma.$transaction(async (tx) => {
+        const updateResult = await tx.mateRequest.updateMany({
+          where: {
+            id: requestId,
+            status: "REQUESTED",
+            offering: { is: { academicMateProfileId: academicMate.id } },
+          },
+          data: { status: "DECLINED", respondedAt },
+        });
+        if (updateResult.count !== 1) return false;
+        await notifyOnce(tx, [requestAnswerNotification({ userId: studentUserId, requestId, answer: "DECLINED", courseLabel, mateName: session.user.name })]);
+        return true;
       });
-      if (updateResult.count !== 1) {
+      if (!saved) {
         return NextResponse.json({ error: "This request changed before your response could be saved. Refresh and try again." }, { status: 409 });
       }
       return NextResponse.json({
@@ -122,15 +132,20 @@ export async function PATCH(
 
     // Legacy requests without a proposed time remain compatible; new requests always include one.
     if (!ownedRequest.requestedStart) {
-      const updateResult = await prisma.mateRequest.updateMany({
-        where: {
-          id: requestId,
-          status: "REQUESTED",
-          offering: { is: { academicMateProfileId: academicMate.id } },
-        },
-        data: { status: "ACCEPTED", respondedAt },
+      const saved = await prisma.$transaction(async (tx) => {
+        const updateResult = await tx.mateRequest.updateMany({
+          where: {
+            id: requestId,
+            status: "REQUESTED",
+            offering: { is: { academicMateProfileId: academicMate.id } },
+          },
+          data: { status: "ACCEPTED", respondedAt },
+        });
+        if (updateResult.count !== 1) return false;
+        await notifyOnce(tx, [requestAnswerNotification({ userId: studentUserId, requestId, answer: "ACCEPTED_UNBOOKED", courseLabel, mateName: session.user.name })]);
+        return true;
       });
-      if (updateResult.count !== 1) {
+      if (!saved) {
         return NextResponse.json({ error: "This request changed before your response could be saved. Refresh and try again." }, { status: 409 });
       }
       return NextResponse.json({
@@ -339,15 +354,21 @@ export async function PATCH(
         conversationId: conversation.id,
         scheduledStart: createdSession.scheduledStart.toISOString(),
       };
+      const studentNotice = sessionBookedNotice({
+        mateName: session.user.name,
+        courseLabel: `${offering.course.code} · ${offering.course.name}`,
+        start: createdSession.scheduledStart,
+        end: createdSession.scheduledEnd,
+        recurring: currentRequest.arrangementType === "RECURRING",
+        extraSessions: recurringSessions.count,
+      });
       await tx.notification.createMany({
         data: [
           {
             userId: studentProfile.userId,
             type: "SESSION_SCHEDULED",
-            title: currentRequest.arrangementType === "RECURRING" ? "Your tutoring arrangement is active" : "Your first tutoring session is scheduled",
-            body: currentRequest.arrangementType === "RECURRING"
-              ? `Your Academic Mate accepted the recurring arrangement. The first session is scheduled${recurringSessions.count > 0 ? `, with ${recurringSessions.count} additional session${recurringSessions.count === 1 ? "" : "s"} scheduled in the current 30-day window` : ""}. TXMate will keep adding future sessions as they enter the scheduling window.`
-              : "Your Academic Mate accepted your request. The proposed first session is now scheduled. Open TXMate to view the details.",
+            title: studentNotice.title,
+            body: studentNotice.body,
             data: sessionNotificationData,
           },
           {

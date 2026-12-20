@@ -1,5 +1,7 @@
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { OUTCOME_LABELS, describeReport, type AttendanceReport, type ReportSessionRow } from "@/lib/attendance-report";
+import { certificateTitle, formatCertificateCode } from "@/lib/attendance-certificate";
+import { qrMatrix } from "@/lib/qr-code";
 import { cancelledByLabel } from "@/lib/attendance-report-csv";
 import { formatReportDay, localClock } from "@/lib/attendance-report-period";
 import { loadReportFonts } from "@/lib/pdf-fonts";
@@ -37,13 +39,22 @@ type Column = { header: string; width: number; align?: "left" | "right" };
  * Builds the downloadable PDF as a quiet, typographic document: a letterhead, four large figures, a sentence that
  * reads the numbers aloud, a short list of the rest, then the breakdowns and every session.
  */
-export async function renderAttendanceReportPdf(report: AttendanceReport, identity: ReportIdentity, periodLabel: string, generatedAt: Date = new Date()): Promise<Uint8Array> {
+/**
+ * How a report can be checked: its code, the public address of the verify page (no trailing slash) and the full address
+ * of this report's own result, which is what the QR code on the first page opens.
+ */
+export type ReportVerification = { code: string; verifyAddress: string; verifyUrl: string };
+
+const QR_SIZE = 60;
+
+export async function renderAttendanceReportPdf(report: AttendanceReport, identity: ReportIdentity, periodLabel: string, generatedAt: Date = new Date(), verification?: ReportVerification): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const { sans, sansBold, serif } = await loadReportFonts(doc);
   const supported = new Set(sans.getCharacterSet());
 
   const mate = report.role === "ACADEMIC_MATE";
-  const roleTitle = mate ? "Academic Mate attendance record" : "Student attendance record";
+  const roleTitle = certificateTitle(mate ? "ACADEMIC_MATE" : "STUDENT");
+  const printedCode = verification ? formatCertificateCode(verification.code) : null;
   const generatedLabel = `${formatReportDay(generatedAt)}, ${localClock(generatedAt)}`;
   const s = report.summary;
 
@@ -51,6 +62,7 @@ export async function renderAttendanceReportPdf(report: AttendanceReport, identi
   doc.setAuthor("TXMate");
   doc.setSubject(`Attendance for ${periodLabel}`);
   doc.setCreator("TXMate");
+  if (printedCode) doc.setKeywords([`TXMate verification code ${printedCode}`]);
   doc.setProducer("TXMate");
   doc.setCreationDate(generatedAt);
   doc.setModificationDate(generatedAt);
@@ -118,8 +130,8 @@ export async function renderAttendanceReportPdf(report: AttendanceReport, identi
   function newPage(first = false) {
     page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
     if (first) { y = TOP; return; }
-    put("TX", MARGIN, TOP - 4, 11, sansBold, DEEP);
-    put("Mate", MARGIN + width("TX", sansBold, 11), TOP - 4, 11, sansBold, ACCENT);
+    put("TX", MARGIN, TOP - 5, 15, serif, DEEP);
+    put("Mate", MARGIN + width("TX", serif, 15), TOP - 5, 15, serif, ACCENT);
     putRight(identity.name || roleTitle, MARGIN + CONTENT_WIDTH, TOP - 3, 8, sans, MUTED);
     rule(TOP - 14, HAIRLINE);
     y = TOP - 44;
@@ -137,11 +149,31 @@ export async function renderAttendanceReportPdf(report: AttendanceReport, identi
   const logoWidth = logoHeight * LOGO_ASPECT;
   page.drawImage(logo, { x: MARGIN, y: y - logoHeight + 6, width: logoWidth, height: logoHeight });
   const markX = MARGIN + logoWidth + 12;
-  put("TX", markX, y - 20, 21, sansBold, DEEP);
-  put("Mate", markX + width("TX", sansBold, 21), y - 20, 21, sansBold, ACCENT);
-  put("Your academic companion", markX, y - 36, 8.5, sans, MUTED);
-  putRight("Attendance record", MARGIN + CONTENT_WIDTH, y - 14, 8.5, sans, MUTED);
-  y -= 58;
+  put("TX", markX, y - 22, 30, serif, DEEP);
+  put("Mate", markX + width("TX", serif, 30), y - 22, 30, serif, ACCENT);
+  put("Your academic companion", markX, y - 38, 8.5, sans, MUTED);
+  // With a verification code, the QR code sits at the right edge of the letterhead and the words move to its left.
+  const textRight = verification ? MARGIN + CONTENT_WIDTH - QR_SIZE - 12 : MARGIN + CONTENT_WIDTH;
+  putRight("Attendance record", textRight, y - 14, 8.5, sans, MUTED);
+  if (printedCode && verification) {
+    putRight(`Verification code  ${printedCode}`, textRight, y - 28, 8.5, sansBold, DEEP);
+    putRight("Scan the code to check this record", textRight, y - 41, 7.5, sans, MUTED);
+    const matrix = qrMatrix(verification.verifyUrl);
+    const cell = QR_SIZE / matrix.length;
+    const left = MARGIN + CONTENT_WIDTH - QR_SIZE;
+    const top = y + 8;
+    // One rectangle per run of dark cells in a row; the small overlap stops hairline gaps between rows in some viewers.
+    matrix.forEach((row, r) => {
+      for (let c = 0; c < row.length; c += 1) {
+        if (!row[c]) continue;
+        let end = c;
+        while (end < row.length && row[end]) end += 1;
+        page.drawRectangle({ x: left + c * cell, y: top - (r + 1) * cell - 0.1, width: (end - c) * cell, height: cell + 0.2, color: INK });
+        c = end;
+      }
+    });
+  }
+  y -= verification ? 66 : 58;
   rule(y, HAIRLINE, 0.6);
   page.drawRectangle({ x: MARGIN, y: y - 1.5, width: 44, height: 3, color: GOLD });
   y -= 44;
@@ -328,7 +360,8 @@ export async function renderAttendanceReportPdf(report: AttendanceReport, identi
   if (report.sessions.length > 0) {
     const shown = report.sessions.slice(0, PDF_SESSION_ROW_LIMIT);
     heading("Sessions", report.sessions.length > shown.length ? `First ${shown.length} of ${report.sessions.length}. The CSV has them all.` : undefined);
-    const fixed = mate ? [62, 64, 54, 112, 48, 58] : [66, 66, 58, 132, 52];
+    // "One-on-one" needs about 50pt plus the cell padding, so the Format column is wide enough to keep it on one line.
+    const fixed = mate ? [62, 64, 50, 104, 48, 66] : [66, 66, 58, 132, 52];
     const columns: Column[] = mate
       ? [{ header: "Date", width: fixed[0] }, { header: "Time", width: fixed[1] }, { header: "Course", width: fixed[2] }, { header: "Student", width: fixed[3] }, { header: "Type", width: fixed[4] }, { header: "Format", width: fixed[5] }, { header: "Outcome", width: rest(fixed) }]
       : [{ header: "Date", width: fixed[0] }, { header: "Time", width: fixed[1] }, { header: "Course", width: fixed[2] }, { header: "Academic Mate", width: fixed[3] }, { header: "Type", width: fixed[4] }, { header: "Outcome", width: rest(fixed) }];
@@ -348,6 +381,9 @@ export async function renderAttendanceReportPdf(report: AttendanceReport, identi
     p.drawText(clean(`Generated by TXMate on ${generatedLabel}, Zambian time`), { x: MARGIN, y: 40, size: 7.5, font: sans, color: MUTED });
     const label = `Page ${index + 1} of ${pages.length}`;
     p.drawText(label, { x: MARGIN + CONTENT_WIDTH - width(label, sans, 7.5), y: 40, size: 7.5, font: sans, color: MUTED });
+    if (printedCode && verification) {
+      p.drawText(fit(`Verification code ${printedCode}. Check it at ${verification.verifyAddress.replace(/^https?:\/\//, "")}`, sans, 7.5, CONTENT_WIDTH), { x: MARGIN, y: 28, size: 7.5, font: sans, color: MUTED });
+    }
   });
 
   return doc.save();

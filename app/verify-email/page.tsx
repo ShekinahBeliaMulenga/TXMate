@@ -46,7 +46,7 @@ function VerifyEmailContent() {
           const body = me.ok ? ((await me.json().catch(() => null)) as { studentProfile?: unknown } | null) : null;
           if (!body?.studentProfile) target = "/onboarding/student";
         }
-        if (!cancelled) router.replace(target);
+        if (!cancelled) window.location.replace(target);
       } catch {
         if (!cancelled) setDestinationError("Your email is verified, but we couldn’t take you to your account. Please sign in.");
       }
@@ -57,7 +57,7 @@ function VerifyEmailContent() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#faf9f6] px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-6 text-center text-xl font-bold tracking-tight text-[#4d0014]">TXMate</div>
+        <div className="mb-6 text-center font-display text-3xl font-normal text-[#4d0014]">TXMate</div>
         <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xl shadow-gray-200/50 sm:p-8">
           {!errorCode ? (
             destinationError ? (

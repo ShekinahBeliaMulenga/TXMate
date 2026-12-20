@@ -3,15 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DURATION_MAX, DURATION_MIN, programmeReady, type StructureProgramme, type StructureSchool } from "@/lib/admin/structure-types";
+import PopupSelect from "@/components/ui/popup-select";
 import { GhostButton, PrimaryButton, SearchField, TextField } from "./admin-controls";
 import { Badge, EmptyState, FOCUS, Panel } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 type Result = { ok: boolean; message: string } | null;
 
 async function call(method: "PATCH" | "POST", body: unknown): Promise<{ ok: boolean; message: string }> {
   try {
     const response = await fetch("/api/admin/structure", { method, headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
-    if (response.status === 401) { window.location.assign("/admin/login?expired=1"); return { ok: false, message: "Your session expired." }; }
+    if (response.status === 401) { redirectToAdminSignIn(); return { ok: false, message: "Your session expired." }; }
     const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
     return { ok: response.ok, message: (response.ok ? data.message : data.error) || (response.ok ? "Saved." : "Something went wrong.") };
   } catch {
@@ -57,17 +59,17 @@ function ProgrammeRow({ programme, school, onSaved }: { programme: StructureProg
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="min-w-0 text-[13px] text-[#3a332f]">
           <span className="block font-medium">Department</span>
-          <select value={department} onChange={(event) => { setDepartment(event.target.value); setAsking(false); }} className={`mt-1 h-10 max-w-full rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm ${FOCUS}`}>
+          <PopupSelect label="Department" value={department} onChange={(event) => { setDepartment(event.target.value); setAsking(false); }} className={`mt-1 h-10 max-w-full rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm ${FOCUS}`}>
             {programme.departmentId === null ? <option value="">Choose a department</option> : null}
             {school.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </PopupSelect>
         </label>
         <label className="text-[13px] text-[#3a332f]">
           <span className="block font-medium">Years of study</span>
-          <select value={years} onChange={(event) => { setYears(event.target.value); setAsking(false); }} className={`mt-1 h-10 rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm ${FOCUS}`}>
+          <PopupSelect label="Years of study" value={years} onChange={(event) => { setYears(event.target.value); setAsking(false); }} className={`mt-1 h-10 rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm ${FOCUS}`}>
             {years === "" ? <option value="">Not set</option> : null}
             {Array.from({ length: DURATION_MAX - DURATION_MIN + 1 }, (_, index) => index + DURATION_MIN).map((count) => <option key={count} value={count} disabled={count < programme.years}>{count}</option>)}
-          </select>
+          </PopupSelect>
         </label>
         {dirty && !asking ? <PrimaryButton onClick={() => (consequential ? setAsking(true) : void save())} disabled={busy}>{busy ? "Saving…" : "Save"}</PrimaryButton> : null}
       </div>

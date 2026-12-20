@@ -6,6 +6,8 @@ type Props = {
   title: string;
   message: string;
   confirmLabel: string;
+  /** Text of the button that closes the pop-up without doing anything. Defaults to "Cancel". */
+  dismissLabel?: string;
   onConfirm: () => void;
   onClose: () => void;
   /** "danger" (red, for removing things) or "neutral" (brand colour, for things like signing out). */
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** Asks before something that can't be undone with one click. Cancel is the safe default. */
-export default function ConfirmSheet({ title, message, confirmLabel, onConfirm, onClose, tone = "danger", busy = false, busyLabel, error }: Props) {
+export default function ConfirmSheet({ title, message, confirmLabel, dismissLabel = "Cancel", onConfirm, onClose, tone = "danger", busy = false, busyLabel, error }: Props) {
   const danger = tone === "danger";
   return (
     <Sheet
@@ -26,7 +28,7 @@ export default function ConfirmSheet({ title, message, confirmLabel, onConfirm, 
       onClose={onClose}
       footer={
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[#d8cec5] bg-white px-4 py-2.5 text-sm font-semibold text-[#4e4742] transition hover:bg-[#faf8f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 disabled:opacity-50">Cancel</button>
+          <button type="button" onClick={onClose} disabled={busy} className="rounded-lg border border-[#d8cec5] bg-white px-4 py-2.5 text-sm font-semibold text-[#4e4742] transition hover:bg-[#faf8f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 disabled:opacity-50">{dismissLabel}</button>
           <button type="button" onClick={onConfirm} disabled={busy} className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 disabled:cursor-wait disabled:opacity-60 ${danger ? "bg-[#b3261e] hover:bg-[#8f1e18] focus-visible:ring-[#b3261e]/40" : "bg-[#7d1f2a] hover:bg-[#681923] focus-visible:ring-[#7d1f2a]/40"}`}>{busy ? busyLabel ?? confirmLabel : confirmLabel}</button>
         </div>
       }

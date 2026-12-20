@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { AUDIT_ACTION_LABEL, auditTone, type AuditEntry, type AuditPage } from "@/lib/admin/audit-types";
 import { DateRangeFields, GhostButton, SearchField, SelectField, Toolbar } from "./admin-controls";
 import { Badge, EmptyState, FOCUS, Panel, TABLE } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -24,7 +25,7 @@ async function fetchAudit(action: string, actor: string, from: string, to: strin
   if (cursor) params.set("cursor", cursor);
   const response = await fetch(`/api/admin/audit?${params.toString()}`, { headers: { Accept: "application/json" }, cache: "no-store", signal });
   if (response.status === 401) {
-    window.location.assign("/admin/login?expired=1");
+    redirectToAdminSignIn();
     return { items: [], nextCursor: null };
   }
   const body = (await response.json().catch(() => ({}))) as Partial<AuditPage> & { error?: string };

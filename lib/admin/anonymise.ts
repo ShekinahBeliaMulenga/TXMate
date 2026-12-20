@@ -15,7 +15,7 @@ const fail = (status: 400 | 403 | 404 | 409, error: string): Fail => ({ ok: fals
  *
  * What goes: name, email, photo, username, sign-in methods and sessions, notifications, push devices,
  * phone number, bio, student ID, headline and experience text, qualifications, review comments and
- * the text of messages they sent. What stays: ratings, sessions, requests and the fact that they existed.
+ * the text of messages they sent. What stays: ratings, sessions, requests and the fact that they existed. Verification codes on downloaded attendance records are withdrawn.
  */
 export async function anonymiseUser(admin: AdminContext, input: { userId: string; confirmEmail: string; reason: string; context: RequestContext }): Promise<{ ok: true; message: string } | Fail> {
   const reason = input.reason.trim();
@@ -59,6 +59,14 @@ export async function anonymiseUser(admin: AdminContext, input: { userId: string
     await tx.notification.deleteMany({ where: { userId: user.id } });
     await tx.message.updateMany({ where: { senderUserId: user.id }, data: { body: "[Message removed]" } });
     await tx.review.updateMany({ where: { reviewerUserId: user.id }, data: { comment: null } });
+    // Downloaded attendance records carry the person's name: the name is blanked and the codes stop verifying.
+    await tx.attendanceCertificate.updateMany({ where: { userId: user.id }, data: { holderName: "Deleted user" } });
+    await tx.attendanceCertificate.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    // Status-change requests: open ones are withdrawn, notes are cleared, and every uploaded document is
+    // marked due so the daily purge removes the files from storage.
+    await tx.studentStatusRequest.updateMany({ where: { userId: user.id, state: "PENDING" }, data: { state: "WITHDRAWN", openKey: null } });
+    await tx.studentStatusRequest.updateMany({ where: { userId: user.id }, data: { note: null } });
+    await tx.studentStatusEvidence.updateMany({ where: { request: { userId: user.id } }, data: { purgeAfter: new Date() } });
     if (user.studentProfile) {
       await tx.studentProfile.update({ where: { id: user.studentProfile.id }, data: { phoneNumber: null, bio: null, studentId: `deleted-${user.studentProfile.id}`, status: "WITHDRAWN", profileVisibility: "PRIVATE", showStudentId: false, showPhoneNumber: false } });
     }

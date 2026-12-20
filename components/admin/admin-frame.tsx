@@ -71,7 +71,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <Link href="/admin" className={`flex items-center gap-2.5 rounded-md ${FOCUS}`} aria-label="TXMate Admin home">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#7d1f2a] text-[13px] font-extrabold text-[#f5b324]">TX</span>
-      {collapsed ? null : <span className="text-[15px] font-semibold tracking-tight text-white">TXMate <span className="font-normal text-[#8e837c]">Admin</span></span>}
+      {collapsed ? null : <span className="text-[15px] font-normal tracking-tight text-white"><span className="font-display text-xl leading-none">TXMate</span> <span className="text-[#8e837c]">Admin</span></span>}
     </Link>
   );
 }

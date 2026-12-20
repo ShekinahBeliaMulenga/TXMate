@@ -10,7 +10,7 @@
 import type { prisma as PrismaInstance } from "@/lib/prisma";
 
 type Db = Pick<typeof PrismaInstance, "notification">;
-type NotificationType = "SYSTEM" | "SESSION_COMPLETED" | "SESSION_REMINDER" | "SESSION_CANCELLED" | "REVIEW_RECEIVED";
+type NotificationType = "SYSTEM" | "NEW_MESSAGE" | "SESSION_COMPLETED" | "SESSION_REMINDER" | "SESSION_CANCELLED" | "REVIEW_RECEIVED" | "VERIFICATION_UPDATED" | "REQUEST_ACCEPTED" | "REQUEST_DECLINED";
 
 export type OnceNotification = {
   userId: string;

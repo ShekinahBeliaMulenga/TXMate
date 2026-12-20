@@ -1,5 +1,6 @@
 import { dayRangeFilter } from "./date-range";
 import { prisma } from "@/lib/prisma";
+import { notifyOnce, type OnceNotification } from "@/lib/notify";
 import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
 import { canAccessUniversity, isPlatformWide } from "./permissions";
@@ -39,18 +40,20 @@ const SELECT = {
   createdAt: true,
   resolvedAt: true,
   assignedAdminId: true,
+  reporterUserId: true,
+  awaitingAdminReply: true,
   university: { select: { code: true } },
   subjectUser: { select: { name: true, email: true } },
   assignedAdmin: { select: { user: { select: { name: true } } } },
-  notes: { orderBy: { createdAt: "asc" as const }, select: { id: true, authorName: true, body: true, createdAt: true } },
+  notes: { orderBy: { createdAt: "asc" as const }, select: { id: true, authorName: true, body: true, createdAt: true, visibleToReporter: true, fromReporter: true } },
 } as const;
 
 type CaseRecord = {
   id: string; title: string; description: string; category: CaseCategory; priority: CasePriority; status: CaseStatus;
-  resolution: string | null; createdByName: string; createdAt: Date; resolvedAt: Date | null; assignedAdminId: string | null;
+  resolution: string | null; createdByName: string; createdAt: Date; resolvedAt: Date | null; assignedAdminId: string | null; reporterUserId: string | null; awaitingAdminReply: boolean;
   university: { code: string } | null; subjectUser: { name: string; email: string } | null;
   assignedAdmin: { user: { name: string } } | null;
-  notes: Array<{ id: string; authorName: string; body: string; createdAt: Date }>;
+  notes: Array<{ id: string; authorName: string; body: string; createdAt: Date; visibleToReporter: boolean; fromReporter: boolean }>;
 };
 
 function toRow(admin: AdminContext, record: CaseRecord): CaseRow {
@@ -69,6 +72,8 @@ function toRow(admin: AdminContext, record: CaseRecord): CaseRow {
     createdByName: record.createdByName,
     createdAt: record.createdAt.toISOString(),
     resolvedAt: record.resolvedAt?.toISOString() ?? null,
+    fromStudent: record.reporterUserId !== null,
+    awaitingReply: record.awaitingAdminReply,
     notes: record.notes.map((note) => ({ ...note, createdAt: note.createdAt.toISOString() })),
   };
 }
@@ -81,13 +86,14 @@ export async function listCases(admin: AdminContext, input: { status: string; q:
   const where = {
     ...scopeWhere(admin),
     ...(opened ? { createdAt: opened } : {}),
+    ...(input.status === "reply" ? { awaitingAdminReply: true, status: { in: ["OPEN" as const, "IN_PROGRESS" as const] } } : {}),
     ...(status ? { status } : input.status === "active" ? { status: { in: ["OPEN" as const, "IN_PROGRESS" as const] } } : {}),
     ...(input.mine ? { assignedAdminId: admin.adminId } : {}),
     ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { subjectUser: { is: { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { email: { contains: q, mode: "insensitive" as const } }] } } }] } : {}),
   };
   const [total, rows] = await Promise.all([
     prisma.supportCase.count({ where }),
-    prisma.supportCase.findMany({ where, orderBy: [{ status: "asc" }, { priority: "desc" }, { createdAt: "desc" }], skip: (page - 1) * CASE_PAGE_SIZE, take: CASE_PAGE_SIZE, select: SELECT }),
+    prisma.supportCase.findMany({ where, orderBy: [{ awaitingAdminReply: "desc" }, { status: "asc" }, { priority: "desc" }, { createdAt: "desc" }], skip: (page - 1) * CASE_PAGE_SIZE, take: CASE_PAGE_SIZE, select: SELECT }),
   ]);
   return { items: rows.map((row: CaseRecord) => toRow(admin, row)), page, pageCount: Math.max(1, Math.ceil(total / CASE_PAGE_SIZE)), total };
 }
@@ -133,7 +139,7 @@ export async function createCase(
   });
 }
 
-export type CaseChange = { status?: string; priority?: string; assign?: "me" | "none"; resolution?: string; note?: string };
+export type CaseChange = { status?: string; priority?: string; assign?: "me" | "none"; resolution?: string; note?: string; /** Send the note to the student who reported the case. */ visibleToReporter?: boolean; /** When resolving or closing a student's case, tell them the outcome. */ shareOutcome?: boolean };
 
 /** Changes one case. Resolving or closing needs a written outcome; every change is audited and notes are append-only. */
 export async function updateCase(admin: AdminContext, input: { caseId: string; change: CaseChange; context: RequestContext }): Promise<{ ok: true; message: string } | Fail> {
@@ -145,15 +151,25 @@ export async function updateCase(admin: AdminContext, input: { caseId: string; c
   const resolution = change.resolution?.trim();
   if (resolution !== undefined && resolution.length > CASE_TEXT_MAX) return fail(400, `The outcome can be at most ${CASE_TEXT_MAX} characters.`);
 
-  return prisma.$transaction(async (tx) => {
-    const current = await tx.supportCase.findUnique({ where: { id: input.caseId }, select: { id: true, title: true, status: true, universityId: true, resolution: true } });
+  if (change.visibleToReporter && !note) return fail(400, "Write the message you want to send to the student.");
+
+  const pending: { notice: OnceNotification | null } = { notice: null };
+  const result = await prisma.$transaction(async (tx) => {
+    const current = await tx.supportCase.findUnique({ where: { id: input.caseId }, select: { id: true, title: true, status: true, universityId: true, resolution: true, reporterUserId: true } });
     if (!current || (current.universityId ? !canAccessUniversity(admin.scope, current.universityId) : !isPlatformWide(admin.scope))) return fail(404, "Case not found.");
+    if (change.visibleToReporter && !current.reporterUserId) return fail(400, "This case was not sent in by a student, so there is no one to reply to.");
 
     const nextStatus = (change.status as CaseStatus | undefined) ?? current.status;
     const outcome = resolution ?? current.resolution ?? "";
     if (needsResolution(nextStatus) && !needsResolution(current.status) && outcome.length < 5) return fail(400, "Write what was decided (at least 5 characters) before resolving or closing a case.");
 
     const reopening = needsResolution(current.status) && !needsResolution(nextStatus);
+    const movedStatus = change.status !== undefined && nextStatus !== current.status;
+    const closingNow = movedStatus && needsResolution(nextStatus);
+    const sendToStudent = Boolean(note && change.visibleToReporter && current.reporterUserId);
+    const shareOutcome = Boolean(closingNow && change.shareOutcome && current.reporterUserId);
+    // The student's latest message counts as answered once they have been replied to, told the outcome, or the case is closed out.
+    const answered = sendToStudent || shareOutcome || closingNow;
     await tx.supportCase.update({
       where: { id: current.id },
       data: {
@@ -162,17 +178,54 @@ export async function updateCase(admin: AdminContext, input: { caseId: string; c
         ...(change.assign === "me" ? { assignedAdminId: admin.adminId } : change.assign === "none" ? { assignedAdminId: null } : {}),
         ...(resolution !== undefined ? { resolution: resolution || null } : {}),
         ...(reopening ? { resolution: null } : {}),
+        ...(answered ? { awaitingAdminReply: false } : {}),
       },
     });
-    if (note) await tx.supportCaseNote.create({ data: { caseId: current.id, authorName: admin.name, body: note } });
+    if (note) {
+      const created = await tx.supportCaseNote.create({ data: { caseId: current.id, authorName: admin.name, body: note, visibleToReporter: sendToStudent }, select: { id: true } });
+      if (sendToStudent && current.reporterUserId) {
+        pending.notice = {
+          userId: current.reporterUserId,
+          dedupeKey: `support:reply:${created.id}`,
+          title: "TXMate replied to your report",
+          body: `There is a reply about “${current.title.slice(0, 80)}”.`,
+          url: "/student/help",
+        };
+      }
+    }
+    if (shareOutcome && current.reporterUserId) {
+      const label = nextStatus === "RESOLVED" ? "Resolved" : "Closed";
+      const shared = await tx.supportCaseNote.create({ data: { caseId: current.id, authorName: admin.name, body: `${label}: ${outcome}`.slice(0, CASE_TEXT_MAX), visibleToReporter: true }, select: { id: true } });
+      pending.notice = {
+        userId: current.reporterUserId,
+        dedupeKey: `support:reply:${shared.id}`,
+        title: `Your report was ${label.toLowerCase()}`,
+        body: `There is an update on “${current.title.slice(0, 80)}”.`,
+        url: "/student/help",
+      };
+    } else if (movedStatus && current.reporterUserId && !pending.notice) {
+      // A plain status change still tells the student where things stand, without sharing any internal text.
+      pending.notice = {
+        userId: current.reporterUserId,
+        dedupeKey: `support:status:${current.id}:${Date.now()}`,
+        title: nextStatus === "IN_PROGRESS" ? "The team is looking at your report" : nextStatus === "OPEN" ? "Your report was reopened" : `Your report was ${nextStatus === "RESOLVED" ? "resolved" : "closed"}`,
+        body: `Open Help to see “${current.title.slice(0, 80)}”.`,
+        url: "/student/help",
+      };
+    }
 
     const parts = [
       change.status !== undefined && change.status !== current.status ? `status ${nextStatus.toLowerCase().replace("_", " ")}` : null,
       change.priority !== undefined ? `priority ${change.priority.toLowerCase()}` : null,
       change.assign === "me" ? "assigned to themselves" : change.assign === "none" ? "unassigned" : null,
-      note ? "added a note" : null,
+      note ? (sendToStudent ? "replied to the student" : "added a note") : null,
     ].filter(Boolean);
     await recordAudit(tx, { actor: admin, action: "SUPPORT_CASE_UPDATED", targetType: "SUPPORT_CASE", targetId: current.id, universityId: current.universityId, summary: `Case “${current.title}”: ${parts.join(", ") || "updated"}`, metadata: { status: nextStatus }, context: input.context });
-    return { ok: true as const, message: "Saved." };
+    return { ok: true as const, message: sendToStudent || shareOutcome ? "Sent to the student." : "Saved." };
   });
+  // The notification is sent only after the case was saved, and a failure here must not undo the reply.
+  if (result.ok && pending.notice) {
+    try { await notifyOnce(prisma, [pending.notice]); } catch (error) { console.error("Unable to notify the reporter of a reply:", error); }
+  }
+  return result;
 }

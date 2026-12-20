@@ -37,6 +37,7 @@ export async function GET() {
             studentId: true,
             gender: true,
             status: true,
+            graduationYear: true,
             phoneNumber: true,
             bio: true,
             profileVisibility: true,

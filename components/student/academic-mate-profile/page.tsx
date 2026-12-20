@@ -167,7 +167,7 @@ export default function PublicAcademicMateProfilePage() {
           <div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabButtonId(tab)} className="mt-4">
             {tab === "about" ? <AboutTab profile={profile} student={student} offerings={sortedOfferings} experiences={experiences} qualifications={qualifications} /> : null}
             {tab === "courses" ? (
-              <CoursesTab offerings={sortedOfferings} requestsByOffering={requestsByOffering} viewer={viewer} busyOfferingId={busyOfferingId} onRequest={handleRequest} onCancel={(offering) => void handleCancel(offering)} />
+              <CoursesTab offerings={sortedOfferings} requestsByOffering={requestsByOffering} viewer={viewer} busyOfferingId={busyOfferingId} onCancel={(offering) => void handleCancel(offering)} />
             ) : null}
             {tab === "reviews" ? <ReviewsTab reviews={reviews} statistics={statistics} /> : null}
             {tab === "availability" ? <AvailabilityTab slots={data.availability} offerings={sortedOfferings} /> : null}

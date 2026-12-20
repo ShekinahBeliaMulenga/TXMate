@@ -3,7 +3,8 @@ import {
   Bell,BellRing,Trash2,Info,BookOpen,University,CalendarDays,Clock,Star,
   Briefcase,Award,ShieldCheck,ArrowRight,Tag,GraduationCap,Pencil,LogOut,
   LayoutDashboard,AlertTriangle,RefreshCw,ClipboardList,Users,Menu,X,Search,
-  PanelLeft,Terminal,Plus,KeyRound,Settings,Inbox,MessageCircle,Layers,List,UserCheck,CheckCircle,UserRoundPlus,CheckCheck
+  PanelLeft,Terminal,Plus,KeyRound,Settings,Inbox,MessagesSquare,Layers,List,UserCheck,CheckCircle,UserRoundPlus,CheckCheck,RotateCcw,RotateCw,
+  Library,School,Building2,Presentation,Hourglass,MessageSquareQuote,Handshake,ArrowLeft,Upload,Mail,CalendarClock,Landmark,Download
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -17,9 +18,12 @@ const icons = {
   alert:AlertTriangle,refresh:RefreshCw,audit:ClipboardList,users:Users,
   menu:Menu,close:X,search:Search,sidebar:PanelLeft,
   terminal:Terminal,plus:Plus,key:KeyRound,
-  settings:Settings,academic:GraduationCap,inbox:Inbox,messages:MessageCircle,
+  settings:Settings,academic:GraduationCap,inbox:Inbox,messages:MessagesSquare,
   edit:Pencil,list:List,"id-card":IdCard,"user-check":UserCheck,layers:Layers,
-  complete:CheckCircle, message:MessageCircle, request:UserRoundPlus,"double-check":CheckCheck,
+  complete:CheckCircle, message:MessagesSquare, request:UserRoundPlus,"double-check":CheckCheck,
+  rotateLeft:RotateCcw, rotateRight:RotateCw,
+  library:Library, school:School, building:Building2, presentation:Presentation,
+  hourglass:Hourglass, quote:MessageSquareQuote, handshake:Handshake, arrowLeft:ArrowLeft,upload:Upload,mail:Mail,calendarClock:CalendarClock,landmark:Landmark,download:Download,
 } satisfies Record<string,LucideIcon>;
 
 export type IconName = keyof typeof icons;

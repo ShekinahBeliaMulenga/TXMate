@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBackClosesOverlay } from "@/lib/client/use-back-closes-overlay";
 
 type Source = { status: "loading" } | { status: "ready"; url: string } | { status: "error"; message: string };
 
@@ -56,6 +57,7 @@ export default function EvidencePreview({ title, meta, endpoint, isPdf, onClose,
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const markFailed = useCallback(() => setFailed(true), []); // stable: Viewer's effect depends on it
+  useBackClosesOverlay(onClose); // Back closes the preview and stays on the page
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };

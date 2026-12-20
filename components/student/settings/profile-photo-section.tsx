@@ -75,7 +75,8 @@ export default function ProfilePhotoSection({ name, image, onImageChange }: { na
     setSuccess(false);
     setOpeningCurrent(true);
     try {
-      const response = await fetch(image, { cache: "no-store" });
+      // Read it through TXMate: the photo link redirects to private storage, which the browser cannot read directly.
+      const response = await fetch("/api/student/profile-image", { cache: "no-store" });
       if (!response.ok) throw new Error("not ok");
       const blob = await response.blob();
       const extension = EXTENSION[blob.type];

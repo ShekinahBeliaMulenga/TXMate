@@ -47,6 +47,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
       select: {
         id: true,
         gender: true,
+        status: true,
+        graduationYear: true,
         studentId: true,
         phoneNumber: true,
         bio: true,
@@ -86,6 +88,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
         studentProfile: {
           id: profile.id,
           gender: profile.gender,
+          status: profile.status,
+          graduationYear: profile.graduationYear,
           bio: profile.bio,
           studentId: profile.showStudentId ? profile.studentId : null,
           phoneNumber: profile.showPhoneNumber ? profile.phoneNumber : null,

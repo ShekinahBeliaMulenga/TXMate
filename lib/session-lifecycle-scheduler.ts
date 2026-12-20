@@ -13,6 +13,11 @@ import { attachSessionsToGroups, flagOverdueCompletion, recordSnapshot } from "@
 
 const MAX_SESSIONS_PER_RUN = 200;
 const GROUPING_HORIZON_MS = 7 * 24 * HOUR_MS;
+/**
+ * The scheduler shares the connection pool with live requests. Waiting up to 10 seconds for a connection, instead of
+ * Prisma's 2, stops a busy moment from failing a job that would succeed a moment later (P2028).
+ */
+const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 15_000 };
 /** One reminder, this long before the second-confirmation deadline. */
 const REMINDER_LEAD_MS = 2 * HOUR_MS;
 
@@ -57,7 +62,7 @@ async function closeExpiredRecurringArrangements(now: Date): Promise<{ completed
           data: { arrangementStatus: "COMPLETED" },
         });
         return result.count === 1;
-      });
+      }, TRANSACTION_OPTIONS);
       if (didComplete) completed++;
     } catch (error) {
       failed++;
@@ -198,7 +203,7 @@ export async function processSessionLifecycle(now = new Date()): Promise<Session
             summary.completionPromptsSent += created;
           }
         }
-      }, { timeout: 15_000 });
+      }, TRANSACTION_OPTIONS);
     } catch (error) {
       summary.failed++;
       console.error(`Session lifecycle processing failed for ${candidate.id}:`, error);
@@ -259,7 +264,7 @@ export async function processSessionLifecycle(now = new Date()): Promise<Session
         await tx.$queryRaw`SELECT "id" FROM "TutoringSession" WHERE "id" = ${item.id} FOR UPDATE`;
         const session = await tx.tutoringSession.findUnique({ where: { id: item.id }, select: SESSION_SELECT });
         return session ? flagOverdueCompletion(tx, session, now) : false;
-      }, { timeout: 15_000 });
+      }, TRANSACTION_OPTIONS);
       if (flagged) summary.sessionsFlaggedForReview++;
     } catch (error) {
       summary.failed++;

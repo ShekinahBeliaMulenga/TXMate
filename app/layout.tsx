@@ -1,18 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import type { ReactNode } from "react";
 import "./globals.css";
 import FirebaseForegroundPushListener from "@/components/firebase-foreground-push-listener";
 import PwaRegister from "@/components/pwa-register";
 import SplashScreen from "@/components/splash-screen";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Both fonts are self-hosted (app/fonts), so building and running TXMate never depends on reaching Google Fonts.
+// Inter is for everything people read and click; Instrument Serif is for the logo, headings and big numbers.
+const inter = localFont({
+  src: [
+    { path: "./fonts/Inter-Regular.woff", weight: "400", style: "normal" },
+    { path: "./fonts/Inter-Medium.woff", weight: "500", style: "normal" },
+    { path: "./fonts/Inter-SemiBold.woff", weight: "600", style: "normal" },
+    { path: "./fonts/Inter-Bold.woff", weight: "700", style: "normal" },
+  ],
+  variable: "--font-inter",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const instrumentSerif = localFont({
+  src: "./fonts/InstrumentSerif-Regular.ttf",
+  weight: "400",
+  style: "normal",
+  variable: "--font-instrument",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -26,11 +38,12 @@ export const viewport: Viewport = {
   themeColor: "#7d1f2a",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// A plain prop type, so type-checking works on a fresh checkout (the global LayoutProps type only exists after Next.js has generated it).
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SplashScreen />

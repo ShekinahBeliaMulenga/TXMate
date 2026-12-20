@@ -13,7 +13,6 @@ export type VenueCheck = { ok: true; value: string } | { ok: false; message: str
 /** Trims, collapses whitespace and rejects empty, too long or control-character input. */
 export function checkVenue(input: unknown): VenueCheck {
   if (typeof input !== "string") return { ok: false, message: "Enter where you will meet." };
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(input.replace(/[\t\n\r]/g, " "))) return { ok: false, message: "The venue contains characters that aren't allowed." };
   const value = input.replace(/\s+/g, " ").trim();
   if (value.length < VENUE_MIN_LENGTH) return { ok: false, message: `Enter at least ${VENUE_MIN_LENGTH} characters, for example "Library, Room 2".` };

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { priceBasisText, priceText } from "@/lib/offering-price";
+import { recurrencePreview } from "@/lib/recurrence-preview";
+import SelectSheet from "./select-sheet";
 
 type BookingSlot = {
   start: string;
@@ -55,6 +57,27 @@ function addDays(value: string, days: number) {
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + days));
   return date.toISOString().slice(0, 10);
+}
+
+function weekdayName(value: string) {
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-ZM", { weekday: "long", timeZone: "UTC" }).format(date);
+}
+
+/** Plain-language guide under the end date: what repeats, the dates that can be chosen, and how many sessions that gives. */
+function RecurrenceGuide({ firstDate, start, timezone, everyWeeks, endsOn }: { firstDate: string | null; start: string; timezone: string; everyWeeks: number; endsOn: string }) {
+  if (!firstDate) return <p className="mt-1 text-[11px] leading-4 text-[#6d6260]">Choose a first session above. The dates you can pick as the last day then appear here.</p>;
+  const preview = recurrencePreview({ firstDate, everyWeeks, endsOn });
+  const cadence = everyWeeks === 1 ? "every week" : `every ${everyWeeks} weeks`;
+  return (
+    <div role="status" className="mt-1.5 space-y-1 rounded-md bg-[#fbf8f6] px-2.5 py-2 text-[11px] leading-4 text-[#625954]">
+      <p>Repeats {cadence} on {weekdayName(firstDate)}s at {start} ({timezone}), starting {formatDate(firstDate)}.</p>
+      <p className={preview.outOfRange ? "font-medium text-amber-800" : ""}>
+        Pick a last day between {formatDate(preview.earliest)} and {formatDate(preview.latest)}. That leaves room for at least two sessions and no more than a year.
+      </p>
+      {preview.sessions !== null && <p className="font-medium text-[#282321]">With this last day: {preview.sessions} sessions in total, the first one included. Either of you can end them sooner.</p>}
+    </div>
+  );
 }
 
 function formatMoney(value: string, currency: string, rateType?: string) {
@@ -159,27 +182,23 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
       onClose={onClose}
       onCancel={(event) => { if (submitting) event.preventDefault(); }}
       onClick={(event) => { if (event.target === event.currentTarget && !submitting) event.currentTarget.close(); }}
-      className="fixed inset-0 m-auto max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-[#e2d9d0] bg-white p-0 text-[#282321] shadow-2xl backdrop:bg-black/50"
+      className="fixed inset-0 m-auto max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-[#e2d9d0] bg-white p-0 text-[#282321] shadow-2xl backdrop:bg-[#1f1715]/45 backdrop:backdrop-blur-sm"
     >
       <div className="flex items-start justify-between gap-3 border-b border-[#eee7df] px-4 py-3">
         <div>
           <h2 id="session-request-title" className="text-base font-semibold tracking-tight">Request support and choose a first session</h2>
-          <p className="mt-1 text-xs text-[#6d6260]">Send one request to {offering.academicMateName}. If accepted, the proposed first session is scheduled automatically.</p>
+          <p className="mt-1 text-xs text-[#6d6260]">Sent to {offering.academicMateName}. If they accept, your first session is scheduled automatically.</p>
         </div>
         <button type="button" aria-label="Close request form" disabled={submitting} onClick={() => dialogRef.current?.close()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#6d6260] hover:bg-[#f6f1ec] disabled:opacity-50">×</button>
       </div>
 
       <div className="space-y-4 px-4 py-4">
-        <section aria-label="Selected offering" className="rounded-lg border border-[#efe8e1] bg-[#fbf8f6] p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#7d1f2a]">{offering.course.code}</p>
-              <h3 className="text-sm font-semibold text-[#282321]">{offering.course.name}</h3>
-              {offering.title && <p className="mt-0.5 text-xs text-[#6d6260]">{offering.title}</p>}
-              <p className="mt-1 text-[11px] text-[#6d6260]">{offering.sessionDurationMinutes} minute session{priceBasisText(offering.rateType, offering.rate) ? ` · ${priceBasisText(offering.rateType, offering.rate)}` : ""}</p>
-            </div>
+        <section aria-label="Selected offering" className="rounded-lg border border-[#efe8e1] bg-[#fbf8f6] px-3 py-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="min-w-0 truncate text-sm font-semibold text-[#282321]"><span className="mr-1.5 text-[11px] font-bold text-[#7d1f2a]">{offering.course.code}</span>{offering.course.name}</p>
             <p className="shrink-0 text-sm font-semibold text-[#282321]">{formatMoney(offering.rate, offering.currency, offering.rateType)}</p>
           </div>
+          <p className="mt-0.5 truncate text-[11px] text-[#6d6260]">{[offering.title, `${offering.sessionDurationMinutes} min session`, priceBasisText(offering.rateType, offering.rate)].filter(Boolean).join(" · ")}</p>
         </section>
 
         {!success ? (
@@ -187,22 +206,17 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
             <div>
               <label htmlFor="first-session-slot" className="block text-xs font-semibold text-[#282321]">Choose the first session time</label>
               <p id="first-session-help" className="mt-1 text-[11px] leading-4 text-[#6d6260]">Times are shown in the Academic Mate&apos;s availability timezone. Only available, non-conflicting slots are listed.</p>
-              <select
+              <SelectSheet
                 id="first-session-slot"
+                label="Choose the first session time"
                 value={selectedStart}
-                onChange={(event) => setSelectedStart(event.target.value)}
+                onChange={setSelectedStart}
+                options={slots.map((slot) => ({ value: slot.start, label: `${formatDate(slot.localDate)} · ${slot.localStart}–${slot.localEnd} (${slot.timezone})` }))}
+                placeholder={loadingSlots ? "Loading available times…" : slots.length ? "Select a date and time" : "No available times"}
                 disabled={loadingSlots || slots.length === 0 || submitting}
-                required
-                aria-describedby="first-session-help"
-                className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm outline-none focus:border-[#7d1f2a] disabled:bg-[#faf8f6]"
-              >
-                <option value="">{loadingSlots ? "Loading available times…" : slots.length ? "Select a date and time" : "No available times"}</option>
-                {slots.map((slot) => (
-                  <option key={slot.start} value={slot.start}>
-                    {formatDate(slot.localDate)} · {slot.localStart}–{slot.localEnd} ({slot.timezone})
-                  </option>
-                ))}
-              </select>
+                describedBy="first-session-help"
+                className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm focus:border-[#7d1f2a] focus:outline-none"
+              />
               {loadingSlots && <p role="status" className="mt-1.5 text-xs text-[#6d6260]">Checking the Academic Mate&apos;s current availability…</p>}
               {!loadingSlots && slots.length === 0 && !error && <p className="mt-1.5 text-xs text-amber-800">There are no available times in the next 30 days, so a request cannot be submitted yet.</p>}
               {selectedSlot && <p className="mt-1.5 text-[11px] text-[#6d6260]">Proposed first session: {formatDate(selectedSlot.localDate)}, {selectedSlot.localStart}–{selectedSlot.localEnd} · {selectedSlot.timezone}</p>}
@@ -211,37 +225,30 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
             <div className="space-y-3 rounded-lg border border-[#efe8e1] p-3">
               <div>
                 <label htmlFor="arrangement-type" className="block text-xs font-semibold text-[#282321]">Tutoring arrangement</label>
-                <select
+                <SelectSheet
                   id="arrangement-type"
+                  label="Tutoring arrangement"
                   value={arrangementType}
-                  onChange={(event) => {
-                    const next = event.target.value === "RECURRING" ? "RECURRING" : "ONE_TIME";
-                    setArrangementType(next);
-                  }}
+                  onChange={setArrangementType}
+                  options={[{ value: "ONE_TIME", label: "One-time session" }, { value: "RECURRING", label: "Recurring sessions" }]}
                   disabled={submitting}
-                  className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm outline-none focus:border-[#7d1f2a] disabled:bg-[#faf8f6]"
-                >
-                  <option value="ONE_TIME">One-time session</option>
-                  <option value="RECURRING">Recurring sessions</option>
-                </select>
+                  className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm focus:border-[#7d1f2a] focus:outline-none"
+                />
               </div>
 
               {arrangementType === "RECURRING" && (
                 <>
                   <div>
                     <label htmlFor="recurrence-frequency" className="block text-xs font-semibold text-[#282321]">Repeat</label>
-                    <select
+                    <SelectSheet
                       id="recurrence-frequency"
+                      label="Repeat"
                       value={recurrenceEveryWeeks}
-                      onChange={(event) => setRecurrenceEveryWeeks(event.target.value)}
+                      onChange={setRecurrenceEveryWeeks}
+                      options={[{ value: "1", label: "Every week" }, { value: "2", label: "Every 2 weeks" }, { value: "3", label: "Every 3 weeks" }, { value: "4", label: "Every 4 weeks" }]}
                       disabled={submitting}
-                      className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm outline-none focus:border-[#7d1f2a] disabled:bg-[#faf8f6]"
-                    >
-                      <option value="1">Every week</option>
-                      <option value="2">Every 2 weeks</option>
-                      <option value="3">Every 3 weeks</option>
-                      <option value="4">Every 4 weeks</option>
-                    </select>
+                      className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm focus:border-[#7d1f2a] focus:outline-none"
+                    />
                   </div>
                   <div>
                     <label htmlFor="recurrence-ends-on" className="block text-xs font-semibold text-[#282321]">Last day of sessions</label>
@@ -256,9 +263,8 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
                       disabled={submitting}
                       className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-base outline-none focus:border-[#7d1f2a] disabled:bg-[#faf8f6] sm:text-sm"
                     />
-                    <p className="mt-1 text-[11px] leading-4 text-[#6d6260]">Sessions stop after this date. They can run for up to a year, and either of you can end them sooner.</p>
+                    <RecurrenceGuide firstDate={selectedSlot?.localDate ?? null} start={selectedSlot?.localStart ?? ""} timezone={selectedSlot?.timezone ?? ""} everyWeeks={Number(recurrenceEveryWeeks)} endsOn={recurrenceEndsOn} />
                   </div>
-                  {selectedSlot && <p className="rounded-md bg-[#fbf8f6] p-2 text-[11px] leading-4 text-[#625954]">Repeats every {recurrenceEveryWeeks} week{recurrenceEveryWeeks === "1" ? "" : "s"}, on the same weekday and at {selectedSlot.localStart} ({selectedSlot.timezone}). Future sessions use the same local weekday and time as your first session.</p>}
                 </>
               )}
             </div>
@@ -272,7 +278,14 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
 
             {error && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800">{error}</div>}
 
-            <p className="rounded-md border border-[#efe8e1] bg-[#fbf8f6] p-3 text-[11px] leading-5 text-[#625954]">This sends the support request and proposed first session together. The Academic Mate must accept before sessions are confirmed. For recurring arrangements, future sessions are added as they enter the 30-day scheduling window.</p>
+            <section aria-label="What happens next" className="rounded-md border border-[#efe8e1] bg-[#fbf8f6] px-3 py-2.5">
+              <h3 className="text-xs font-semibold text-[#282321]">What happens next</h3>
+              <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[11px] leading-4 text-[#625954]">
+                <li>Your request and proposed first session go to {offering.academicMateName}.</li>
+                <li>They accept or decline. Follow the answer under My Requests; you are notified when it is accepted.</li>
+                <li>{arrangementType === "RECURRING" ? "If accepted, the first session is scheduled and the later ones are added automatically as they come within 30 days. Find them under Sessions." : "If accepted, the session is scheduled automatically. Find it under Sessions."}</li>
+              </ol>
+            </section>
 
             <div className="flex flex-col-reverse gap-2 border-t border-[#eee7df] pt-3 sm:flex-row sm:justify-end">
               <button type="button" disabled={submitting} onClick={() => dialogRef.current?.close()} className="min-h-9 rounded-md border border-[#d8cec5] bg-white px-4 py-2 text-xs font-semibold text-[#4b423e] hover:bg-[#faf8f6] disabled:opacity-50">Cancel</button>

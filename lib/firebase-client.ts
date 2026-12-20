@@ -1,6 +1,7 @@
 "use client";
 
 import { getApp, getApps, initializeApp } from "firebase/app";
+import { NOTIFICATIONS_CHANGED_EVENT } from "@/components/student/notification-format";
 import { deleteToken, getMessaging, getToken, isSupported, onMessage, type MessagePayload, type Messaging } from "firebase/messaging";
 
 const firebaseConfig = {
@@ -23,6 +24,8 @@ function getFirebaseApp() {
 }
 
 function showForegroundNotification(payload: MessagePayload) {
+  // Tell the notification badges a new one arrived, so they update now instead of at the next check.
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const title = payload.notification?.title || payload.data?.title || "TXMate";
   const body = payload.notification?.body || payload.data?.body || "You have a new notification.";

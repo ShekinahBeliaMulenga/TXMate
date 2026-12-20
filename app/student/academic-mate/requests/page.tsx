@@ -1,5 +1,6 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,6 +8,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { priceBasisText, priceText } from "@/lib/offering-price";
+import SelectSheet from "@/components/student/select-sheet";
+import MateProfileRequired from "@/components/student/mate-profile-required";
+import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
 type RequestStatus = |"REQUESTED"| "ACCEPTED"| "DECLINED"| "CANCELLED"| "EXPIRED";
 type RequestAction = "ACCEPTED" | "DECLINED";
 type StatusFilter = "REQUESTED" | "ACCEPTED" | "DECLINED" | "ALL";
@@ -256,6 +260,8 @@ export default function AcademicMateRequestsPage() {
   const [data, setData] = useState<RequestsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
+  /** True when the signed-in student has not created an Academic Mate profile yet. */
+  const [noMateProfile, setNoMateProfile] = useState(false);
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -303,6 +309,10 @@ export default function AcademicMateRequestsPage() {
           }
         );
         const body = (await readJson(response)) as RequestsResponse;
+        if (isMateProfileMissing(response.status, body.error)) {
+          setNoMateProfile(true);
+          return;
+        }
         if (!response.ok) {
           throw new Error(body.error || "Unable to load requests.");
         }
@@ -437,6 +447,13 @@ export default function AcademicMateRequestsPage() {
       )}
     </div>
   );
+  if (noMateProfile) {
+    return (
+      <main className="min-h-screen px-4 py-6 sm:px-6">
+        <MateProfileRequired service="incoming requests" />
+      </main>
+    );
+  }
   return (
     <div className="min-h-screen bg-transparent text-[#282321] antialiased">
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -481,22 +498,17 @@ export default function AcademicMateRequestsPage() {
             </label>
             <label className="block">
               <span className="sr-only">Filter by course</span>
-              <select
+              <SelectSheet
+                label="Filter by course"
                 value={courseId}
-                onChange={(event) => {
-                  setCourseId(event.target.value);
+                onChange={(value) => {
+                  setCourseId(value);
                   setPage(1);
                   setNotice("");
                 }}
-                className="h-11 w-full rounded-lg border border-[#dcd3ca] bg-white px-3 text-sm text-[#4d433e] outline-none focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10"
-              >
-                <option value="">All courses</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.code} – {course.name}
-                  </option>
-                ))}
-              </select>
+                options={[{ value: "", label: "All courses" }, ...courses.map((course) => ({ value: course.id, label: `${course.code} – ${course.name}` }))]}
+                className="h-11 w-full rounded-lg border border-[#dcd3ca] bg-white px-3 text-sm text-[#4d433e] focus:border-[#7d1f2a] focus:outline-none focus:ring-2 focus:ring-[#7d1f2a]/10"
+              />
             </label>
             {hasFilters && (
               <button
@@ -596,9 +608,22 @@ export default function AcademicMateRequestsPage() {
           {/* Small and medium screens: one card per request, no sideways scrolling */}
           <div className="lg:hidden">
             {loading && requests.length === 0 ? (
-              <p className="px-5 py-14 text-center text-sm text-[#756b65]">
-                Loading requests...
-              </p>
+              <SkeletonRegion label="Loading requests…">
+                <ul className="divide-y divide-[#eee8e2]">
+                  {[0, 1, 2].map((row) => (
+                    <li key={row} className="space-y-3 px-4 py-4 sm:px-5">
+                      <div className="flex items-center gap-3">
+                        <Bone className="h-10 w-10 shrink-0 rounded-full" />
+                        <div className="min-w-0 flex-1"><Bone className="h-4 w-40 max-w-[70%]" /><Bone className="mt-1.5 h-3 w-52 max-w-full" /></div>
+                      </div>
+                      <div className="flex gap-2"><Bone className="h-5 w-20 rounded-full" /><Bone className="h-5 w-16 rounded-full" /></div>
+                      <div><Bone className="h-4 w-56 max-w-full" /><Bone className="mt-1.5 h-4 w-full" /></div>
+                      <Bone className="h-3 w-28" />
+                      <div className="flex gap-2"><Bone className="h-8 w-20 rounded-lg" /><Bone className="h-8 w-20 rounded-lg" /></div>
+                    </li>
+                  ))}
+                </ul>
+              </SkeletonRegion>
             ) : requests.length === 0 ? (
               emptyState
             ) : (
@@ -675,14 +700,15 @@ export default function AcademicMateRequestsPage() {
               </thead>
               <tbody className="divide-y divide-[#eee8e2]">
                 {loading && requests.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-5 py-14 text-center text-sm text-[#756b65]"
-                    >
-                      Loading requests...
-                    </td>
-                  </tr>
+                  [0, 1, 2, 3].map((row) => (
+                    <tr key={row} aria-hidden="true">
+                      <td className="px-5 py-4"><div className="flex items-start gap-3"><Bone className="h-10 w-10 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Bone className="h-4 w-32 max-w-full" /><Bone className="mt-1.5 h-3 w-40 max-w-full" /><Bone className="mt-3 h-3 w-36 max-w-full" /></div></div></td>
+                      <td className="px-4 py-4"><Bone className="h-4 w-16" /><Bone className="mt-1.5 h-4 w-32 max-w-full" /></td>
+                      <td className="px-4 py-4"><Bone className="h-4 w-20" /></td>
+                      <td className="px-4 py-4"><Bone className="h-5 w-24 rounded-full" /></td>
+                      <td className="px-4 py-4"><div className="flex gap-2"><Bone className="h-8 w-16 rounded-lg" /><Bone className="h-8 w-16 rounded-lg" /></div></td>
+                    </tr>
+                  ))
                 ) : requests.length === 0 ? (
                   <tr>
                     <td colSpan={5}>{emptyState}</td>
@@ -748,18 +774,16 @@ export default function AcademicMateRequestsPage() {
           <footer className="flex flex-col gap-3 border-t border-[#e8e1da] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <label className="flex items-center gap-2 text-xs text-[#756b65]">
               Rows per page
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
+              <SelectSheet
+                label="Rows per page"
+                value={String(pageSize)}
+                onChange={(value) => {
+                  setPageSize(Number(value));
                   setPage(1);
                 }}
-                className="h-8 rounded-md border border-[#dcd3ca] bg-white px-2 text-xs text-[#4d433e] outline-none focus:border-[#7d1f2a]"
-              >
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
+                options={[{ value: "25", label: "25" }, { value: "50", label: "50" }, { value: "100", label: "100" }]}
+                className="h-8 min-w-16 rounded-md border border-[#dcd3ca] bg-white px-2 text-xs text-[#4d433e] focus:border-[#7d1f2a] focus:outline-none"
+              />
             </label>
             <div className="flex items-center justify-between gap-3 sm:justify-end">
               <span className="text-xs text-[#756b65]">
@@ -790,7 +814,7 @@ export default function AcademicMateRequestsPage() {
       {/* Request details: bottom sheet on phones, centred dialog on larger screens */}
       {selectedRequest && (
         <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+          className="fixed inset-0 z-40 flex items-end justify-center bg-[#1f1715]/45 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               setSelectedRequest(null);
@@ -943,7 +967,7 @@ export default function AcademicMateRequestsPage() {
       {/* Accept or decline confirmation */}
       {confirmation && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1f1715]/45 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !respondingId) {
               setConfirmation(null);

@@ -16,7 +16,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
     <main className="flex min-h-screen items-center justify-center bg-[#f4f1ed] px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="text-center">
-          <p className="text-3xl font-extrabold tracking-tight">
+          <p className="font-display text-4xl font-normal leading-none">
             <span className="text-[#7d1f2a]">TX</span>
             <span className="text-[#282321]">Mate</span>
           </p>

@@ -10,9 +10,9 @@ export const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring
 /** A titled block inside a tab. Headings carry a small maroon icon, no heavy card chrome. */
 export function Block({ title, icon, aside, children }: { title: string; icon?: IconName; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="py-3.5 first:pt-0 last:pb-0">
+    <section className="py-3.5 first:pt-0 last:pb-0 lg:py-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#282321]">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#282321] lg:text-[15px]">
           {icon ? <Icon name={icon} className="h-4 w-4 text-[#7d1f2a]" /> : null}
           {title}
         </h2>
@@ -25,7 +25,7 @@ export function Block({ title, icon, aside, children }: { title: string; icon?: 
 
 /** White surface that groups the blocks of one tab. */
 export function Surface({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`divide-y divide-[#efe8e1] rounded-xl border border-[#ece5de] bg-white p-3 sm:p-4 ${className}`}>{children}</div>;
+  return <div className={`divide-y divide-[#efe8e1] rounded-xl border border-[#ece5de] bg-white p-3 sm:p-4 lg:rounded-2xl lg:px-7 lg:py-5 ${className}`}>{children}</div>;
 }
 
 export function Empty({ text }: { text: string }) {

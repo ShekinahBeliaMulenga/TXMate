@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#faf9f6] px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-6 text-center text-xl font-bold tracking-tight text-[#4d0014]">TXMate</div>
+        <div className="mb-6 text-center font-display text-3xl font-normal text-[#4d0014]">TXMate</div>
         <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xl shadow-gray-200/50 sm:p-8">
           <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">Forgot your password?</h1>
           {sentTo ? (

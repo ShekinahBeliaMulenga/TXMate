@@ -285,6 +285,24 @@ async function generateOneOccurrence(
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 
+/**
+ * Occurrences already looked at and left alone (a conflict, an inactive arrangement, an invalid slot) are not
+ * opened in a transaction again for a while. Without this, the same conflicted slot took a database connection
+ * and its locks on every run.
+ */
+const SKIP_AFTER_MS = 30 * 60_000;
+const recentlySkipped = new Map<string, number>();
+const skipKey = (arrangementId: string, start: Date) => `${arrangementId}:${start.getTime()}`;
+const wasSkippedRecently = (key: string, nowMs: number) => {
+  const until = recentlySkipped.get(key);
+  if (until === undefined) return false;
+  if (until <= nowMs) { recentlySkipped.delete(key); return false; }
+  return true;
+};
+
+/** Prisma could not get a database connection in time (P2028). Everything is idempotent, so the next run simply tries again. */
+const isConnectionTimeout = (error: unknown) => typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2028";
+
 export async function ensureRecurringSessions(now = new Date()): Promise<RecurringGenerationSummary> {
   const horizonEnd = new Date(now.getTime() + RECURRING_GENERATION_HORIZON_DAYS * DAY_MS);
   const arrangements = await prisma.mateRequest.findMany({
@@ -346,14 +364,31 @@ export async function ensureRecurringSessions(now = new Date()): Promise<Recurri
       continue;
     }
 
+    // Most occurrences already exist. One cheap read finds the missing ones, so a transaction is only opened when there is something to create.
+    const existingSlots = await prisma.tutoringSession.findMany({
+      where: { arrangementId: arrangement.id, occurrenceSlotStart: { in: starts } },
+      select: { occurrenceSlotStart: true },
+    });
+    const existing = new Set(existingSlots.map((row) => row.occurrenceSlotStart.getTime()));
+    const nowMs = Date.now();
+
     for (const start of starts) {
+      if (existing.has(start.getTime())) continue;
+      const key = skipKey(arrangement.id, start);
+      if (wasSkippedRecently(key, nowMs)) continue;
       try {
         const result = await generateOneOccurrence(arrangement.id, start);
         if (result === "created") summary.sessionsCreated++;
-        else if (result === "conflict") summary.conflicts++;
-        else if (result === "invalid") summary.failed++;
+        else if (result === "conflict") { summary.conflicts++; recentlySkipped.set(key, nowMs + SKIP_AFTER_MS); }
+        else if (result === "invalid") { summary.failed++; recentlySkipped.set(key, nowMs + SKIP_AFTER_MS); }
+        else if (result === "inactive") recentlySkipped.set(key, nowMs + SKIP_AFTER_MS);
       } catch (error) {
         summary.failed++;
+        if (isConnectionTimeout(error)) {
+          // The database is busy. Stop this run instead of queueing more transactions behind it; the next run continues.
+          console.warn("Recurring-session generation paused: no database connection was free in time. It will retry on the next run.");
+          return summary;
+        }
         console.error(`Failed to generate recurring session for arrangement ${arrangement.id}:`, error);
       }
     }

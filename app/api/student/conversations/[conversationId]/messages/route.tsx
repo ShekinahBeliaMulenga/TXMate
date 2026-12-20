@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { conversationClosedReason } from "@/lib/session-lifecycle-rules";
 import { emitConversationMessage } from "@/lib/realtime/socket-server";
 import { takeRateLimit } from "@/lib/rate-limit";
+import { parseReplyToId, toReplyRef } from "@/lib/chat/reply";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -179,6 +180,8 @@ export async function GET(
         body: true,
         readAt: true,
         createdAt: true,
+        editedAt: true,
+        replyTo: { select: { id: true, senderUserId: true, body: true } },
       },
     });
     const messages = recentMessages.reverse();
@@ -202,9 +205,11 @@ export async function GET(
         user.id === studentUserId ? "STUDENT" : "ACADEMIC_MATE",
       messages: messages.map((message) => ({
         ...message,
+        replyTo: toReplyRef(message.replyTo),
         conversationId,
         createdAt: message.createdAt.toISOString(),
         readAt: message.readAt?.toISOString() ?? null,
+        editedAt: message.editedAt?.toISOString() ?? null,
       })),
     });
   } catch (error) {
@@ -264,14 +269,20 @@ export async function POST(
 
     if (
       !isPlainObject(body) ||
-      Object.keys(body).length !== 1 ||
+      Object.keys(body).some((key) => key !== "body" && key !== "replyToId") ||
       typeof body.body !== "string"
     ) {
       return NextResponse.json(
-        { error: 'Provide only "body" as a message string.' },
+        { error: 'Provide "body" as a message string, and optionally "replyToId".' },
         { status: 400 },
       );
     }
+
+    const reply = parseReplyToId(body.replyToId);
+    if (!reply.ok) {
+      return NextResponse.json({ error: "That reply is not valid." }, { status: 400 });
+    }
+    const replyToId = reply.id;
 
     const messageBody = body.body.trim();
 
@@ -373,11 +384,18 @@ export async function POST(
         return { kind: "messaging-paused" as const };
       }
 
+      // A reply must point at a message of this same conversation, so nobody can quote text from a chat they are not in.
+      if (replyToId) {
+        const original = await tx.message.findFirst({ where: { id: replyToId, conversationId }, select: { id: true } });
+        if (!original) return { kind: "bad-reply" as const };
+      }
+
       const message = await tx.message.create({
         data: {
           conversationId,
           senderUserId: user.id,
           body: messageBody,
+          replyToId,
         },
         select: {
           id: true,
@@ -386,6 +404,7 @@ export async function POST(
           body: true,
           createdAt: true,
           readAt: true,
+          replyTo: { select: { id: true, senderUserId: true, body: true } },
         },
       });
 
@@ -399,6 +418,13 @@ export async function POST(
       return NextResponse.json(
         { error: "Conversation not found." },
         { status: 404 },
+      );
+    }
+
+    if (result.kind === "bad-reply") {
+      return NextResponse.json(
+        { error: "The message you are replying to is no longer available." },
+        { status: 400 },
       );
     }
 
@@ -458,6 +484,7 @@ export async function POST(
 
     const message = {
       ...result.message,
+      replyTo: toReplyRef(result.message.replyTo),
       createdAt: result.message.createdAt.toISOString(),
       readAt: result.message.readAt?.toISOString() ?? null,
     };

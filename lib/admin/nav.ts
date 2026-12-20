@@ -20,6 +20,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/admin", icon: "dashboard", group: "Overview", permission: "dashboard:view" },
   { id: "analytics", label: "Analytics", href: "/admin/analytics", icon: "list", group: "Overview", permission: "analytics:view" },
   { id: "verification", label: "Verification", href: "/admin/academic-mates", icon: "shield", group: "Review", permission: "verification:review" },
+  { id: "status-requests", label: "Status requests", href: "/admin/status-requests", icon: "graduation", group: "Review", permission: "verification:review" },
   { id: "disputes", label: "Session reviews", href: "/admin/disputes", icon: "alert", group: "Review", permission: "disputes:view" },
   { id: "support", label: "Support cases", href: "/admin/support", icon: "inbox", group: "Review", permission: "support:manage" },
   { id: "reviews", label: "Reviews", href: "/admin/reviews", icon: "star", group: "Review", permission: "reviews:moderate" },

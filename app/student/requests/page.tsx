@@ -1,10 +1,14 @@
 "use client";
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import SessionBookingDialog from "@/components/student/session-booking-dialog";
 import { Icon } from "@/components/ui/icon";
 import { dayRangeFilter } from "@/lib/admin/date-range";
+import SelectSheet from "@/components/student/select-sheet";
+import Sheet from "@/components/student/sheet";
+import CancelRequestSheet from "@/components/student/cancel-request-sheet";
 
 type RequestStatus = "REQUESTED" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
 type StatusFilter = "ALL" | RequestStatus;
@@ -33,7 +37,6 @@ const RED = "bg-red-50 text-red-800 ring-red-200";
 const STATUS_CLASSES: Record<string, string> = { ACCEPTED: "bg-emerald-50 text-emerald-800 ring-emerald-200", REQUESTED: "bg-amber-50 text-amber-800 ring-amber-200", DECLINED: RED, CANCELLED: RED, EXPIRED: RED };
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
 const BTN_OUTLINE = `rounded-md border border-[#d8cec5] px-3 py-1.5 text-xs font-medium text-[#625954] hover:bg-[#f7f4f0] disabled:opacity-50 ${FOCUS}`;
-const BTN_PRIMARY = `rounded-md bg-[#7d1f2a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#681923] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
 const BTN_SM = `inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium ${FOCUS}`;
 
 const formatStatus = (status: string) => status === "REQUESTED" ? "Pending" : status.toLowerCase().split("_").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
@@ -162,23 +165,30 @@ function Modal({ id, width, onClose, children }: { id: string; width: string; on
     return () => { window.removeEventListener("keydown", onKeyDown); document.body.style.overflow = previousOverflow; previouslyFocused?.focus?.(); };
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1f1715]/45 backdrop-blur-sm p-3 sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className={`my-auto w-full ${width} rounded-lg border border-[#e2d9d0] bg-white p-4 shadow-xl outline-none sm:p-5`}>{children}</section>
     </div>
   );
 }
 
-function CancelDialog({ id, title, busy, keepLabel, error, onKeep, onConfirm, children }: { id: string; title: string; busy: boolean; keepLabel: string; error: string; onKeep: () => void; onConfirm: () => void; children: ReactNode }) {
+function CancelDialog({ title, busy, keepLabel, error, onKeep, onConfirm, children }: { title: string; busy: boolean; keepLabel: string; error: string; onKeep: () => void; onConfirm: () => void; children: ReactNode }) {
   return (
-    <Modal id={id} width="max-w-md" onClose={() => !busy && onKeep()}>
-      <h2 id={id} className="text-base font-semibold">{title}</h2>
-      {children}
-      {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{error}</p>}
-      <div className="mt-4 flex justify-end gap-2">
-        <button type="button" disabled={busy} onClick={onKeep} className={BTN_OUTLINE}>{keepLabel}</button>
-        <button type="button" disabled={busy} onClick={onConfirm} className={BTN_PRIMARY}>{busy ? "Cancelling..." : "Confirm cancellation"}</button>
+    <Sheet
+      label={title}
+      onClose={() => { if (!busy) onKeep(); }}
+      footer={
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={busy} onClick={onKeep} className="rounded-lg border border-[#d8cec5] bg-white px-4 py-2.5 text-sm font-semibold text-[#4e4742] transition hover:bg-[#faf8f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 disabled:opacity-50">{keepLabel}</button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="rounded-lg bg-[#b3261e] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8f1e18] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b3261e]/40 disabled:cursor-wait disabled:opacity-60">{busy ? "Cancelling…" : "Confirm cancellation"}</button>
+        </div>
+      }
+    >
+      <div className="px-5 pb-6 pt-6 sm:px-8">
+        <h2 className="text-lg font-semibold tracking-tight text-[#241f1c]">{title}</h2>
+        {children}
+        {error && <p role="alert" className="mt-3 text-sm leading-5 text-red-700">{error}</p>}
       </div>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -195,6 +205,29 @@ function RequestActions({ item, onDetails, onBook, onCancelSession, onCancelRequ
       {canCancelSession && <button type="button" onClick={() => onCancelSession(item)} className={`${BTN_SM} text-red-700 hover:bg-red-50`}>Cancel session</button>}
       {canCancel(item) && <button type="button" onClick={() => onCancelRequest(item)} className={`${BTN_SM} text-[#8b3335] hover:bg-red-50`}>Cancel</button>}
     </div>
+  );
+}
+
+/** Placeholder rows shaped like `RequestRow`: avatar, course and status, two detail lines, and buttons on wide screens. */
+function RequestRowsSkeleton() {
+  return (
+    <SkeletonRegion label="Loading your requests…">
+      <ul className="divide-y divide-[#eee8e2]">
+        {[0, 1, 2, 3].map((row) => (
+          <li key={row} className="flex flex-col gap-2.5 px-4 py-3.5 md:flex-row md:items-center md:justify-between md:gap-4">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <Bone className="h-11 w-11 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2"><Bone className="h-4 w-48 max-w-[60%]" /><Bone className="h-5 w-16 rounded-full" /></div>
+                <Bone className="mt-2 h-3 w-64 max-w-full" />
+                <Bone className="mt-1.5 h-3 w-40 max-w-[70%]" />
+              </div>
+            </div>
+            <div className="flex gap-1.5"><Bone className="h-8 w-16 rounded-lg" /><Bone className="h-8 w-14 rounded-lg" /></div>
+          </li>
+        ))}
+      </ul>
+    </SkeletonRegion>
   );
 }
 
@@ -356,7 +389,7 @@ export default function StudentRequestsPage() {
   const pageButton = `min-h-8 rounded-md border border-[#d8cec5] px-3 py-1 text-xs font-medium disabled:opacity-40 ${FOCUS}`;
 
   let body: ReactNode;
-  if (!loaded && loading) body = <div role="status" className="px-4 py-10 text-center text-[13px] text-[#6d6260]">Loading requests...</div>;
+  if (!loaded && loading) body = <RequestRowsSkeleton />;
   else if (!loaded) body = null;
   else if (requests.length === 0) {
     body = (
@@ -427,10 +460,7 @@ export default function StudentRequestsPage() {
                 <Icon name="chevronRight" className={`h-3.5 w-3.5 transition-transform ${showDate ? "-rotate-90" : "rotate-90"}`} />
               </button>
               <label htmlFor="request-sort" className="sr-only">Sort requests</label>
-              <select id="request-sort" value={sortOrder} onChange={(e) => { setSortOrder(e.target.value as SortOrder); setPage(1); }} className={`ml-auto h-10 shrink-0 rounded-lg border border-[#ddd3cc] bg-white pl-3 pr-7 text-xs font-medium text-[#625954] ${FOCUS}`}>
-                <option value="NEWEST">Latest first</option>
-                <option value="OLDEST">Oldest first</option>
-              </select>
+              <SelectSheet id="request-sort" label="Sort requests" value={sortOrder} onChange={(value) => { setSortOrder(value); setPage(1); }} options={[{ value: "NEWEST", label: "Latest first" }, { value: "OLDEST", label: "Oldest first" }]} className={`ml-auto h-10 shrink-0 rounded-lg border border-[#ddd3cc] bg-white pl-3 pr-2.5 text-xs font-medium text-[#625954] ${FOCUS}`} />
             </div>
             {showDate && (
               <div className="flex flex-wrap items-end gap-2 rounded-lg border border-[#e9e1db] bg-white p-2.5">
@@ -439,16 +469,16 @@ export default function StudentRequestsPage() {
                 {dateActive && <button type="button" onClick={() => { setFrom(""); setTo(""); setPage(1); }} className={`h-9 rounded-lg px-2.5 text-xs font-semibold text-[#7d1f2a] hover:bg-[#f8efed] ${FOCUS}`}>Clear dates</button>}
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filter by request status">
-              {FILTERS.map(({ value, label }) => {
-                const active = status === value;
-                return (
-                  <button key={value} type="button" aria-pressed={active} onClick={() => { setStatus(value); setPage(1); }} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs active:scale-95 ${FOCUS} ${active ? "bg-[#7d1f2a] text-white" : "bg-white text-[#625954] ring-1 ring-[#e4dbd3] hover:bg-[#fbf8f6]"}`}>
-                    {label}
-                    {counts[value] > 0 && <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums ${active ? "bg-white/20 text-white" : "bg-[#f4eceb] text-[#7d1f2a]"}`}>{counts[value]}</span>}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="request-status-filter" className="sr-only">Filter requests by status</label>
+              <SelectSheet
+                id="request-status-filter"
+                label="Filter requests by status"
+                value={status}
+                onChange={(value) => { setStatus(value); setPage(1); }}
+                options={FILTERS.map(({ value, label }) => ({ value, label: `${value === "ALL" ? "All statuses" : label}${value !== "ALL" && counts[value] > 0 ? ` (${counts[value]})` : ""}` }))}
+                className={`w-48 shrink-0 rounded-full border py-1.5 pl-3 pr-2.5 text-xs font-semibold transition focus:border-[#7d1f2a] focus:outline-none focus:ring-4 focus:ring-[#7d1f2a]/10 ${status !== "ALL" ? "border-[#7d1f2a] bg-[#fdf6f3] text-[#7d1f2a]" : "border-[#e4dbd3] bg-white text-[#625954]"}`}
+              />
               {filtersActive && <button type="button" onClick={clearFilters} className={`ml-auto rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#7d1f2a] hover:bg-[#f8efed] ${FOCUS}`}>Clear filters</button>}
             </div>
           </div>
@@ -497,16 +527,19 @@ export default function StudentRequestsPage() {
       )}
 
       {cancelTarget && (
-        <CancelDialog id="cancel-request-title" title="Cancel this request?" busy={cancelling} keepLabel="Keep request" error={actionError} onKeep={closeCancelRequest} onConfirm={() => void handleCancel()}>
-          <p className="mt-1.5 text-xs leading-5 text-[#625954]">
-            You are cancelling your request for <strong>{cancelTarget.offering.course.code}</strong> with <strong>{cancelTarget.offering.academicMate.name}</strong>. The Academic Mate will be notified, and this request will remain in your history as Cancelled.
-          </p>
-          {cancelTarget.status === "ACCEPTED" && <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">This request has already been accepted. Cancelling it will end the request before a session is booked.</p>}
-        </CancelDialog>
+        <CancelRequestSheet
+          courseCode={cancelTarget.offering.course.code}
+          mateName={cancelTarget.offering.academicMate.name}
+          accepted={cancelTarget.status === "ACCEPTED"}
+          busy={cancelling}
+          error={actionError || null}
+          onConfirm={() => void handleCancel()}
+          onClose={closeCancelRequest}
+        />
       )}
 
       {cancelSessionTarget?.tutoringSession && (
-        <CancelDialog id="cancel-session-title" title="Cancel booked session?" busy={cancelling} keepLabel="Keep session" error={actionError} onKeep={closeCancelSession} onConfirm={() => void handleCancelSession()}>
+        <CancelDialog title="Cancel booked session?" busy={cancelling} keepLabel="Keep session" error={actionError} onKeep={closeCancelSession} onConfirm={() => void handleCancelSession()}>
           <p className="mt-2 text-[13px] leading-5 text-[#625954]">
             This will cancel your session for <strong>{cancelSessionTarget.offering.course.code}</strong> with <strong>{cancelSessionTarget.offering.academicMate.name}</strong>. Both participants will be notified. Your conversation and booking history will remain available.
           </p>

@@ -6,6 +6,7 @@ import { ADMIN_SESSION_STATES, ADMIN_SESSION_STATE_LABEL } from "@/lib/admin/ses
 import ConversationPanel from "./conversation-panel";
 import { DateRangeFields, GhostButton, SearchField, SelectField, Tabs, Toolbar } from "./admin-controls";
 import { Badge, EmptyState, Panel, TABLE, type BadgeTone } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 const KINDS = [
   { id: "requests" as const, label: "Requests and arrangements" },
@@ -52,12 +53,12 @@ export default function TutoringDirectory({ canReadMessages = false }: { canRead
   useEffect(() => {
     if (dateInvalid) { setData(null); setError(null); setLoading(false); return; } // eslint-disable-line react-hooks/set-state-in-effect
     const controller = new AbortController();
-    setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
+    setLoading(true);
     setError(null);
     setOpen(null);
     fetch(`/api/admin/tutoring?${new URLSearchParams({ kind, status, arrangement: kind === "requests" ? arrangement : "all", q, from, to, page: String(page) }).toString()}`, { headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal })
       .then(async (response) => {
-        if (response.status === 401) { window.location.assign("/admin/login?expired=1"); return; }
+        if (response.status === 401) { redirectToAdminSignIn(); return; }
         const body = (await response.json().catch(() => ({}))) as Partial<DirectoryPage> & { error?: string };
         if (!response.ok || !Array.isArray(body.items)) throw new Error(body.error || "Unable to load this list.");
         setData({ items: body.items, page: body.page ?? 1, pageCount: body.pageCount ?? 1, total: body.total ?? body.items.length });

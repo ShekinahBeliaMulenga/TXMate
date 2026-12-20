@@ -1,7 +1,5 @@
-import type { AcademicMateStatus, MateOfferingRateType, VerificationStatus, Weekday } from "./types";
-
-export const statusLabel: Record<AcademicMateStatus, string> = { ACTIVE: "Active", INACTIVE: "Inactive", SUSPENDED: "Suspended" };
-export const statusDot: Record<AcademicMateStatus, string> = { ACTIVE: "bg-emerald-500", INACTIVE: "bg-stone-400", SUSPENDED: "bg-amber-500" };
+import { priceText } from "@/lib/offering-price";
+import type { MateOfferingRateType, Offering, VerificationStatus, Weekday } from "./types";
 
 export const verificationLabel: Record<VerificationStatus, string> = {
   UNVERIFIED: "Unverified",
@@ -67,4 +65,11 @@ export function experienceShort(years: number | null) {
 
 export function reviewsLabel(count: number) {
   return `${count} ${count === 1 ? "review" : "reviews"}`;
+}
+
+/** The price as students read it: "Free", or the amount with how it is charged ("K50 · per session"). */
+export function offeringPriceLabel(offering: Pick<Offering, "rate" | "currency" | "rateType">): string {
+  if (offering.rateType === "FREE") return "Free";
+  const basis = rateTypeLabel[offering.rateType];
+  return `${priceText(offering.rate, offering.currency, offering.rateType)}${basis ? ` · ${basis}` : ""}`;
 }

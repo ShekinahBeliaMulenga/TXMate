@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CONSOLE_MAX_LINE, type ConsoleLine, type ConsoleReply } from "@/lib/admin/console-parse";
+import { redirectToAdminSignIn } from "./api-client";
 
 type Entry = { id: number; kind: "echo" | "out"; prompt?: string; text?: string; lines?: ConsoleLine[] };
 type Pending = { line: string; token: string; prompt: string };
@@ -87,7 +88,7 @@ export default function ConsoleTerminal({ commands, identity }: { commands: Read
     setBusy(true);
     try {
       const response = await fetch("/api/admin/console", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ line, confirmToken: confirmToken ?? null }) });
-      if (response.status === 401) { window.location.assign("/admin/login?expired=1"); return; }
+      if (response.status === 401) { redirectToAdminSignIn(); return; }
       const data = (await response.json().catch(() => ({}))) as Partial<ConsoleReply> & { error?: string };
       if (!response.ok || !Array.isArray(data.lines)) { say("err", data.error || "The console could not run that command."); return; }
       if (data.lines.length > 0) push({ kind: "out", lines: data.lines });

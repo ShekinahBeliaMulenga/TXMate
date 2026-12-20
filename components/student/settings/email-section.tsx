@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { canDisconnectAccount } from "@/lib/auth-policy";
 import { FOCUS, HINT, INPUT, INPUT_READONLY, InfoNote, LABEL, Panel } from "./settings-ui";
+import { LoadingState } from "@/components/ui/spinner";
 
 type LinkedAccount = { id: string; providerId: string };
 
@@ -141,7 +142,7 @@ export default function EmailSection({ email }: { email: string }) {
         <p className={HINT}>Google is only connected from here, while you are signed in. It is never connected automatically.</p>
 
         {accountsError ? <p role="alert" className="mt-3 text-xs text-red-700">{accountsError}</p> : null}
-        {!accounts && !accountsError ? <p className="mt-3 text-xs text-[#7a6f6a]">Loading…</p> : null}
+        {!accounts && !accountsError ? <LoadingState label="Loading" className="py-5" /> : null}
 
         <ul className="mt-3 space-y-2">
           {accounts?.map((account) => (

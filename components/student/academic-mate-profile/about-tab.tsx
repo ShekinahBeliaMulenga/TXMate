@@ -1,3 +1,4 @@
+import { graduateLabel } from "@/lib/graduate-rules";
 import { Block, Empty, Icon, Surface, type IconName } from "./profile-ui";
 import type { Experience, Offering, ProfileResponse, Qualification } from "./types";
 
@@ -28,7 +29,7 @@ export default function AboutTab({ profile, student, offerings, experiences, qua
   return (
     <Surface>
       <Block title="About me" icon="user">
-        {profile.bio ? <p className="max-w-prose whitespace-pre-wrap text-[13px] leading-5 text-[#3f3734]">{profile.bio}</p> : <Empty text="This Academic Mate hasn’t added a bio yet." />}
+        {profile.bio ? <p className="max-w-prose whitespace-pre-wrap text-[13px] leading-5 text-[#3f3734] lg:max-w-3xl lg:text-sm lg:leading-6">{profile.bio}</p> : <Empty text="This Academic Mate hasn’t added a bio yet." />}
       </Block>
 
       {courses.length > 0 ? (
@@ -42,20 +43,24 @@ export default function AboutTab({ profile, student, offerings, experiences, qua
       ) : null}
 
       {profile.teachingExperience ? (
-        <Block title="Teaching experience" icon="briefcase">
-          <p className="max-w-prose whitespace-pre-wrap text-[13px] leading-5 text-[#3f3734]">{profile.teachingExperience}</p>
+        <Block title="Teaching experience" icon="presentation">
+          <p className="max-w-prose whitespace-pre-wrap text-[13px] leading-5 text-[#3f3734] lg:max-w-3xl lg:text-sm lg:leading-6">{profile.teachingExperience}</p>
         </Block>
       ) : null}
 
-    {student ? (
-      <Block title="Studying" icon="graduation">
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Row icon="university" label="University" value={student.university.name} />
-          <Row icon="book" label="Programme" value={`${student.programme.name}, Year ${student.programmeYear.yearNumber}`} />
-          {student.department ? <Row icon="briefcase" label="Department" value={student.department.name} /> : null}
-        </dl>
-      </Block>
-    ) : null}
+      {student ? (
+        // On wide screens the same facts sit in the "At a glance" card beside the tabs.
+        <div className="py-3.5 lg:hidden">
+          <Block title="Studying" icon="library">
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <Row icon="university" label="University" value={student.university.name} />
+              {/* A graduate's recorded year is their last one, which would read as if they were still studying. */}
+              <Row icon="graduation" label="Programme" value={graduateLabel(student.status) ? student.programme.name : `${student.programme.name}, Year ${student.programmeYear.yearNumber}`} />
+              {student.department ? <Row icon="building" label="Department" value={student.department.name} /> : null}
+            </dl>
+          </Block>
+        </div>
+      ) : null}
 
       {experiences.length > 0 ? (
         <Block title="Experience" icon="briefcase">

@@ -1,13 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import { AvatarStatusDot } from "@/components/ui/status-dot";
+import { chatDotTone, conversationMessagingPaused, isStatusTone } from "@/lib/status-dot";
 import { readJson } from "@/lib/client/read-json";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MessageHits, useMessageSearch } from "./MessageHits";
 import { ReadReceipt } from "./read-receipt";
+import GroupChatList, { filterGroups, type GroupMessageHit } from "./group-chat-list";
+import { matchesAllTokens, searchTokens } from "@/lib/search-text";
+import { useGroupChats } from "./use-group-chats";
 import { BADGE_TEXT, sessionBadge } from "@/lib/session-badge";
 import { cancellationShort, type CancellationInfo } from "@/lib/cancellation";
+import SelectSheet from "@/components/student/select-sheet";
 
 type ConversationItem = {
   id: string;
@@ -18,6 +24,8 @@ type ConversationItem = {
   sessionLabel: "NEXT" | "IN_PROGRESS" | "SESSION" | null;
   otherUserName: string;
   otherUserImage: string | null;
+  /** The other person's status dot colour, chosen by the server. */
+  otherUserTone?: string;
   courseName: string;
   studentMessagingEnabled: boolean;
   unreadCount: number;
@@ -136,13 +144,17 @@ const LockIcon = () => <svg {...iconProps} className="h-3 w-3 shrink-0"><rect x=
 const ChevronIcon = () => <svg {...iconProps} className="h-4 w-4"><path d="m9 6 6 6-6 6" /></svg>;
 const ChatIcon = () => <svg {...iconProps} strokeWidth={1.7} className="h-7 w-7"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>;
 
-function Avatar({ name, image }: { name: string; image: string | null }) {
-  if (image) {
-    return <Image src={image} alt="" width={64} height={64} unoptimized className="h-8 w-8 shrink-0 rounded-full border border-[#eadfd9] object-cover" />; // Changed from h-10 w-10
-  }
+function Avatar({ name, image, tone, paused }: { name: string; image: string | null; tone?: string; paused: boolean }) {
   return (
-    <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${toneFor(name)}`}>
-      {name.trim().charAt(0).toUpperCase() || "T"}
+    <span className="relative block h-12 w-12 shrink-0">
+      {image ? (
+        <Image src={image} alt="" width={96} height={96} unoptimized className="h-12 w-12 rounded-full border border-[#eadfd9] object-cover" />
+      ) : (
+        <span aria-hidden="true" className={`flex h-12 w-12 items-center justify-center rounded-full text-base font-semibold ${toneFor(name)}`}>
+          {name.trim().charAt(0).toUpperCase() || "T"}
+        </span>
+      )}
+      {isStatusTone(tone) ? <AvatarStatusDot tone={chatDotTone(tone, paused)} compact /> : null}
     </span>
   );
 }
@@ -158,11 +170,11 @@ function Row({ item, nowMs, currentUserId }: { item: ConversationItem; nowMs: nu
 
   const body = (
     <>
-      <Avatar name={item.otherUserName} image={item.otherUserImage} />
+      <Avatar name={item.otherUserName} image={item.otherUserImage} tone={item.otherUserTone} paused={conversationMessagingPaused(item)} />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className={`truncate text-sm text-[#282321] ${unread > 0 ? "font-bold" : "font-semibold"}`}>{item.otherUserName}</h2>
+          <h2 className={`truncate font-display text-[17px] leading-tight text-[#282321] font-normal`}>{item.otherUserName}</h2>
           {when && (
             <time className={`shrink-0 text-[11px] tabular-nums ${unread > 0 ? "font-semibold text-[#7d1f2a]" : "text-[#94877e]"}`}>
               {when}
@@ -279,7 +291,7 @@ function chipClass(active: boolean) {
 const STATUS_OPTIONS = [["CURRENT", "Current"], ["COMPLETED", "Completed"], ["CANCELLED", "Cancelled"], ["EXPIRED", "No response"]] as const;
 
 const selectClass =
-  "w-36 shrink-0 truncate rounded-full border border-[#e4dbd3] bg-white py-1 pl-2.5 pr-6 text-[11px] font-semibold sm:w-44 sm:py-1.5 sm:pl-3 sm:pr-7 sm:text-xs text-[#625954] outline-none transition focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10";
+  "w-36 shrink-0 truncate rounded-full border border-[#e4dbd3] bg-white py-1 pl-2.5 pr-2 text-[11px] font-semibold sm:w-44 sm:py-1.5 sm:pl-3 sm:pr-2.5 sm:text-xs text-[#625954] transition focus:border-[#7d1f2a] focus:outline-none focus:ring-4 focus:ring-[#7d1f2a]/10";
 
 export default function MessagesPage() {
   const [data, setData] = useState<ConversationsData>(EMPTY_DATA);
@@ -294,6 +306,9 @@ export default function MessagesPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q) setQuery(q.slice(0, 100));
   }, []);
+  const [tab, setTab] = useState<"chats" | "groups">("chats");
+  const { chats: groupChats, loaded: groupsLoaded } = useGroupChats();
+  const groupUnread = groupChats.reduce((sum, chat) => sum + chat.unreadCount, 0);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [arrangementFilter, setArrangementFilter] = useState<ArrangementGroup>("CURRENT");
   const [course, setCourse] = useState("");
@@ -305,6 +320,7 @@ export default function MessagesPage() {
 
   // Server-side search across every message (not just the last one in each chat).
   const { hits, searching, failed } = useMessageSearch(query);
+  const groupSearch = useMessageSearch<GroupMessageHit>(query, "/api/student/group-chats/search");
 
   // Initial load. Loading starts as true and error as "", so no state is set synchronously inside the effect.
   useEffect(() => {
@@ -373,6 +389,7 @@ export default function MessagesPage() {
   );
   const filtersActive = query.trim() !== "" || unreadOnly || activeCourse !== "";
   const showSearch = !loading && !error && conversations.length > 0;
+  const showSearchBar = !loading && !error && (conversations.length > 0 || groupChats.length > 0);
   // Message search results replace the conversation list while a search (3+ characters) is active.
   const searchActive = showSearch && (hits !== null || searching);
 
@@ -395,24 +412,26 @@ export default function MessagesPage() {
   }
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const tokens = searchTokens(query);
     return [...conversations]
       .sort((a, b) => sortKey(b) - sortKey(a))
       .filter((c) => arrangementGroup(c.arrangementStatus) === arrangementFilter)
       .filter((c) => !unreadOnly || (c.unreadCount ?? 0) > 0)
       .filter((c) => !activeCourse || c.courseName === activeCourse)
-      .filter((c) => !q || [c.otherUserName, c.courseName, c.lastMessage?.body ?? ""].some((s) => s.toLowerCase().includes(q)));
+      .filter((c) => matchesAllTokens(`${c.otherUserName} ${c.courseName} ${c.lastMessage?.body ?? ""}`, tokens));
   }, [conversations, query, unreadOnly, activeCourse, arrangementFilter]);
 
   // While searching: conversations whose person, course or last message matches in the selected arrangement-state group.
   const nameMatches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
+    const tokens = searchTokens(query);
+    if (tokens.length === 0) return [];
     return [...conversations]
       .sort((a, b) => sortKey(b) - sortKey(a))
       .filter((c) => arrangementGroup(c.arrangementStatus) === arrangementFilter)
-      .filter((c) => [c.otherUserName, c.courseName, c.lastMessage?.body ?? ""].some((s) => s.toLowerCase().includes(q)));
+      .filter((c) => matchesAllTokens(`${c.otherUserName} ${c.courseName} ${c.lastMessage?.body ?? ""}`, tokens));
   }, [conversations, query, arrangementFilter]);
+
+  const groupMatchCount = query.trim() ? filterGroups(groupChats, query).length + (groupSearch.hits?.length ?? 0) : 0;
 
   const emptyMessage = query.trim()
     ? `No matches for \u201C${query.trim()}\u201D in ${arrangementFilter.toLowerCase()} conversations`
@@ -439,33 +458,48 @@ export default function MessagesPage() {
           )}
         </header>
 
-        {showSearch && (
-          <div className="mb-4 space-y-2.5 sm:space-y-3">
+        {showSearchBar && (
+          <div className="mb-3">
             <div className="relative">
               <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#94877e]"><SearchIcon /></span>
-              <label htmlFor="chat-search" className="sr-only">Search conversations</label>
+              <label htmlFor="chat-search" className="sr-only">Search chats, groups and messages</label>
               <input
                 id="chat-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search messages"
+                placeholder="Search chats, groups and messages"
                 className="w-full rounded-xl border border-[#e4dbd3] bg-white py-3 pl-10 pr-4 text-base text-[#282321] outline-none transition placeholder:text-[#a99d95] focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10 sm:text-sm"
               />
             </div>
+          </div>
+        )}
+
+        <div role="tablist" aria-label="Message types" className="mb-4 inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-[#eadfd9]">
+          {([["chats", "Chats", 0, nameMatches.length + (hits?.length ?? 0)], ["groups", "Groups", groupUnread, groupMatchCount]] as const).map(([value, label, unread, matches]) => (
+            <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 ${tab === value ? "bg-[#7d1f2a] text-white" : "text-[#625954] hover:bg-[#f4eceb]"}`}>
+              {label}
+              {query.trim() !== "" && <span className={`text-[10px] font-medium tabular-nums ${tab === value ? "text-white/80" : "text-[#94877e]"}`}>{matches}</span>}
+              {query.trim() === "" && unread > 0 && <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] tabular-nums ${tab === value ? "bg-white text-[#7d1f2a]" : "bg-[#7d1f2a] text-white"}`}>{unread > 99 ? "99+" : unread}</span>}
+            </button>
+          ))}
+        </div>
+
+        {tab === "groups" ? <GroupChatList chats={groupChats} loaded={groupsLoaded} nowMs={nowMs} query={query} hits={groupSearch.hits} searching={groupSearch.searching} failed={groupSearch.failed} /> : (
+        <>
+        {showSearch && (
+          <div className="mb-4 space-y-2.5 sm:space-y-3">
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <label htmlFor="status-filter" className="sr-only">Filter by status</label>
-              <select
+              <SelectSheet
                 id="status-filter"
+                label="Filter by status"
                 value={arrangementFilter}
-                onChange={(e) => setArrangementFilter(e.target.value as ArrangementGroup)}
+                onChange={setArrangementFilter}
+                options={STATUS_OPTIONS.map(([value, label]) => ({ value, label: `${label} (${arrangementCounts[value]})` }))}
                 className={selectClass}
-              >
-                {STATUS_OPTIONS.map(([value, label]) => (
-                  <option key={value} value={value}>{label} ({arrangementCounts[value]})</option>
-                ))}
-              </select>
+              />
 
               {!searchActive && (
                 <>
@@ -488,12 +522,7 @@ export default function MessagesPage() {
                   {courses.length > 1 && (
                     <>
                       <label htmlFor="course-filter" className="sr-only">Filter by course</label>
-                      <select id="course-filter" value={activeCourse} onChange={(e) => setCourse(e.target.value)} className={selectClass}>
-                        <option value="">All courses</option>
-                        {courses.map((name) => (
-                          <option key={name} value={name}>{name}</option>
-                        ))}
-                      </select>
+                      <SelectSheet id="course-filter" label="Filter by course" value={activeCourse} onChange={setCourse} options={[{ value: "", label: "All courses" }, ...courses.map((name) => ({ value: name, label: name }))]} className={selectClass} />
                     </>
                   )}
 
@@ -572,6 +601,8 @@ export default function MessagesPage() {
             </ul>
           )}
         </div>
+        </>
+        )}
       </div>
     </main>
   );

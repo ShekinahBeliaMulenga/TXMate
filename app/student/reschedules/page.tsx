@@ -4,6 +4,7 @@ import { RescheduleCard } from "@/components/student/reschedules/reschedule-card
 import { useReschedules } from "@/components/student/reschedules/use-reschedules";
 import type { RescheduleBox } from "@/components/student/reschedules/types";
 import { useNow } from "@/components/student/session-ui";
+import { Spinner } from "@/components/ui/spinner";
 
 function RefreshIcon({ spinning }: { spinning: boolean }) {
   return (
@@ -22,6 +23,7 @@ function SkeletonCard() {
         <div className="flex-1 space-y-2"><div className="h-3 w-1/3 rounded bg-[#efe9e3]" /><div className="h-2.5 w-1/2 rounded bg-[#f4f0ec]" /></div>
       </div>
       <div className="mt-2 h-8 rounded-md bg-[#f8f5f2]" />
+      <div className="mt-2 flex items-center justify-between gap-2"><div className="h-2.5 w-1/2 rounded bg-[#f4f0ec]" /><div className="h-8 w-20 rounded-md bg-[#efe9e3]" /></div>
     </div>
   );
 }
@@ -108,7 +110,7 @@ export default function ReschedulesPage() {
               {hasMore && (
                 <div className="flex justify-center pt-1">
                   <button type="button" disabled={busy} onClick={loadMore} className="rounded-md border border-[#e1d8d0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#625954] hover:bg-[#f8f5f2] disabled:opacity-50">
-                    {phase === "more" ? "Loading…" : "Load more"}
+                    {phase === "more" ? <span className="inline-flex items-center gap-2"><Spinner size={14} />Loading</span> : "Load more"}
                   </button>
                 </div>
               )}

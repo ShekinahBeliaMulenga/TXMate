@@ -15,7 +15,9 @@ const OPEN = ["SCHEDULED", "IN_PROGRESS"];
  * The Academic Mate's venue controls for a whole slot: where everyone meets, plus the places
  * students have suggested. Setting or accepting a venue applies to every student in the slot.
  */
-export default function GroupVenue({ sheet, busy, onSend }: {
+export default function GroupVenue({ sheet, busy, onSend, startEditing = false }: {
+  /** Open with the form showing, for a link that means "set the venue". */
+  startEditing?: boolean;
   sheet: GroupSheet;
   busy: boolean;
   /** Sends the change for one student's session and refreshes the list. Resolves true when saved. */
@@ -29,8 +31,8 @@ export default function GroupVenue({ sheet, busy, onSend }: {
   const unset = isVenueUnset(sheet.meetingLocation);
   const suggestions = openRows.filter((row) => row.suggestedLocation);
 
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState("");
+  const [editing, setEditing] = useState(startEditing);
+  const [value, setValue] = useState(() => (startEditing ? (unset ? suggestions[0]?.suggestedLocation ?? "" : sheet.meetingLocation) : ""));
   const [alsoFuture, setAlsoFuture] = useState(sheet.recurring);
   const [problem, setProblem] = useState("");
 

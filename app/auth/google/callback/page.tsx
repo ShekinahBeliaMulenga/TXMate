@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { googleErrorMessage } from "@/lib/auth-policy";
 
 export default function GoogleCallbackPage() {
-  const router = useRouter();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -49,7 +47,7 @@ export default function GoogleCallbackPage() {
         }
 
         if (!cancelled) {
-          router.replace(data.redirectTo);
+          window.location.replace(data.redirectTo); // full load: avoids a cached signed-out redirect
         }
       } catch (err) {
         if (!cancelled) {
@@ -67,13 +65,13 @@ export default function GoogleCallbackPage() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, []);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#faf9f6] px-5">
       <section className="w-full max-w-md rounded-3xl border border-gray-200 bg-white p-9 text-center shadow-xl">
 
-        <p className="text-xl font-bold tracking-tight text-[#4d0014]">
+        <p className="font-display text-3xl font-normal leading-none text-[#4d0014]">
           TXMate
         </p>
 
@@ -83,7 +81,7 @@ export default function GoogleCallbackPage() {
               !
             </div>
 
-            <h1 className="mt-5 text-xl font-bold text-gray-900">
+            <h1 className="mt-5 text-2xl font-normal text-gray-900">
               Sign-in unsuccessful
             </h1>
 
@@ -105,7 +103,7 @@ export default function GoogleCallbackPage() {
               aria-hidden="true"
             />
 
-            <h1 className="mt-7 text-xl font-bold text-gray-900">
+            <h1 className="mt-7 text-2xl font-normal text-gray-900">
               Verifying with Google
             </h1>
 

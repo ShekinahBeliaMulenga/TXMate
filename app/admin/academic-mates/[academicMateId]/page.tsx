@@ -1,11 +1,14 @@
 "use client";
 
+import { STATUS_TONE_CLASS } from "@/lib/status-dot";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RevokeVerification from "@/components/admin/revoke-verification";
 import VerificationEvidenceReview, { type AdminEvidence } from "@/components/admin/verification-evidence-review";
+import { readJsonOrNull } from "@/lib/client/read-json";
 
 type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
 
@@ -503,32 +506,32 @@ const STATUS_TONE: Record<
     dark: "text-stone-300",
   },
   ACTIVE: {
-    dot: "bg-emerald-500",
+    dot: STATUS_TONE_CLASS.active,
     light: "text-emerald-800",
     dark: "text-emerald-300",
   },
   INACTIVE: {
-    dot: "bg-stone-400",
+    dot: STATUS_TONE_CLASS.inactive,
     light: "text-stone-600",
     dark: "text-stone-300",
   },
   SUSPENDED: {
-    dot: "bg-red-500",
+    dot: STATUS_TONE_CLASS.suspended,
     light: "text-red-800",
     dark: "text-red-300",
   },
   COMPLETED: {
-    dot: "bg-sky-400",
+    dot: STATUS_TONE_CLASS.awaiting,
     light: "text-sky-800",
     dark: "text-sky-300",
   },
   GRADUATED: {
-    dot: "bg-sky-500",
+    dot: STATUS_TONE_CLASS.graduate,
     light: "text-sky-800",
     dark: "text-sky-300",
   },
   WITHDRAWN: {
-    dot: "bg-stone-400",
+    dot: STATUS_TONE_CLASS.inactive,
     light: "text-stone-600",
     dark: "text-stone-300",
   },
@@ -562,14 +565,6 @@ function StatusBadge({
       {labelFor(status)}
     </span>
   );
-}
-
-async function readJson<T>(response: Response): Promise<T | null> {
-  try {
-    return (await response.json()) as T;
-  } catch {
-    return null;
-  }
 }
 
 function TopBar({ label }: { label: string }) {
@@ -790,7 +785,7 @@ export default function AcademicMateVerificationDetailPage() {
           }
         );
 
-        const json = await readJson<DetailResponse | { error?: string }>(
+        const json = await readJsonOrNull<DetailResponse | { error?: string }>(
           response
         );
 
@@ -979,7 +974,7 @@ export default function AcademicMateVerificationDetailPage() {
         }
       );
 
-      const json = await readJson<{ message?: string; error?: string }>(
+      const json = await readJsonOrNull<{ message?: string; error?: string }>(
         response
       );
 
@@ -1820,6 +1815,17 @@ export default function AcademicMateVerificationDetailPage() {
                     This application has already been processed. A new
                     submission will be required before it can be reviewed again.
                   </p>
+
+                  {profile.verificationStatus === "VERIFIED" && (
+                    <RevokeVerification
+                      academicMateId={academicMateId}
+                      onRevoked={async (message) => {
+                        setError("");
+                        setSuccess(message);
+                        await loadProfile(false);
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>

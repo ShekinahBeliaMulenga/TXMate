@@ -7,6 +7,7 @@ import type { DisputeItem, DisputeListKind, DisputePage } from "@/lib/admin/disp
 import { DateRangeFields, GhostButton, PrimaryButton, SearchField, Tabs, Toolbar } from "./admin-controls";
 import { EmptyState, Panel } from "./admin-ui";
 import ResolveDisputeDialog from "./resolve-dispute-dialog";
+import { redirectToAdminSignIn } from "./api-client";
 
 const WHEN = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -24,7 +25,7 @@ async function fetchPage(kind: DisputeListKind, filter: { q: string; from: strin
   if (cursor) query.set("cursor", cursor);
   const response = await fetch(`/api/admin/disputes?${query.toString()}`, { headers: { Accept: "application/json" }, cache: "no-store", signal });
   if (response.status === 401) {
-    window.location.assign("/admin/login?expired=1");
+    redirectToAdminSignIn();
     return { items: [], nextCursor: null };
   }
   const body = (await response.json().catch(() => ({}))) as Partial<DisputePage> & { error?: string };

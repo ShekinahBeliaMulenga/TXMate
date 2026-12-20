@@ -30,8 +30,8 @@ const DEBOUNCE_MS = 300;
  *  - searching: true while a request is in flight
  *  - failed: true if the last request errored
  */
-export function useMessageSearch(query: string) {
-  const [hits, setHits] = useState<MessageHit[] | null>(null);
+export function useMessageSearch<T = MessageHit>(query: string, endpoint = "/api/student/messages/search") {
+  const [hits, setHits] = useState<T[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -49,11 +49,11 @@ export function useMessageSearch(query: string) {
 
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/student/messages/search?q=${encodeURIComponent(q)}`, {
+        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}`, {
           cache: "no-store",
           signal: controller.signal,
         });
-        const data = (await readJson(res)) as { error?: string; results?: MessageHit[] };
+        const data = (await readJson(res)) as { error?: string; results?: T[] };
         if (!res.ok) throw new Error(data.error || "Search failed.");
         setHits(data.results ?? []);
         setFailed(false);
@@ -70,7 +70,7 @@ export function useMessageSearch(query: string) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, endpoint]);
 
   return { hits, searching, failed };
 }
@@ -81,19 +81,27 @@ function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** The words of a search, as typed. A message matches when it has all of them, so each is shown highlighted. */
+export const queryWords = (query: string) => query.trim().split(/\s+/).filter(Boolean).slice(0, 6);
+
 /** Trim a long body to a window around the first match. */
-function snippetAround(body: string, query: string, radius = 60) {
+export function snippetAround(body: string, query: string, radius = 60) {
   const text = body.replace(/\s+/g, " ").trim();
-  const idx = text.toLowerCase().indexOf(query.toLowerCase());
-  if (idx === -1 || text.length <= radius * 2 + query.length) return text;
+  const lower = text.toLowerCase();
+  const positions = queryWords(query).map((word) => lower.indexOf(word.toLowerCase())).filter((index) => index >= 0);
+  if (positions.length === 0 || text.length <= radius * 2 + query.length) return text;
+  const idx = Math.min(...positions);
   const start = Math.max(0, idx - radius);
   const end = Math.min(text.length, idx + query.length + radius);
   return `${start > 0 ? "\u2026" : ""}${text.slice(start, end)}${end < text.length ? "\u2026" : ""}`;
 }
 
-function Highlighted({ text, query }: { text: string; query: string }) {
-  // Splitting on a capturing group puts the matches at the odd indexes.
-  const parts = text.split(new RegExp(`(${escapeRegExp(query)})`, "gi"));
+export function Highlighted({ text, query }: { text: string; query: string }) {
+  const words = queryWords(query);
+  if (words.length === 0) return <>{text}</>;
+  // Longest words first, so a short word does not cut a longer one in two. Splitting on a capturing group puts the matches at the odd indexes.
+  const pattern = words.sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
+  const parts = text.split(new RegExp(`(${pattern})`, "gi"));
   return (
     <>
       {parts.map((part, i) =>
@@ -111,14 +119,14 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 
 /* ---------- presentation ---------- */
 
-const hitDateFmt = new Intl.DateTimeFormat("en-ZM", {
+export const hitDateFmt = new Intl.DateTimeFormat("en-ZM", {
   day: "numeric",
   month: "short",
   year: "numeric",
   timeZone: "Africa/Lusaka",
 });
 
-function hitHref(url: string, messageId: string) {
+export function hitHref(url: string, messageId: string) {
   return `${url}${url.includes("?") ? "&" : "?"}m=${encodeURIComponent(messageId)}`;
 }
 
@@ -176,7 +184,7 @@ export function MessageHits({
           const inner = (
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="truncate text-[15px] font-semibold text-[#282321]">{convo.otherUserName}</h2>
+                <h2 className="truncate font-display text-[17px] font-normal leading-tight text-[#282321]">{convo.otherUserName}</h2>
                 <time dateTime={hit.createdAt} className="shrink-0 text-xs tabular-nums text-[#94877e]">
                   {hitDateFmt.format(new Date(hit.createdAt))}
                 </time>

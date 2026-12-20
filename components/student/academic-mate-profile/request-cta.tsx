@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { allRequestedState, requestAction, requestableOfferings } from "@/lib/mate-request-options";
 import { FOCUS, Icon } from "./profile-ui";
 import type { Offering, RequestsByOffering, Viewer } from "./types";
 
@@ -7,7 +8,7 @@ type Props = {
   offerings: readonly Offering[];
   requestsByOffering: RequestsByOffering;
   onRequest: (offering: Offering) => void;
-  /** More than one course: send the student to the course list to pick one. */
+  /** Several courses can be requested: open the course picker. */
   onChooseCourse: () => void;
   /** Compact variant used in the mobile bottom bar. */
   compact?: boolean;
@@ -19,33 +20,36 @@ const DISABLED = "flex h-10 w-full items-center justify-center gap-2 rounded-xl 
 /** The profile's main action. Always one element, whatever the viewer is allowed to do. Same height in both variants. */
 export default function RequestCta({ viewer, offerings, requestsByOffering, onRequest, onChooseCourse }: Props) {
   if (viewer.canRequest) {
-    if (offerings.length === 0) {
-      return <button type="button" disabled className={DISABLED}>No courses available yet</button>;
-    }
-    if (offerings.length === 1) {
-      const offering = offerings[0];
-      const request = requestsByOffering[offering.id];
-      if (request) {
+    const requestable = requestableOfferings(offerings, requestsByOffering);
+    switch (requestAction(offerings.length, requestable.length)) {
+      case "none":
+        return <button type="button" disabled className={DISABLED}>No courses available yet</button>;
+      case "all-requested": {
+        const state = allRequestedState(offerings.flatMap((offering) => { const request = requestsByOffering[offering.id]; return request ? [request] : []; }));
         return (
-          <p role="status" className={`${DISABLED} border-emerald-200 bg-emerald-50 text-emerald-700`}>
+          <Link href={state.href} className={`${DISABLED} border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 ${FOCUS}`}>
             <Icon name="check" className="h-4 w-4" />
-            {request.status === "ACCEPTED" ? "Request accepted" : "Request sent"}
-          </p>
+            {state.text}
+            <span aria-hidden="true">&middot;</span>
+            <span className="underline underline-offset-2">View</span>
+          </Link>
         );
       }
-      return (
-        <button type="button" onClick={() => onRequest(offering)} className={PRIMARY}>
-          <Icon name="calendar" className="h-4 w-4" />
-          Request support
-        </button>
-      );
+      case "book-only-course":
+        return (
+          <button type="button" onClick={() => onRequest(requestable[0])} className={PRIMARY}>
+            <Icon name="calendar" className="h-4 w-4" />
+            Request support
+          </button>
+        );
+      case "choose-course":
+        return (
+          <button type="button" onClick={onChooseCourse} className={PRIMARY}>
+            <Icon name="calendar" className="h-4 w-4" />
+            Request support
+          </button>
+        );
     }
-    return (
-      <button type="button" onClick={onChooseCourse} className={PRIMARY}>
-        <Icon name="calendar" className="h-4 w-4" />
-        Request support
-      </button>
-    );
   }
 
   if (viewer.isOwner) {

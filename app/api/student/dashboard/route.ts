@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { mateProfileHref } from "@/lib/mate-profile-link";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -163,6 +164,10 @@ export async function GET() {
               },
               academicMateProfile: {
                 select: {
+                  id: true,
+                  status: true,
+                  verificationStatus: true,
+                  profileVisibility: true,
                   user: {
                     select: {
                       name: true,
@@ -218,6 +223,10 @@ export async function GET() {
                   },
                   academicMateProfile: {
                     select: {
+                      id: true,
+                      status: true,
+                      verificationStatus: true,
+                      profileVisibility: true,
                       user: {
                         select: {
                           name: true,
@@ -270,12 +279,24 @@ export async function GET() {
           currency: request.offering.currency,
           rateType: request.offering.rateType,
           course: request.offering.course,
-          academicMate: request.offering.academicMateProfile.user,
+          academicMate: { name: request.offering.academicMateProfile.user.name, image: request.offering.academicMateProfile.user.image, profileHref: mateProfileHref(request.offering.academicMateProfile) },
         },
         tutoringSession: request.tutoringSession,
       })),
 
-      upcomingSessions,
+      upcomingSessions: upcomingSessions.map((session) => ({
+        ...session,
+        request: {
+          ...session.request,
+          offering: {
+            ...session.request.offering,
+            academicMateProfile: {
+              user: session.request.offering.academicMateProfile.user,
+              profileHref: mateProfileHref(session.request.offering.academicMateProfile),
+            },
+          },
+        },
+      })),
     });
   } catch (error) {
     console.error("Student dashboard GET failed:", error);

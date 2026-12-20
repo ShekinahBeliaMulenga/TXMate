@@ -1,11 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import { AvatarStatusDot } from "@/components/ui/status-dot";
+import { chatDotTone, isStatusTone } from "@/lib/status-dot";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { io } from "socket.io-client";
+import { Icon } from "@/components/ui/icon";
+import ChatSendButton from "@/components/chat/chat-send-button";
+import SwipeReplyRow from "@/components/chat/swipe-reply-row";
+import { ReplyBar, ReplyButton, ReplyQuote } from "@/components/chat/reply-parts";
+import { jumpToMessage } from "@/lib/chat/jump-to-message";
+import { replyPreviewText } from "@/lib/chat/reply";
+import { Ticks } from "@/components/chat/chat-icons";
+import { CHAT_CARD_CLASS, CHAT_ROOT_CLASS, chatRootStyle, useChatViewport } from "@/lib/chat/use-chat-viewport";
+import { editTimeLeftMs } from "@/lib/message-edit-rules";
 import { BADGE_CHIP, sessionBadge } from "@/lib/session-badge";
+import SessionVenue, { venueActionLabel, type VenuePayload } from "@/components/student/session-venue";
+import { isVenueUnset } from "@/lib/session-venue";
+import { postJson } from "@/components/student/session-ui";
+import { TIME_ZONE, sessionDateFormatter, zoneFormat, toDateTimeLocalValue, parseDateTimeLocal, formatSessionDate, formatClock, dayKey } from "@/lib/chat/time";
+import { byTime, buildListItems, type ChatMessage } from "@/lib/chat/message-list";
+import { SESSION_EXPIRED, ApiError, isAuthError, errorMessage, requestJson } from "@/lib/client/api";
 import { cancellationDetail, cancellationHeadline, type CancellationInfo } from "@/lib/cancellation";
 
 /* ---------- types ---------- */
@@ -23,157 +40,25 @@ type ConversationDetails = {
   messagingClosedReason?: "CANCELLED" | "COMPLETED" | "NO_RESPONSE" | null;
   otherUserName?: string;
   otherUserImage?: string | null;
+  otherUserTone?: string;
   otherUserProfileHref?: string | null;
   courseName?: string | null;
-  session: { id: string; scheduledStart: string; scheduledEnd: string; status?: string; rescheduleProposals?: RescheduleProposal[] } | null;
+  session: { id: string; scheduledStart: string; scheduledEnd: string; status?: string; meetingLocation?: string; suggestedLocation?: string | null; rescheduleProposals?: RescheduleProposal[] } | null;
 };
-type ChatMessage = { id: string; conversationId: string; senderUserId: string; body: string; createdAt: string; readAt?: string | null };
+type EditedEvent = { id: string; conversationId: string; body: string; editedAt: string };
 type ConversationResponse = { conversation?: ConversationDetails; participantRole?: ParticipantRole; error?: string };
 type MessagesResponse = { currentUserId?: string; messages?: ChatMessage[]; error?: string };
 type ReadReceiptEvent = { conversationId: string; readerUserId: string; messageIds: string[]; readAt: string };
-type ListItem = { kind: "day"; key: string; label: string } | { kind: "message"; message: ChatMessage; own: boolean; startsGroup: boolean; endsGroup: boolean };
 type SlotGroup = { key: string; slots: RescheduleSlot[] };
-type ZoneKind = "weekday" | "dayNum" | "month" | "time" | "full";
 /** A user-facing failure. `retry` re-runs the action that failed; `auth` adds a "Log in" link. */
 type Problem = { message: string; auth: boolean; retry?: () => void };
 
-/* ---------- constants & formatters ---------- */
-const TIME_ZONE = "Africa/Lusaka";
-const LOCALE = "en-ZM";
+/* ---------- constants ---------- */
 const MAX_LENGTH = 4000;
 const DAY_MS = 86_400_000;
-/** Matches Tailwind's `sm` breakpoint (640px). Below this we use the full-screen "app" layout. */
-const DESKTOP_QUERY = "(min-width: 640px)";
-const SESSION_EXPIRED = "Your session has expired. Log in again to continue.";
-const NETWORK_ERROR = "Network problem. Check your connection and try again.";
-
-const fmt = (options: Intl.DateTimeFormatOptions, locale = LOCALE) => new Intl.DateTimeFormat(locale, { ...options, timeZone: TIME_ZONE });
-const sessionDateFormatter = fmt({ weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const clockFormatter = fmt({ hour: "2-digit", minute: "2-digit" });
-const dayKeyFormatter = fmt({ year: "numeric", month: "2-digit", day: "2-digit" }, "en-CA");
-const dayLabelFormatter = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-const ZONE_OPTIONS: Record<ZoneKind, Intl.DateTimeFormatOptions> = {
-  weekday: { weekday: "short" },
-  dayNum: { day: "numeric" },
-  month: { month: "short" },
-  time: { hour: "2-digit", minute: "2-digit" },
-  full: { weekday: "short", day: "numeric", month: "short" },
-};
-const zoneFormatterCache = new Map<string, Intl.DateTimeFormat>();
-
-/** Formats a timestamp in any time zone. Unknown zones fall back to Lusaka instead of throwing. */
-function zoneFormat(value: string, timeZone: string, kind: ZoneKind) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const zone = timeZone || TIME_ZONE;
-  const key = `${kind}|${zone}`;
-  let formatter = zoneFormatterCache.get(key);
-  if (!formatter) {
-    try { formatter = new Intl.DateTimeFormat(LOCALE, { ...ZONE_OPTIONS[kind], timeZone: zone }); }
-    catch { formatter = new Intl.DateTimeFormat(LOCALE, { ...ZONE_OPTIONS[kind], timeZone: TIME_ZONE }); }
-    zoneFormatterCache.set(key, formatter);
-  }
-  return formatter.format(date);
-}
-
-type ZonedParts = { year: number; month: number; day: number; hour: number; minute: number; second: number };
-const partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
-
-/** Wall-clock parts of `date` in `timeZone` (throws RangeError for an unknown zone). */
-function zonedParts(date: Date, timeZone: string): ZonedParts {
-  let formatter = partsFormatterCache.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-GB", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-    partsFormatterCache.set(timeZone, formatter);
-  }
-  const parts: Record<string, number> = {};
-  for (const { type, value } of formatter.formatToParts(date)) parts[type] = Number(value);
-  return parts as ZonedParts;
-}
-
-function toDateTimeLocalValue(value: Date, timeZone = TIME_ZONE): string {
-  const p = zonedParts(value, timeZone);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
-}
-
-/** Converts a datetime-local wall-clock value in the selected time zone to UTC safely (null if invalid or nonexistent). */
-function parseDateTimeLocal(value: string, timeZone = TIME_ZONE): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-  const [year, month, day, hour, minute] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
-  const wallClockUtc = Date.UTC(year, month - 1, day, hour, minute);
-  let guess = wallClockUtc;
-  try {
-    for (let i = 0; i < 6; i++) {
-      const p = zonedParts(new Date(guess), timeZone);
-      const corrected = guess + wallClockUtc - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-      if (corrected === guess) break;
-      guess = corrected;
-    }
-    const p = zonedParts(new Date(guess), timeZone);
-    return p.year === year && p.month === month && p.day === day && p.hour === hour && p.minute === minute && p.second === 0 ? new Date(guess) : null;
-  } catch {
-    return null;
-  }
-}
-
-function formatSessionDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : sessionDateFormatter.format(date);
-}
-function formatClock(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : clockFormatter.format(date);
-}
-const dayKey = (date: Date) => dayKeyFormatter.format(date);
-const byTime = (a: ChatMessage, b: ChatMessage) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id);
 
 /* ---------- requests & errors ---------- */
-class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-  }
-}
-const isAbort = (cause: unknown) => cause instanceof Error && cause.name === "AbortError";
-const isAuthError = (cause: unknown) => cause instanceof ApiError && cause.status === 401;
-const errorMessage = (cause: unknown, fallback: string) => (cause instanceof TypeError ? NETWORK_ERROR : cause instanceof Error && cause.message ? cause.message : fallback);
 const toProblem = (cause: unknown, fallback: string, retry?: () => void): Problem => ({ message: errorMessage(cause, fallback), auth: isAuthError(cause), retry });
-
-/** JSON request helper: parses safely (a non-JSON error page never crashes) and throws an ApiError carrying the status. */
-async function requestJson<T extends { error?: string }>(url: string, fallback: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, { cache: "no-store", ...init, headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}) } });
-  const body = ((await response.json().catch((cause) => { if (isAbort(cause)) throw cause; return {}; })) ?? {}) as T;
-  if (!response.ok) throw new ApiError(response.status === 401 ? SESSION_EXPIRED : body.error || fallback, response.status);
-  return body;
-}
-
-function buildListItems(messages: ChatMessage[], currentUserId: string, todayKey: string, yesterdayKey: string): ListItem[] {
-  const items: ListItem[] = [];
-  let previousDay = "";
-  messages.forEach((message, index) => {
-    const created = new Date(message.createdAt);
-    const validDate = !Number.isNaN(created.getTime());
-    const currentDay = validDate ? dayKey(created) : previousDay;
-    if (validDate && currentDay !== previousDay) {
-      items.push({ kind: "day", key: `day-${currentDay}`, label: currentDay === todayKey ? "Today" : currentDay === yesterdayKey ? "Yesterday" : dayLabelFormatter.format(created) });
-    }
-    const previous = messages[index - 1];
-    const next = messages[index + 1];
-    const nextDate = next ? new Date(next.createdAt) : null;
-    const nextDay = !nextDate ? "" : Number.isNaN(nextDate.getTime()) ? currentDay : dayKey(nextDate);
-    const startsGroup = !previous || previous.senderUserId !== message.senderUserId || currentDay !== previousDay;
-    const endsGroup = !next || next.senderUserId !== message.senderUserId || nextDay !== currentDay;
-    items.push({ kind: "message", message, own: message.senderUserId === currentUserId, startsGroup, endsGroup });
-    previousDay = currentDay;
-  });
-  return items;
-}
 
 /* ---------- reschedule slot helpers ---------- */
 const slotDayKey = (slot: RescheduleSlot) => slot.localDate || slot.start.slice(0, 10);
@@ -196,72 +81,9 @@ function slotTimeLabel(slot: RescheduleSlot) {
   return end ? `${start} – ${end}` : start;
 }
 
-/**
- * Layout strategy (how WhatsApp / iMessage / Slack web handle this):
- * MOBILE  – the conversation is a full-screen `position: fixed` view above the site navbar. Its height follows
- *           `window.visualViewport`, which shrinks when the keyboard opens, so the composer stays glued to it.
- * DESKTOP – a normal in-flow card under the navbar, sized to fill the rest of the viewport (no double scrollbar).
- */
-type ChatViewport = { height: number; offsetTop: number; chatTop: number };
-
-function useChatViewport(rootRef: RefObject<HTMLElement | null>) {
-  const [viewport, setViewport] = useState<ChatViewport | null>(null);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const desktopMql = window.matchMedia(DESKTOP_QUERY);
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const isDesktop = desktopMql.matches;
-        const root = rootRef.current;
-        // On desktop: distance from the top of the document to where the chat begins (i.e. navbar height).
-        const chatTop = isDesktop && root ? Math.max(0, root.getBoundingClientRect().top + window.scrollY) : 0;
-        const next: ChatViewport = { height: Math.round(vv?.height ?? window.innerHeight), offsetTop: Math.round(vv?.offsetTop ?? 0), chatTop: Math.round(chatTop) };
-        // Skip the re-render when nothing changed (visualViewport fires many identical events).
-        setViewport((prev) => (prev && prev.height === next.height && prev.offsetTop === next.offsetTop && prev.chatTop === next.chatTop ? prev : next));
-        // iOS Safari scrolls the layout viewport when the keyboard opens; undo that on mobile.
-        if (!isDesktop && window.scrollY !== 0) window.scrollTo(0, 0);
-      });
-    };
-    update();
-    vv?.addEventListener("resize", update);
-    vv?.addEventListener("scroll", update);
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    // Lock background page scroll on mobile so the chat feels like a native screen.
-    const html = document.documentElement;
-    const body = document.body;
-    const prev = { html: html.style.overflow, body: body.style.overflow, overscroll: body.style.overscrollBehavior };
-    const applyLock = () => {
-      const lock = !desktopMql.matches;
-      html.style.overflow = lock ? "hidden" : prev.html;
-      body.style.overflow = lock ? "hidden" : prev.body;
-      body.style.overscrollBehavior = lock ? "none" : prev.overscroll;
-    };
-    applyLock();
-    desktopMql.addEventListener("change", applyLock);
-    desktopMql.addEventListener("change", update);
-    return () => {
-      cancelAnimationFrame(frame);
-      vv?.removeEventListener("resize", update);
-      vv?.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-      desktopMql.removeEventListener("change", applyLock);
-      desktopMql.removeEventListener("change", update);
-      html.style.overflow = prev.html;
-      body.style.overflow = prev.body;
-      body.style.overscrollBehavior = prev.overscroll;
-    };
-  }, [rootRef]);
-  return viewport;
-}
-
 /* ---------- icons ---------- */
 const ic = { "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const BackIcon = () => <svg {...ic} className="h-5 w-5"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>;
-const PaperJetIcon = () => <svg {...ic} className="-mr-0.5 h-5 w-5"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.843 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904l-18-8.5Z" /><path d="M6 12h15" /></svg>;
+const BackIcon = () => <Icon name="arrowLeft" className="h-5 w-5" />;
 const PauseIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>;
 const PlayIcon = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6Z" /></svg>;
 const RefreshIcon = () => <svg {...ic} className="h-4 w-4"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 5v4h4M4 13a8 8 0 0 0 14.5 4.5M20 19v-4h-4" /></svg>;
@@ -269,12 +91,6 @@ const CalendarIcon = () => <svg {...ic} className="h-3.5 w-3.5 shrink-0"><rect x
 const LockIcon = () => <svg {...ic} className="h-3.5 w-3.5 shrink-0"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
 const ChevronDownIcon = () => <svg {...ic} className="h-3.5 w-3.5"><path d="m6 9 6 6 6-6" /></svg>;
 const ChatIcon = () => <svg {...ic} strokeWidth={1.7} className="h-6 w-6"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>;
-const Ticks = ({ seen }: { seen: boolean }) =>
-  seen ? (
-    <svg aria-hidden="true" viewBox="0 0 16 12" fill="none" className="h-3 w-4"><path d="M1 6.5 4.2 9.5 10 2.5M6 6.5 9.2 9.5 15 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-  ) : (
-    <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" className="h-3 w-3"><path d="m2 6.5 2.5 2.5L10 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-  );
 
 /* ---------- small components ---------- */
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -312,7 +128,7 @@ function Dialog({ labelledBy, describedBy, role = "dialog", placement = "center"
   }, []);
   return (
     <div
-      className={`absolute inset-0 sm:fixed ${zClass} flex justify-center bg-black/40 ${placement === "sheet" ? "items-end sm:items-center sm:px-4" : "items-center px-4"}`}
+      className={`absolute inset-0 sm:fixed ${zClass} flex justify-center bg-[#1f1715]/45 backdrop-blur-sm ${placement === "sheet" ? "items-end sm:items-center sm:px-4" : "items-center px-4"}`}
       onMouseDown={(event) => { if (event.target === event.currentTarget) closeRef.current(); }}
     >
       <section ref={panelRef} tabIndex={-1} role={role} aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy} className={`w-full bg-white shadow-2xl outline-none ${panelClassName}`}>
@@ -335,6 +151,11 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState("");
   const [sending, setSending] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState("");
   const [changingMessaging, setChangingMessaging] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [notice, setNotice] = useState("");
@@ -365,6 +186,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   const [cancellingArrangement, setCancellingArrangement] = useState(false);
   const [cancelArrangementReason, setCancelArrangementReason] = useState("");
   const [arrangementError, setArrangementError] = useState("");
+  const [venueBusy, setVenueBusy] = useState(false);
+  const [editingVenue, setEditingVenue] = useState(false);
 
   const rootRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -425,10 +248,16 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       for (const message of current) {
         const server = byId.get(message.id);
         if (!server) byId.set(message.id, message);
-        else if (!server.readAt && message.readAt) byId.set(message.id, { ...server, readAt: message.readAt });
+        else {
+          let merged = server;
+          if (!merged.readAt && message.readAt) merged = { ...merged, readAt: message.readAt };
+          // A poll that started before an edit holds the old text; the edit we already know about wins.
+          if (message.editedAt && (!merged.editedAt || message.editedAt > merged.editedAt)) merged = { ...merged, body: message.body, editedAt: message.editedAt };
+          if (merged !== server) byId.set(message.id, merged);
+        }
       }
       const merged = [...byId.values()].sort(byTime);
-      return current.length === merged.length && current.every((message, i) => message.id === merged[i].id && (message.readAt ?? null) === (merged[i].readAt ?? null)) ? current : merged;
+      return current.length === merged.length && current.every((message, i) => message.id === merged[i].id && (message.readAt ?? null) === (merged[i].readAt ?? null) && (message.editedAt ?? null) === (merged[i].editedAt ?? null) && message.body === merged[i].body) ? current : merged;
     });
   }, [markRead]);
 
@@ -459,6 +288,16 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
 
   /** Refreshes everything after a successful action. A failed refresh must not make a successful action look failed. */
   const syncAll = useCallback(() => loadConversation().catch(() => {}), [loadConversation]);
+
+  /** Sets, suggests, accepts or declines the meeting place with the same endpoint the Sessions page uses. */
+  const sendVenue = useCallback(async (payload: VenuePayload): Promise<boolean> => {
+    setVenueBusy(true);
+    setProblem(null);
+    const result = await postJson(`/api/student/sessions/${encodeURIComponent(sessionId)}/venue`, payload);
+    if (result.ok) await syncAll(); else setProblem({ message: result.message, auth: false });
+    setVenueBusy(false);
+    return result.ok;
+  }, [sessionId, syncAll]);
 
   // Initial load. `loading` starts true and the page is remounted per session (see the wrapper), so nothing is reset here.
   useEffect(() => {
@@ -562,6 +401,10 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       // Don't refetch the whole history per event; just mark the conversation read while it is visible.
       if (message.senderUserId !== userIdRef.current) markRead(conversationId, message.id);
     };
+    const onMessageEdited = (event: EditedEvent) => {
+      if (!event || event.conversationId !== conversationId || typeof event.body !== "string") return;
+      setMessages((current) => current.map((message) => (message.id === event.id ? { ...message, body: event.body, editedAt: event.editedAt } : message)));
+    };
     const onReadReceipt = (receipt: ReadReceiptEvent) => {
       const me = userIdRef.current;
       if (!receipt || receipt.conversationId !== conversationId || receipt.readerUserId === me || !Array.isArray(receipt.messageIds) || !receipt.messageIds.length) return;
@@ -575,6 +418,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     socket.on("connect_error", onDown);
     socket.on("message:new", onNewMessage);
     socket.on("messages:read", onReadReceipt);
+    socket.on("message:edited", onMessageEdited);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       disposed = true;
@@ -585,6 +429,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       socket.off("connect_error", onDown);
       socket.off("message:new", onNewMessage);
       socket.off("messages:read", onReadReceipt);
+      socket.off("message:edited", onMessageEdited);
       document.removeEventListener("visibilitychange", onVisible);
       socket.disconnect();
     };
@@ -619,19 +464,27 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       (conversation?.arrangementType === "ONE_TIME" && arrangementCancelled && sessionStatus === "CANCELLED"));
   const canCancelCurrentSession = session !== null && arrangementStatus === "ACTIVE" && sessionStatus === "SCHEDULED" && currentSessionIsFuture;
   const canCancelArrangement = session !== null && isRecurring && (arrangementStatus === "ACTIVE" || arrangementStatus === "PAUSED");
-  const hasSessionActions = canRescheduleCurrentSession || canCancelCurrentSession || canCancelArrangement;
+  // The meeting place can be changed until the session is over or cancelled.
+  const venueClosed = session === null || sessionStatus !== "SCHEDULED" || arrangementCancelled || Date.parse(session.scheduledEnd) <= nowMs;
+  const canEditVenue = !venueClosed && role !== null && session?.meetingLocation !== undefined;
+  const hasSessionActions = canRescheduleCurrentSession || canCancelCurrentSession || canCancelArrangement || canEditVenue;
   const arrangementCompleted = arrangementStatus === "COMPLETED";
   const noResponseClosed = conversation?.messagingClosedReason === "NO_RESPONSE" || arrangementStatus === "EXPIRED";
   const messagingPaused = conversation !== null && (arrangementCancelled || arrangementCompleted || noResponseClosed || !conversation.studentMessagingEnabled);
   const fallbackCounterpart = role === "STUDENT" ? "Academic Mate" : role === "ACADEMIC_MATE" ? "Student" : "Session conversation";
   const displayName = conversation?.otherUserName || fallbackCounterpart;
   const avatarText = role === "STUDENT" ? "AM" : role === "ACADEMIC_MATE" ? "ST" : "TX";
-  const counterpartAvatar = conversation?.otherUserImage ? (
-    <Image src={conversation.otherUserImage} alt="" width={96} height={96} unoptimized className="h-11 w-11 rounded-full border border-[#eadfd9] object-cover sm:h-12 sm:w-12" />
-  ) : (
-    <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7d1f2a]/10 text-sm font-bold text-[#7d1f2a] sm:h-12 sm:w-12 sm:text-base">{avatarText}</span>
+  const counterpartTone = conversation?.otherUserTone;
+  const counterpartAvatar = (
+    <span className="relative block shrink-0">
+      {conversation?.otherUserImage ? (
+        <Image src={conversation.otherUserImage} alt="" width={96} height={96} unoptimized className="h-11 w-11 rounded-full border border-[#eadfd9] object-cover sm:h-12 sm:w-12" />
+      ) : (
+        <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7d1f2a]/10 text-sm font-bold text-[#7d1f2a] sm:h-12 sm:w-12 sm:text-base">{avatarText}</span>
+      )}
+      {isStatusTone(counterpartTone) ? <AvatarStatusDot tone={chatDotTone(counterpartTone, messagingPaused)} compact /> : null}
+    </span>
   );
-  const messagingOpen = conversation?.studentMessagingEnabled ?? true;
   const pendingProposals = session && canRescheduleCurrentSession ? (session.rescheduleProposals ?? []).filter((proposal) => proposal.status === "PENDING") : [];
 
   // Only changes when the calendar day changes, so the message list isn't rebuilt on every clock tick.
@@ -690,7 +543,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     if (new URLSearchParams(window.location.search).get("reschedule") !== "1") return;
     autoRescheduleDone.current = true;
     window.history.replaceState(null, "", window.location.pathname);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the form the person asked for, once
+    // Opens the form the person asked for, once.
     openReschedule();
     // openReschedule is recreated each render and only reads current state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -752,8 +605,16 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     loadMessages(conversation.id).catch((cause) => setProblem(toProblem(cause, "Unable to refresh messages.", refreshMessages)));
   }
 
+  /* ---------- replying ---------- */
+  const nameOfSender = (userId: string) => (userId === currentUserId ? "You" : displayName);
+  function startReply(message: ChatMessage) {
+    if (messagingPaused) return;
+    setReplyTo(message);
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
   /* ---------- messaging ---------- */
-  async function sendMessage(text = draft.trim()) {
+  async function sendMessage(text = draft.trim(), replyToId: string | null = replyTo?.id ?? null) {
     if (!conversation || conversation.arrangementStatus === "CANCELLED" || conversation.arrangementStatus === "COMPLETED" || conversation.messagingClosedReason === "NO_RESPONSE" || !conversation.studentMessagingEnabled || !text || sendingRef.current) return;
     sendingRef.current = true;
     setSending(true);
@@ -761,7 +622,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     setProblem(null);
     setNotice("");
     try {
-      const result = await requestJson<{ message?: ChatMessage; error?: string }>(`/api/student/conversations/${encodeURIComponent(conversation.id)}/messages`, "Unable to send this message.", { method: "POST", body: JSON.stringify({ body: text }) });
+      const result = await requestJson<{ message?: ChatMessage; error?: string }>(`/api/student/conversations/${encodeURIComponent(conversation.id)}/messages`, "Unable to send this message.", { method: "POST", body: JSON.stringify({ body: text, ...(replyToId ? { replyToId } : {}) }) });
+      setReplyTo(null);
       // Clear the box only if it still holds what was sent (the person may have started typing something else).
       setDraft((current) => (current.trim() === text ? "" : current));
       stickToBottomRef.current = true;
@@ -773,7 +635,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       void loadMessages(conversation.id).catch(() => {});
     } catch (cause) {
       // The draft stays in the box; "Retry" resends exactly this text instead of reloading the page.
-      setProblem(toProblem(cause, "Unable to send this message.", () => void sendMessage(text)));
+      setProblem(toProblem(cause, "Unable to send this message.", () => void sendMessage(text, replyToId)));
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -788,6 +650,45 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     if (window.matchMedia("(pointer: fine)").matches) { event.preventDefault(); void sendMessage(); }
+  }
+
+  function startEdit(message: ChatMessage) {
+    setEditingId(message.id);
+    setEditDraft(message.body);
+    setEditError("");
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditError("");
+  }
+
+  async function saveEdit(message: ChatMessage) {
+    const text = editDraft.trim();
+    if (!conversation || editBusy) return;
+    if (!text) { setEditError("A message cannot be empty."); return; }
+    if (text === message.body) { cancelEdit(); return; }
+    setEditBusy(true);
+    setEditError("");
+    try {
+      const result = await requestJson<{ message?: EditedEvent; error?: string }>(
+        `/api/student/conversations/${encodeURIComponent(conversation.id)}/messages/${encodeURIComponent(message.id)}`,
+        "Unable to edit this message.",
+        { method: "PATCH", body: JSON.stringify({ body: text }) },
+      );
+      const saved = result.message;
+      if (saved?.editedAt) setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, body: saved.body, editedAt: saved.editedAt } : item)));
+      setEditingId(null);
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : "Unable to edit this message.");
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  function handleEditKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, message: ChatMessage) {
+    if (event.key === "Escape") { event.preventDefault(); cancelEdit(); return; }
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { event.preventDefault(); void saveEdit(message); }
   }
 
   async function toggleStudentMessaging() {
@@ -918,21 +819,15 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   }
 
   // CSS variables feed the responsive classes below (mobile uses the visual viewport; desktop uses the measured top offset).
-  const rootStyle = { "--chat-vh": viewport ? `${viewport.height}px` : "100dvh", "--chat-vt": viewport ? `${viewport.offsetTop}px` : "0px", "--chat-top": viewport ? `${viewport.chatTop}px` : "4rem" } as CSSProperties;
+  const rootStyle = chatRootStyle(viewport);
 
   return (
     <main
       ref={rootRef}
       style={rootStyle}
-      className={[
-        // MOBILE: full-screen layer pinned to the visual viewport, above the site navbar.
-        "fixed inset-x-0 top-[var(--chat-vt)] z-50 h-[var(--chat-vh)] bg-white",
-        // DESKTOP: normal flow, centred card filling the space below the navbar.
-        "sm:static sm:z-auto sm:flex sm:h-[calc(100dvh-var(--chat-top))] sm:items-stretch sm:justify-center sm:bg-[#f7f3ef] sm:p-4 lg:p-6",
-        "text-stone-900",
-      ].join(" ")}
+      className={CHAT_ROOT_CLASS}
     >
-      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white sm:max-w-4xl sm:rounded-2xl sm:border sm:border-[#eadfd9] sm:shadow-[0_24px_80px_-32px_rgba(74,30,30,0.28)]">
+      <div className={CHAT_CARD_CLASS}>
         {/* ---------- header ---------- */}
         <header className="flex shrink-0 items-center gap-3 border-b border-[#eee5e0] bg-white px-2.5 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:py-5">
           <button type="button" onClick={goBack} aria-label="Go back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-2 focus-visible:outline-[#7d1f2a] active:scale-95">
@@ -944,13 +839,14 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
               {counterpartAvatar}
             </Link>
           ) : counterpartAvatar}
-            <span aria-hidden="true" className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white ${messagingOpen ? "bg-emerald-500" : "bg-amber-500"}`} />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-semibold tracking-tight text-stone-900 sm:text-lg">{displayName}</h1>
+            <h1 className="truncate text-xl font-semibold tracking-tight text-stone-900 sm:text-[22px]">{conversation?.otherUserProfileHref ? <Link href={conversation.otherUserProfileHref} title="View profile" className="hover:underline focus-visible:underline focus-visible:outline-none">{displayName}</Link> : displayName}</h1>
             <p className="truncate text-xs font-medium text-stone-500 sm:text-[13px]">
               {conversation?.courseName || "TXMate conversation"}
-              {conversation && <span className="hidden text-stone-400 min-[400px]:inline"> · {conversation.arrangementType === "RECURRING" ? "Recurring arrangement" : "One-time arrangement"} · {messagingOpen ? "Messaging available" : "Messaging paused"}</span>}
+              {conversation && <span className="hidden text-stone-400 min-[400px]:inline"> · {conversation.arrangementType === "RECURRING" ? "Recurring arrangement" : "One-time arrangement"} · {messagingPaused ? "Messaging paused" : "Messaging available"}</span>}
+              {/* On a narrow phone the line above is hidden, so the rose dot would be the only sign. Say it in words too. */}
+              {messagingPaused && <span className="font-semibold text-rose-700 min-[400px]:hidden"> · Messaging paused</span>}
             </p>
           </div>
           {role === "ACADEMIC_MATE" && conversation && (
@@ -973,7 +869,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
 
         {/* ---------- session strip ---------- */}
         {session && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-[#eee5e0] bg-[#fbf8f6] px-4 py-2.5 text-xs text-stone-600 sm:px-6">
+          <div className="shrink-0 border-b border-[#eee5e0] bg-[#fbf8f6]">
+          <div className="flex items-center gap-2 px-4 py-2.5 text-xs text-stone-600 sm:px-6">
             <span className="text-[#7d1f2a]"><CalendarIcon /></span>
             <p className="min-w-0 flex-1 truncate text-[11px] sm:text-xs">
               <span className="font-semibold text-stone-800">{formatSessionDate(session.scheduledStart)}</span>
@@ -986,13 +883,13 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                 return badge.label === "Upcoming" || badge.label === "Next session" ? null : <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${BADGE_CHIP[badge.tone]}`}>{badge.label}</span>;
               })()}
               <Link href={`/student/sessions?session=${encodeURIComponent(session.id)}`} aria-label="Open session details" title="Session details" className="flex h-8 w-8 items-center justify-center rounded-full text-[#7d1f2a] hover:bg-stone-200/70 focus-visible:outline-2 focus-visible:outline-[#7d1f2a]"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg></Link>
-              {hasSessionActions && (
-                <div ref={menuRef} className="relative">
+              <div ref={menuRef} className="relative">
                   <button type="button" aria-label="Session options" aria-haspopup="menu" aria-expanded={showBookingMenu} onClick={() => setShowBookingMenu((open) => !open)} className="flex h-8 w-8 items-center justify-center rounded-full text-stone-600 hover:bg-stone-200/70 focus-visible:outline-2 focus-visible:outline-[#7d1f2a]">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
                   </button>
                   {showBookingMenu && (
                     <div role="menu" aria-label="Session options" className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-xl border border-[#eadfd9] bg-white py-1 shadow-lg">
+                      {canEditVenue && role && session && <button type="button" role="menuitem" onClick={() => { setShowBookingMenu(false); setEditingVenue(true); }} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-stone-700 hover:bg-stone-50">{venueActionLabel(role === "ACADEMIC_MATE", isVenueUnset(session.meetingLocation ?? ""), Boolean(session.suggestedLocation))}</button>}
                       {canRescheduleCurrentSession && <button type="button" role="menuitem" onClick={openReschedule} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-stone-700 hover:bg-stone-50">Reschedule session</button>}
                       {canCancelCurrentSession && <button type="button" role="menuitem" onClick={() => { setShowBookingMenu(false); setConfirmCancelBooking(true); }} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-red-700 hover:bg-red-50">Cancel this session</button>}
                       {canCancelArrangement && (
@@ -1004,11 +901,29 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                           </button>
                         </>
                       )}
+                      {hasSessionActions && <div role="separator" className="my-1 border-t border-stone-100" />}
+                      <Link href="/student/help?tab=report" role="menuitem" onClick={() => setShowBookingMenu(false)} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-stone-700 hover:bg-stone-50">Report a problem</Link>
                     </div>
                   )}
-                </div>
-              )}
+              </div>
             </div>
+          </div>
+        {session && role && conversation && session.meetingLocation !== undefined && (
+          <div className="-mt-1 flex items-start gap-2 px-4 pb-2.5 text-xs text-stone-600 sm:px-6">
+            <span className="mt-px text-[#7d1f2a]"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg></span>
+            <div className="min-w-0 flex-1">
+              <SessionVenue
+                session={{ viewerRole: role, meetingLocation: session.meetingLocation, suggestedLocation: session.suggestedLocation ?? null, otherParticipantName: conversation.otherUserName ?? "Your Academic Mate", arrangementType: conversation.arrangementType }}
+                closed={venueClosed}
+                busy={venueBusy}
+                onSend={sendVenue}
+                editing={editingVenue}
+                onEditingChange={setEditingVenue}
+                hideTrigger
+              />
+            </div>
+          </div>
+        )}
           </div>
         )}
         {sessionStatus === "CANCELLED" || arrangementCancelled ? (
@@ -1098,20 +1013,49 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                 const { message, own, startsGroup, endsGroup } = item;
                 const seen = Boolean(message.readAt);
                 return (
-                  <div key={message.id} className={`flex ${own ? "justify-end" : "justify-start"} ${startsGroup ? "mt-3 first:mt-0" : "mt-1"}`}>
+                  <SwipeReplyRow key={message.id} id={`msg-${message.id}`} className={startsGroup ? "mt-3 first:mt-0" : "mt-1"} rowClassName={`flex items-end gap-1 ${own ? "justify-end" : "justify-start"}`} disabled={messagingPaused || editingId === message.id} onReply={() => startReply(message)}>
+                    {own && !messagingPaused && editingId !== message.id && <ReplyButton onClick={() => startReply(message)} />}
+                    {own && !messagingPaused && editingId !== message.id && editTimeLeftMs(message.createdAt, nowMs) > 0 && (
+                      <button type="button" onClick={() => startEdit(message)} aria-label="Edit this message" title="Edit (for 15 minutes after sending)" className="mb-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-200/70 hover:text-[#7d1f2a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7d1f2a]">
+                        <Icon name="pencil" className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <div className={`max-w-[85%] px-3 py-1.5 shadow-sm sm:max-w-[70%] sm:px-3.5 sm:py-2 ${own ? `bg-[#7d1f2a] text-white ${endsGroup ? "rounded-2xl rounded-br-md" : "rounded-2xl"}` : `border border-stone-200/80 bg-white text-stone-900 ${endsGroup ? "rounded-2xl rounded-bl-md" : "rounded-2xl"}`}`}>
-                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>
+                      {message.replyTo && <ReplyQuote name={nameOfSender(message.replyTo.senderUserId)} text={message.replyTo.body} tone={own ? "own" : "other"} onJump={() => { jumpToMessage(`msg-${message.replyTo?.id}`); }} />}
+                      {editingId === message.id ? (
+                        <div className="w-full min-w-[min(60vw,13rem)]">
+                          <textarea
+                            autoFocus
+                            value={editDraft}
+                            onChange={(event) => setEditDraft(event.target.value)}
+                            onKeyDown={(event) => handleEditKeyDown(event, message)}
+                            maxLength={4000}
+                            rows={Math.min(5, Math.max(1, editDraft.split("\n").length))}
+                            aria-label="Edit your message"
+                            className="block w-full resize-none rounded-md border border-white/30 bg-white/10 px-1.5 py-1 text-[13px] leading-snug text-white outline-none placeholder:text-white/50 focus:border-white/70"
+                          />
+                          {editError && <p role="alert" className="mt-1 text-[11px] font-medium text-amber-200">{editError}</p>}
+                          <div className="mt-1 flex justify-end gap-1">
+                            <button type="button" onClick={cancelEdit} disabled={editBusy} className="rounded px-2 py-0.5 text-[10.5px] font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">Cancel</button>
+                            <button type="button" onClick={() => void saveEdit(message)} disabled={editBusy || !editDraft.trim()} className="rounded bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#7d1f2a] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-white">{editBusy ? "Saving…" : "Save"}</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>
+                      )}
                       <div className="mt-1 flex items-center justify-end gap-1.5">
+                        {message.editedAt && <span title={`Edited ${formatClock(message.editedAt)}`} className={`text-[9.5px] italic ${own ? "text-white/70" : "text-stone-400"}`}>edited</span>}
                         <time dateTime={message.createdAt} className={`text-[9.5px] tabular-nums ${own ? "text-white/70" : "text-stone-400"}`}>{formatClock(message.createdAt)}</time>
                         {own && (
-                          <span aria-label={seen ? "Seen" : "Sent"} title={seen && message.readAt ? `Seen ${formatClock(message.readAt)}` : "Sent"} className={`inline-flex items-center gap-0.5 text-[9px] font-medium ${seen ? "text-sky-200" : "text-white/70"}`}>
+                          <span aria-label={seen ? "Seen" : "Sent"} title={seen && message.readAt ? `Seen ${formatClock(message.readAt)}` : "Sent"} className={`inline-flex items-center gap-0.5 text-[9px] font-medium ${seen ? "text-[#5cc8ff]" : "text-white/70"}`}>
                             <Ticks seen={seen} />
                             <span>{seen ? "Seen" : "Sent"}</span>
                           </span>
                         )}
                       </div>
                     </div>
-                  </div>
+                    {!own && !messagingPaused && <ReplyButton onClick={() => startReply(message)} />}
+                  </SwipeReplyRow>
                 );
               })
             )}
@@ -1142,6 +1086,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
             </div>
           ) : (
             <>
+              {replyTo && <ReplyBar name={nameOfSender(replyTo.senderUserId)} text={replyPreviewText(replyTo.body)} onCancel={() => setReplyTo(null)} />}
               <div className="flex items-end gap-2">
                 <label htmlFor="message-body" className="sr-only">Write a message</label>
                 <textarea
@@ -1172,16 +1117,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                   // text-base (16px) on mobile stops iOS Safari zooming the page when the input is focused.
                   className="max-h-32 min-h-11 w-full resize-none rounded-2xl border border-stone-300 bg-[#faf8f7] px-3.5 py-2.5 text-base leading-5 text-stone-900 outline-none transition [-ms-overflow-style:none] [scrollbar-width:none] placeholder:text-stone-400 focus:border-[#7d1f2a] focus:bg-white focus:ring-2 focus:ring-[#7d1f2a]/10 disabled:cursor-not-allowed disabled:bg-stone-100 sm:py-2.5 sm:text-sm [&::-webkit-scrollbar]:hidden"
                 />
-                <button
-                  type="submit"
-                  // Prevent the button from stealing focus, so the keyboard stays open after tapping send.
-                  onMouseDown={(event) => event.preventDefault()}
-                  disabled={sending || loading || !conversation || !draft.trim()}
-                  aria-label={sending ? "Sending" : "Send message"}
-                  className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-[#7d1f2a] text-white shadow-sm transition-colors hover:bg-[#681923] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7d1f2a] active:scale-95 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
-                >
-                  {sending ? <svg {...ic} className="h-5 w-5 animate-spin"><path d="M12 3a9 9 0 1 0 9 9" /></svg> : <PaperJetIcon />}
-                </button>
+                <ChatSendButton sending={sending} disabled={sending || loading || !conversation || !draft.trim()} />
               </div>
               <div className="mt-1.5 hidden min-h-4 items-center justify-between gap-2 px-1 text-[11px] text-stone-400 sm:flex">
                 <span>Enter to send &middot; Shift + Enter for newline</span>

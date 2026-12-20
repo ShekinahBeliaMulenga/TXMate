@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ACCOUNT_STATUS_LABEL, REASON_MAX, REASON_MIN, type AccountAction, type AccountScope } from "@/lib/admin/user-types";
 import { Badge } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
 
@@ -40,7 +41,7 @@ export default function AccountStatusCard({ userId, scope, title, status, detail
         body: JSON.stringify({ scope, action, reason: reason.trim() }),
       });
       if (response.status === 401) {
-        window.location.assign("/admin/login?expired=1");
+        redirectToAdminSignIn();
         return;
       }
       const body = (await response.json().catch(() => ({}))) as { error?: string };

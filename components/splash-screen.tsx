@@ -14,11 +14,11 @@ const STYLES = `
 .tx-splash-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .tx-splash-ring circle{fill:none;stroke:#d4a02a;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tx-ring 1.1s cubic-bezier(.5,0,.2,1) .25s forwards}
 .tx-splash-halo{position:absolute;inset:14px;border-radius:9999px;background:radial-gradient(circle,rgba(212,160,42,.16) 0%,rgba(212,160,42,0) 68%);opacity:0;animation:tx-halo 1.2s ease-out .5s forwards}
-.tx-splash-name{margin:22px 0 0;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1;opacity:0;transform:translateY(10px);animation:tx-rise .6s cubic-bezier(.2,.8,.2,1) 1s forwards}
-.tx-splash-name b{color:#4a1024;font-weight:700}
-.tx-splash-name span{color:#8b1a3a}
+.tx-splash-name{margin:20px 0 0;font-family:var(--font-display),Georgia,"Times New Roman",serif;font-size:46px;font-weight:400;font-synthesis:none;letter-spacing:0;line-height:1;opacity:0;transform:translateY(10px);animation:tx-rise .6s cubic-bezier(.2,.8,.2,1) 1s forwards}
+.tx-splash-name b{color:#4a1024;font-weight:400}
+.tx-splash-name span{color:#8b1a3a;font-weight:400}
 .tx-splash-bar{width:0;height:3px;margin-top:14px;border-radius:9999px;background:#d4a02a;animation:tx-bar .5s cubic-bezier(.2,.8,.2,1) 1.35s forwards}
-.tx-splash-tag{margin:14px 0 0;font-size:13px;color:#756b65;opacity:0;animation:tx-rise .6s ease-out 1.5s forwards}
+.tx-splash-tag{margin:14px 0 0;font-family:var(--font-display),Georgia,"Times New Roman",serif;font-size:18px;color:#756b65;opacity:0;animation:tx-rise .6s ease-out 1.5s forwards}
 @keyframes tx-logo{from{opacity:0;transform:scale(.84) translateY(6px)}to{opacity:1;transform:none}}
 @keyframes tx-ring{to{stroke-dashoffset:0}}
 @keyframes tx-halo{0%{opacity:0;transform:scale(.8)}60%{opacity:1}100%{opacity:.8;transform:scale(1)}}

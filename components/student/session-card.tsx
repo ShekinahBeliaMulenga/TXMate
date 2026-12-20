@@ -41,7 +41,7 @@ export default function SessionCard({ session, now, onOpen, onChanged }: { sessi
   }
 
   return (
-    <article className={`rounded-xl border bg-white shadow-[0_1px_2px_rgba(40,35,33,0.04)] ${actions.attendance || actions.completion ? "border-[#e2c9c5]" : "border-[#e8e0d9]"}`}>
+    <article className={`rounded-xl border bg-white shadow-[0_1px_2px_rgba(40,35,33,0.04)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-12px_rgba(80,20,30,0.28)] ${actions.attendance || actions.completion ? "border-[#e2c9c5]" : "border-[#e8e0d9]"}`}>
       <button type="button" onClick={() => onOpen(session.id)} aria-label={`Open ${session.course.name} session details`} className="flex w-full items-start gap-2.5 rounded-t-xl p-3 pb-2 text-left transition hover:bg-[#fdfbfa] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7d1f2a]/40">
         <DateBlock iso={session.scheduledStart} muted={closed} />
         <span className="min-w-0 flex-1">

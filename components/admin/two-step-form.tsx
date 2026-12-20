@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { qrMatrix, qrSvgPath } from "@/lib/qr";
+import { redirectToAdminSignIn } from "./api-client";
 
 type Mode = "setup" | "verify";
 
@@ -33,7 +34,7 @@ async function post<T>(url: string, body?: unknown): Promise<Reply<T>> {
   try {
     const response = await fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json", Accept: "application/json" }, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
     if (response.status === 401) {
-      window.location.assign("/admin/login?expired=1");
+      redirectToAdminSignIn();
       return { ok: false, error: "Your session ended. Sign in again." };
     }
     const data = (await response.json().catch(() => ({}))) as T & { error?: string };

@@ -4,6 +4,8 @@ import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import CancelRequestSheet from "@/components/student/cancel-request-sheet";
 type Course = { id?: string; code: string; name: string };
 type DashboardResponse = {
   student: {
@@ -32,7 +34,7 @@ type DashboardResponse = {
       currency: string;
       rateType: string;
       course: Course;
-      academicMate: { name: string; image: string | null };
+      academicMate: { name: string; image: string | null; profileHref: string | null };
     };
     tutoringSession: { id: string; status: string; scheduledStart: string; scheduledEnd: string } | null;
   }[];
@@ -47,7 +49,7 @@ type DashboardResponse = {
       offering: {
         title: string | null;
         course: { code: string; name: string };
-        academicMateProfile: { user: { name: string; image: string | null } };
+        academicMateProfile: { user: { name: string; image: string | null }; profileHref: string | null };
       };
     };
   }[];
@@ -217,7 +219,7 @@ function Metric({ label, value, description, icon, attention = false }: { label:
         <p className="truncate text-[11px] font-medium text-[#756b65] sm:text-xs">{label}</p>
         <Icon name={icon} className="h-4 w-4 shrink-0 text-[#b3a79f]" />
       </div>
-      <p className="mt-1.5 flex items-center gap-2 text-xl font-semibold leading-none tracking-tight tabular-nums text-[#282321] sm:text-[22px]">
+      <p className="mt-1.5 flex items-center gap-2 font-display text-2xl font-normal leading-none tabular-nums text-[#282321] sm:text-[28px]">
         {shown}
         {attention && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
       </p>
@@ -291,6 +293,12 @@ function DashboardContent({
 
   const nextCourse = nextSession?.request.offering.course;
   const nextMate = nextSession?.request.offering.academicMateProfile.user;
+  const nextMateHref = nextSession?.request.offering.academicMateProfile.profileHref ?? null;
+  const router = useRouter();
+  /** Makes a whole card open the Academic Mate's profile, unless the tap was on a link or a button inside it. */
+  const openProfile = (href: string | null) => (event: { target: EventTarget }) => {
+    if (href && !(event.target as HTMLElement).closest("a,button")) router.push(href);
+  };
   const nextDay = nextSession ? formatDayParts(nextSession.scheduledStart) : null;
   const nextRelative = nextSession ? relativeStart(nextSession.scheduledStart, nextSession.scheduledEnd, nowMs) : "";
 
@@ -311,7 +319,7 @@ function DashboardContent({
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
             <div aria-hidden="true" className="flex w-16 shrink-0 flex-col items-center rounded-lg bg-white/10 py-2.5 sm:w-18">
               <span className="text-xs font-medium text-white/75">{nextDay.month}</span>
-              <span className="text-3xl font-semibold leading-8 tabular-nums">{nextDay.day}</span>
+              <span className="font-display text-4xl font-normal leading-8 tabular-nums">{nextDay.day}</span>
             </div>
 
             <div className="min-w-0 flex-1">
@@ -320,7 +328,7 @@ function DashboardContent({
                 {nextRelative && <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium text-white">{nextRelative}</span>}
               </p>
               <h2 className="mt-1.5 wrap-break-word text-lg font-semibold leading-6 sm:text-xl">{nextCourse.name}</h2>
-              <p className="mt-0.5 text-sm text-white/80">{nextCourse.code}, with {nextMate.name}</p>
+              <p className="mt-0.5 text-sm text-white/80">{nextCourse.code}, with {nextMateHref ? <Link href={nextMateHref} className="underline-offset-2 hover:underline focus:outline-none focus-visible:underline">{nextMate.name}</Link> : nextMate.name}</p>
               <div className="mt-3 flex flex-col gap-1.5 text-sm text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-5">
                 <p className="flex min-w-0 items-start gap-1.5">
                   <Icon name="pending" className="mt-0.5 h-4 w-4 shrink-0 text-white/70" />
@@ -378,9 +386,10 @@ function DashboardContent({
               {laterSessions.map((session) => {
                 const course = session.request.offering.course;
                 const mate = session.request.offering.academicMateProfile.user;
+                const mateHref = session.request.offering.academicMateProfile.profileHref;
                 const day = formatDayParts(session.scheduledStart);
                 return (
-                  <article key={session.id} className="flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-[#fcfaf8] sm:px-5">
+                  <article key={session.id} onClick={openProfile(mateHref)} className={`flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-[#fcfaf8] sm:px-5 ${mateHref ? "cursor-pointer" : ""}`}>
                     <div aria-hidden="true" className="w-11 shrink-0 rounded-md border border-[#e6ded6] bg-[#faf7f4] py-1.5 text-center">
                       <p className="text-[10px] font-medium leading-3 text-[#7d1f2a]">{day.month}</p>
                       <p className="text-base font-semibold leading-5 tabular-nums text-[#282321]">{day.day}</p>
@@ -390,7 +399,7 @@ function DashboardContent({
                         <div className="min-w-0">
                           <p className="text-[11px] font-semibold text-[#7d1f2a]">{course.code}</p>
                           <h3 className="mt-0.5 wrap-break-word text-[13px] font-semibold leading-5 text-[#282321] sm:text-sm">{course.name}</h3>
-                          <p className="mt-0.5 text-[11px] text-[#6d6260] sm:text-xs">With {mate.name}</p>
+                          <p className="mt-0.5 text-[11px] text-[#6d6260] sm:text-xs">With {mateHref ? <Link href={mateHref} className="font-medium text-[#7d1f2a] hover:underline focus:outline-none focus-visible:underline">{mate.name}</Link> : mate.name}</p>
                         </div>
                         <StatusBadge status={session.status} />
                       </div>
@@ -417,13 +426,15 @@ function DashboardContent({
                 const mate = request.offering.academicMate;
                 const cancellable = (request.status === "REQUESTED" || request.status === "ACCEPTED") && !request.tutoringSession;
                 const bookable = request.status === "ACCEPTED" && !request.tutoringSession;
+                const avatar = mate.image ? (
+                  <Image src={mate.image} alt="" width={64} height={64} unoptimized className="h-9 w-9 shrink-0 rounded-full bg-[#f2e7e5] object-cover" />
+                ) : (
+                  <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f2e7e5] text-[11px] font-semibold text-[#7d1f2a]">{initials(mate.name)}</div>
+                );
+                const mateAvatar = mate.profileHref ? <Link href={mate.profileHref} aria-label={`View ${mate.name}'s profile`} title="View profile" className="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">{avatar}</Link> : avatar;
                 return (
-                  <article key={request.id} className="flex items-start gap-3 px-4 py-4 transition-colors hover:bg-[#fcfaf8] sm:px-5">
-                    {mate.image ? (
-                      <Image src={mate.image} alt="" width={64} height={64} unoptimized className="h-9 w-9 shrink-0 rounded-full bg-[#f2e7e5] object-cover" />
-                    ) : (
-                      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f2e7e5] text-[11px] font-semibold text-[#7d1f2a]">{initials(mate.name)}</div>
-                    )}
+                  <article key={request.id} onClick={openProfile(mate.profileHref)} className={`flex items-start gap-3 px-4 py-4 transition-colors hover:bg-[#fcfaf8] sm:px-5 ${mate.profileHref ? "cursor-pointer" : ""}`}>
+                    {mateAvatar}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-1.5">
                         <div className="min-w-0 flex-1">
@@ -433,7 +444,7 @@ function DashboardContent({
                         <StatusBadge status={request.status} />
                       </div>
                       <p className="mt-1 text-[11px] text-[#6d6260] sm:text-xs">
-                        {mate.name}, requested <time dateTime={request.createdAt}>{formatDate(request.createdAt)}</time>
+                        {mate.profileHref ? <Link href={mate.profileHref} className="font-medium text-[#7d1f2a] hover:underline focus:outline-none focus-visible:underline">{mate.name}</Link> : mate.name}, requested <time dateTime={request.createdAt}>{formatDate(request.createdAt)}</time>
                       </p>
                       {request.message && <p className="mt-1.5 hidden line-clamp-2 text-xs leading-5 text-[#756b65] sm:block">{request.message}</p>}
                       {request.tutoringSession && <p className="mt-1.5 flex items-center gap-1.5 text-[10px] leading-4 text-[#625954] sm:text-xs"><Icon name="calendar" className="h-3.5 w-3.5 shrink-0 text-[#8a7f7a]" />Session: {formatDateTime(request.tutoringSession.scheduledStart)}</p>}
@@ -530,17 +541,12 @@ export default function StudentDashboardPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [cancellingRequestId, setCancellingRequestId] = useState<string | null>(null);
   const [cancellationError, setCancellationError] = useState<string | null>(null);
+  /** The request the person is being asked to confirm cancelling. */
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
 
   async function handleCancelRequest(requestId: string) {
     const requestToCancel = data?.recentRequests.find((request) => request.id === requestId);
     if (!requestToCancel || cancellingRequestId) return;
-
-    const confirmed = window.confirm(
-      requestToCancel.status === "ACCEPTED"
-        ? "Cancel this accepted request? You can no longer book a session from it."
-        : "Cancel this academic support request?"
-    );
-    if (!confirmed) return;
 
     setCancellingRequestId(requestId);
     setCancellationError(null);
@@ -569,6 +575,7 @@ export default function StudentDashboardPage() {
           ),
         };
       });
+      setCancelTargetId(null);
     } catch (err) {
       setCancellationError(err instanceof Error ? err.message : "Unable to cancel this request.");
     } finally {
@@ -596,6 +603,7 @@ export default function StudentDashboardPage() {
     void loadDashboard();
     return () => controller.abort();
   }, [retryCount]);
+  const cancelTarget = data?.recentRequests.find((request) => request.id === cancelTargetId) ?? null;
   if (loading) return <LoadingDashboard />;
   if (error || !data) {
     return (
@@ -630,11 +638,24 @@ export default function StudentDashboardPage() {
     );
   }
   return (
-    <DashboardContent
-      data={data}
-      cancellingRequestId={cancellingRequestId}
-      cancellationError={cancellationError}
-      onCancelRequest={(requestId) => void handleCancelRequest(requestId)}
-    />
+    <>
+      <DashboardContent
+        data={data}
+        cancellingRequestId={cancellingRequestId}
+        cancellationError={cancelTarget ? null : cancellationError}
+        onCancelRequest={(requestId) => { setCancellationError(null); setCancelTargetId(requestId); }}
+      />
+      {cancelTarget && (
+        <CancelRequestSheet
+          courseCode={cancelTarget.offering.course.code}
+          mateName={cancelTarget.offering.academicMate.name}
+          accepted={cancelTarget.status === "ACCEPTED"}
+          busy={cancellingRequestId === cancelTarget.id}
+          error={cancellationError}
+          onConfirm={() => void handleCancelRequest(cancelTarget.id)}
+          onClose={() => { setCancelTargetId(null); setCancellationError(null); }}
+        />
+      )}
+    </>
   );
 }

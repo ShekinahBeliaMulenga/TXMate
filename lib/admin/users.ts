@@ -5,6 +5,7 @@ import { dayRangeFilter } from "./date-range";
 import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
 import { canAccessUniversity, universityScopeFilter } from "./permissions";
+import { loadUserActivity, type UserActivity } from "./user-activity";
 import type { RequestContext } from "./request-context";
 import { REASON_MAX, REASON_MIN, SEARCH_MAX, USER_PAGE_SIZE, type AccountAction, type AccountScope, type UserPage, type UserRoleFilter, type UserStatusFilter } from "./user-types";
 
@@ -152,6 +153,7 @@ export type UserDetail = {
   student: { studentId: string; status: string; programme: string } | null;
   mate: { status: string; verification: string; headline: string | null; profileId: string } | null;
   history: Array<{ id: string; action: string; actorName: string; summary: string | null; createdAt: string }>;
+  activity: UserActivity;
 };
 
 /** One account with its profile statuses and recent admin actions. Returns null when missing, an admin, or out of scope. */
@@ -181,6 +183,8 @@ export async function getUserDetail(admin: AdminContext, userId: string): Promis
     select: { id: true, action: true, actorName: true, summary: true, createdAt: true },
   });
 
+  const activity = await loadUserActivity({ userId: user.id, studentProfileId: user.studentProfile?.id ?? null, mateProfileId: user.academicMate?.id ?? null });
+
   return {
     id: user.id,
     name: user.name,
@@ -191,5 +195,6 @@ export async function getUserDetail(admin: AdminContext, userId: string): Promis
     student: user.studentProfile ? { studentId: user.studentProfile.studentId, status: user.studentProfile.status, programme: user.studentProfile.programme.name } : null,
     mate: user.academicMate ? { status: user.academicMate.status, verification: user.academicMate.verificationStatus, headline: user.academicMate.headline, profileId: user.academicMate.id } : null,
     history: history.map((entry) => ({ ...entry, createdAt: entry.createdAt.toISOString() })),
+    activity,
   };
 }

@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { authorizeAdmin, type AdminContext } from "@/lib/admin/guard";
 import { recordAudit } from "@/lib/admin/audit";
 import { canAccessUniversity } from "@/lib/admin/permissions";
+import { notifyOnce } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import { getR2PrivateUrl } from "@/lib/r2";
+import { verificationDocumentRejectedNotification } from "@/lib/verification-notification";
 import { ADMIN_LINK_SECONDS, EVIDENCE_LABEL } from "@/lib/verification-evidence";
 
 export const runtime = "nodejs";
@@ -79,6 +81,10 @@ export async function PATCH(request: Request, { params }: Params) {
         summary: `${decision === "ACCEPTED" ? "Accepted" : "Rejected"} a ${EVIDENCE_LABEL[evidence.kind].toLowerCase()}`,
         metadata: { evidenceId: evidence.id, kind: evidence.kind, decision, reason: decision === "REJECTED" ? reason : null }, context: auth.context,
       });
+      // Tell the applicant about a newly rejected document, so they can replace it before the final decision.
+      if (decision === "REJECTED" && evidence.reviewStatus !== "REJECTED") {
+        await notifyOnce(tx, [verificationDocumentRejectedNotification({ userId: owner.userId, evidenceId: evidence.id, kind: evidence.kind, reviewedAt })]);
+      }
     });
     return NextResponse.json({ ok: true, reviewStatus: decision, rejectionReason: decision === "REJECTED" ? reason : null, reviewedAt: reviewedAt.toISOString() }, { headers: NO_STORE });
   } catch (error) {

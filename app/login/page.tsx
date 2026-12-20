@@ -1,17 +1,21 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
+import localFont from "next/font/local";
 import VerificationPending from "@/components/auth/verification-pending";
 import { authClient } from "@/lib/auth-client";
+import GoogleButton, { startGoogleAuth } from "@/components/auth/google-button";
 import { googleErrorMessage, isEmailNotVerified } from "@/lib/auth-policy";
 
 /* ---------- 3D scene content ---------- */
 
+// The same serif the attendance reports use, so the wordmark matches across TXMate.
+// Self-hosted (SIL Open Font License, see lib/pdf-fonts/OFL.txt) so the build never needs the network.
+const logoFont = localFont({ src: "./InstrumentSerif-Regular.ttf", weight: "400", style: "normal", display: "swap" });
+
 const ORBIT = ["CS 250", "Σ  z = 1.96", "Debit = Credit", "TCP / IP", "def mean()"];
-const DEPTH = 18; // number of stacked layers that make the logo solid
-const STEP = 3; // px between layers
 
 const GLYPHS: { t: string; l: string; d: string; s: string }[] = [
   { t: "Σ", l: "6%", d: "0s", s: "text-2xl" },
@@ -25,24 +29,9 @@ const GLYPHS: { t: string; l: string; d: string; s: string }[] = [
 
 function Logo3D() {
   return (
-    <div className="p3d relative select-none text-8xl font-extrabold leading-none tracking-tight">
-      {Array.from({ length: DEPTH }, (_, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          className="absolute inset-0 whitespace-nowrap"
-          style={{
-            transform: `translateZ(${(DEPTH * STEP) / 2 - (i + 1) * STEP}px)`,
-            color: `hsl(352 62% ${29 - i * 1.15}%)`,
-          }}
-        >
-          TXMate
-        </span>
-      ))}
-      <span className="front relative block whitespace-nowrap" style={{ transform: `translateZ(${(DEPTH * STEP) / 2}px)` }}>
-        <span className="text-[#8f0909]">TX</span>
-        <span className="text-[#ffd6d6]">Mate</span>
-      </span>
+    <div className="p3d relative flex select-none flex-col items-center" style={{ transform: "translateZ(30px)" }}>
+      <Image src="/icons/logo-mark.png" alt="" width={216} height={187} priority className="h-auto w-[216px] drop-shadow-[0_14px_36px_rgba(245,179,36,0.2)]" />
+      <span className={`${logoFont.className} front mt-5 block whitespace-nowrap text-[4.5rem] leading-none text-[#fbf3e8]`}>TXMate</span>
     </div>
   );
 }
@@ -75,7 +64,6 @@ function Orbit() {
 /* ---------- page ---------- */
 
 export default function LoginPage() {
-  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -126,18 +114,8 @@ export default function LoginPage() {
     if (busy) return;
     setError("");
     setGoogleLoading(true);
-    try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/auth/google/callback",
-        newUserCallbackURL: "/auth/google/callback",
-        errorCallbackURL: "/auth/google/callback?status=error",
-      });
-      if (result.error) { setError(result.error.message || "Unable to sign in with Google."); setGoogleLoading(false); }
-    } catch {
-      setError("Unable to sign in with Google. Please try again.");
-      setGoogleLoading(false);
-    }
+    const problem = await startGoogleAuth();
+    if (problem) { setError(problem); setGoogleLoading(false); }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -207,7 +185,8 @@ export default function LoginPage() {
       }
 
       // Success: keep the button in its loading state while navigating
-      router.replace(redirectData.redirectTo);
+      // A full page load, not router.replace: the router cache may hold a signed-out redirect to /login for this path.
+      window.location.replace(redirectData.redirectTo);
     } catch {
       setError("Something went wrong. Please check your connection and try again.");
       setLoading(false);
@@ -452,10 +431,7 @@ export default function LoginPage() {
                 </button>
               </div>
               <div className="mt-4">
-                <button type="button" onClick={handleGoogleSignIn} disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6b1728]/15 disabled:cursor-not-allowed disabled:opacity-60">
-                  <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></svg>
-                  {googleLoading ? "Connecting to Google..." : "Continue with Google"}
-                </button>
+                <GoogleButton loading={googleLoading} disabled={busy} onClick={handleGoogleSignIn} />
               </div>
             </form>
             </>

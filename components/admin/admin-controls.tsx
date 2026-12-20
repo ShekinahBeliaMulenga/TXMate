@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
+import PopupSelect from "@/components/ui/popup-select";
 import { FOCUS } from "./admin-ui";
 
 /** Underline tabs: the standard way to switch a list between states (Open / Resolved, Pending / Verified…). */
@@ -44,14 +45,14 @@ export function SearchField({ value, onChange, placeholder, label }: { value: st
   );
 }
 
-/** Native select (best on phones) with a label that stays visible. */
+/** A choice made in a pop-up, with a label that stays visible. */
 export function SelectField<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (value: T) => void; options: ReadonlyArray<{ id: T; label: string }> }) {
   return (
     <label className="flex min-w-0 items-center gap-2 text-[13px] text-[#6b635d]">
       <span className="shrink-0">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value as T)} className={`h-10 min-w-0 rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm text-[#1f1a17] ${FOCUS}`}>
+      <PopupSelect label={label} value={value} onChange={(event) => onChange(event.target.value as T)} className={`h-10 min-w-0 rounded-md border border-[#d9d3cc] bg-white px-2.5 text-sm text-[#1f1a17] ${FOCUS}`}>
         {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-      </select>
+      </PopupSelect>
     </label>
   );
 }

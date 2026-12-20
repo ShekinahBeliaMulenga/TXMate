@@ -69,6 +69,7 @@ export type StudentInfo = {
   studentId: string | null;
   gender: "MALE" | "FEMALE";
   status: StudentStatus;
+  graduationYear?: number | null;
   phoneNumber: string | null;
   bio: string | null;
   profileVisibility: ProfileVisibility;

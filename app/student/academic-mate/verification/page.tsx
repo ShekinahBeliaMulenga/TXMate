@@ -1,8 +1,11 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { readJson } from "@/lib/client/read-json";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import MateProfileRequired from "@/components/student/mate-profile-required";
+import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
 import VerificationEvidence, { type EvidenceItem } from "@/components/student/verification-evidence";
 
 type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
@@ -237,6 +240,8 @@ export default function AcademicMateVerificationPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  /** True when the signed-in student has not created an Academic Mate profile yet. */
+  const [noMateProfile, setNoMateProfile] = useState(false);
   
   // Sleek Tab Navigation State
   const [activeView, setActiveView] = useState<"STATUS" | "HISTORY">("STATUS");
@@ -256,6 +261,11 @@ export default function AcademicMateVerificationPage() {
       const body = (await readJson(response)) as
         | VerificationResponse
         | { error?: string };
+
+      if (isMateProfileMissing(response.status, "error" in body ? body.error : undefined)) {
+        setNoMateProfile(true);
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(
@@ -339,16 +349,36 @@ export default function AcademicMateVerificationPage() {
     );
   }, [data]);
 
+  if (noMateProfile) {
+    return (
+      <main className="min-h-screen bg-[#f4f1ed] px-4 py-6 sm:px-6">
+        <MateProfileRequired service="verification" />
+      </main>
+    );
+  }
+
   if (loading) {
+    // Same frame as the loaded screen: the real heading, the view switch, then the status card beside a narrow side panel.
     return (
       <main className="min-h-screen bg-[#f4f1ed] antialiased">
-        <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="h-4 w-32 animate-pulse rounded bg-[#e2d9d0]" />
-          <div className="mt-5 h-9 w-72 animate-pulse rounded-lg bg-[#e2d9d0]" />
-          <div className="mt-3 h-5 w-[34rem] max-w-full animate-pulse rounded bg-[#e2d9d0]" />
-          <div className="mt-8 h-52 animate-pulse rounded-2xl border border-[#e2d9d0] bg-white" />
-          <div className="mt-6 h-80 animate-pulse rounded-2xl border border-[#e2d9d0] bg-white" />
-        </div>
+        <SkeletonRegion label="Loading your verification…" className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+          <div className="mb-6 mt-5">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Verification</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625b55] sm:text-base">
+              Verification helps students identify Academic Mates whose academic identity and profile have been reviewed by TXMate.
+            </p>
+          </div>
+          <Bone className="mx-auto mb-6 h-11 w-64 rounded-xl" />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="overflow-hidden rounded-2xl border border-[#e2d9d0] bg-white shadow-sm">
+              <div className="h-36 animate-pulse bg-[#7d1f2a]/70 motion-reduce:animate-none" aria-hidden="true" />
+              <div className="space-y-3 p-5 sm:p-7">
+                {[0, 1, 2, 3].map((row) => <div key={row} className="flex items-center gap-3"><Bone className="h-5 w-5 shrink-0 rounded-full" /><Bone className="h-4 w-64 max-w-full" /></div>)}
+              </div>
+            </div>
+            <div className="hidden h-64 rounded-2xl border border-[#e2d9d0] bg-white shadow-sm lg:block" aria-hidden="true" />
+          </div>
+        </SkeletonRegion>
       </main>
     );
   }

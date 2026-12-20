@@ -62,6 +62,12 @@ export function tabOf(session: SessionLifecycleItem, now: number): TimeStatus {
 }
 export const resolutionOf = (session: SessionLifecycleItem, now: number): ResolutionStatus => resolutionStatus(snapshotOf(session), now);
 
+/** The tabs on the Sessions page. A cancelled session never happened, so it gets its own tab instead of sitting in "Past". */
+export type SessionTab = TimeStatus | "CANCELLED";
+export function sessionTabOf(session: SessionLifecycleItem, now: number): SessionTab {
+  return resolutionOf(session, now) === "CANCELLED" ? "CANCELLED" : tabOf(session, now);
+}
+
 // ------------------------------------------------------------------------ chips
 
 const TIME_CHIP: Record<TimeStatus, { label: string; className: string }> = {
@@ -183,7 +189,7 @@ const GLYPHS = {
   x: "M6 6l12 12M18 6 6 18",
   back: "M19 12H5m6-7-7 7 7 7",
   chevronRight: "m9 6 6 6-6 6",
-  chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+  chat: "M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2ZM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1",
   clock: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   users: "M17 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11 9v-1a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   flag: "M5 21V4m0 0h11l-2 4 2 4H5",

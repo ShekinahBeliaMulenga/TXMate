@@ -4,6 +4,7 @@ import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Sheet from "./sheet";
 import GroupReschedulePanel from "./group-reschedule-panel";
+import GroupChatPanel from "./group-chat-panel";
 import GroupVenue, { type GroupVenuePayload } from "./group-venue";
 import { Avatar, CheckIcon, FlowTracker, Glyph, IconButton, PrimaryButton, formatClock, formatDateShort, formatRange, groupActionUrl, postJson, sessionActionUrl, useNow, type StepState } from "./session-ui";
 import type { GroupSheet, GroupSheetRow } from "@/lib/session-lifecycle-types";
@@ -32,12 +33,24 @@ function humanizeStatus(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * What to show under a student's name. The stored status of a session that has already ended can still say
+ * "In progress" until attendance is confirmed, which reads as if it were happening now, so say what is actually pending.
+ */
+function rowStatusLabel(row: GroupSheetRow, ended: boolean): string {
+  if (row.outcome === "VERIFIED") return "Attended";
+  if (row.outcome === "NO_SHOW") return "No show";
+  if (row.outcome === "DISPUTED") return "Attendance disputed";
+  if (ended && (row.status === "IN_PROGRESS" || row.status === "SCHEDULED")) return "Awaiting attendance";
+  return humanizeStatus(row.status);
+}
+
 function RowMark({ icon, tone, label }: { icon: "check" | "x" | "alert" | "clock"; tone: string; label: string }) {
   return <span role="img" aria-label={label} title={label} className={`flex h-9 w-9 items-center justify-center rounded-full ${tone}`}><Glyph name={icon} className="h-[18px] w-[18px]" /></span>;
 }
 
 /** The Academic Mate's list for one session slot: tick who attended, confirm once. */
-export default function GroupSheetDialog({ groupId, initialTab, onClose, onChanged }: { groupId: string; /** Which tab to open on; by default Attendance when something needs answering, otherwise Details. */ initialTab?: "details" | "attendance"; onClose: () => void; onChanged?: () => void | Promise<void> }) {
+export default function GroupSheetDialog({ groupId, initialTab, initialAction, onClose, onChanged }: { groupId: string; /** Which tab to open on; by default Attendance when something needs answering, otherwise Details. */ initialTab?: "details" | "attendance"; /** Open straight into changing the venue or moving the students, for links that mean exactly that. */ initialAction?: "venue" | "reschedule"; onClose: () => void; onChanged?: () => void | Promise<void> }) {
   const now = useNow(15_000);
   const [sheet, setSheet] = useState<GroupSheet | null>(null);
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -45,7 +58,7 @@ export default function GroupSheetDialog({ groupId, initialTab, onClose, onChang
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const [moving, setMoving] = useState(false);
+  const [moving, setMoving] = useState(initialAction === "reschedule");
   const [query, setQuery] = useState("");
   // Which part of the pop-up is showing. Chosen once on the first load, then left to the Academic Mate.
   const [tab, setTab] = useState<"details" | "attendance" | null>(null);
@@ -68,7 +81,7 @@ export default function GroupSheetDialog({ groupId, initialTab, onClose, onChang
     } catch (err) {
       if (!signal?.aborted) setError(err instanceof Error ? err.message : "We couldn't load the list.");
     }
-  }, [groupId]);
+  }, [groupId, initialTab]);
 
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
   useEffect(() => {
@@ -163,7 +176,7 @@ export default function GroupSheetDialog({ groupId, initialTab, onClose, onChang
         <div className="pr-12">
           <h2 className="text-lg font-semibold leading-6 sm:text-xl">{sheet.course.name}</h2>
           <p className="mt-0.5 text-xs text-[#756b65]">{sheet.course.code} · {formatDateShort(sheet.scheduledStart)} · <span className="tabular-nums">{formatRange(sheet.scheduledStart, sheet.scheduledEnd)}</span></p>
-          <GroupVenue sheet={sheet} busy={busy} onSend={sendVenue} />
+          <GroupVenue sheet={sheet} busy={busy} onSend={sendVenue} startEditing={initialAction === "venue"} />
         </div>
         <div role="tablist" aria-label="Session sections" className="mt-3 grid grid-cols-2 gap-0.5 rounded-lg bg-[#efeae5] p-0.5">
           {([["details", "Details", "list"], ["attendance", "Attendance", "check"]] as const).map(([id, label, icon]) => (
@@ -195,6 +208,8 @@ export default function GroupSheetDialog({ groupId, initialTab, onClose, onChang
               ))}
             </dl>
 
+          <GroupChatPanel groupId={groupId} chat={sheet.chat} onChanged={() => load()} />
+
           {movable.length > 0 && (
             <button type="button" onClick={() => setMoving(true)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#ded4cd] bg-white px-4 text-[13px] font-semibold text-[#7d1f2a] transition hover:bg-[#faf7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
               <Glyph name="clock" className="h-4 w-4" />Move students to a new time
@@ -208,7 +223,7 @@ export default function GroupSheetDialog({ groupId, initialTab, onClose, onChang
                 <Avatar name={row.studentName} image={row.studentImage} size={28} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold leading-5">{row.studentName}</p>
-                  <p className="text-[11px] leading-4 text-[#9a8e86]">{humanizeStatus(row.status)}</p>
+                  <p className="text-[11px] leading-4 text-[#9a8e86]">{rowStatusLabel(row, phase === "Past")}</p>
                 </div>
                 {/* Opens this student's own session pop-up, which has Message and Reschedule. Closing it returns here. */}
                 <IconButton icon="list" label={`Session details for ${row.studentName}`} href={`/student/sessions?session=${encodeURIComponent(row.sessionId)}&from=${encodeURIComponent(sheet.id)}`} className="h-9! w-9! shrink-0 text-[#7d1f2a]!" />

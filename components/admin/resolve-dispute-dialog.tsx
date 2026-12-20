@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { DisputeItem, DisputeOutcome } from "@/lib/admin/dispute-types";
 import { NOTE_MAX, NOTE_MIN } from "@/lib/admin/dispute-types";
+import { redirectToAdminSignIn } from "./api-client";
 
 const OPTIONS: ReadonlyArray<{ value: DisputeOutcome; title: string; detail: string }> = [
   { value: "COMPLETED", title: "The session took place", detail: "Marks it completed for both people." },
@@ -40,7 +41,7 @@ export default function ResolveDisputeDialog({ item, onClose, onResolved }: { it
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
       if (response.status === 401) {
-        window.location.assign("/admin/login?expired=1");
+        redirectToAdminSignIn();
         return;
       }
       if (!response.ok) {

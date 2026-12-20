@@ -83,6 +83,8 @@ export type GroupSheet = {
   rows: GroupSheetRow[];
   actions: { attendance: boolean; completion: boolean };
   detailUrl: string;
+  /** The group chat the Academic Mate may start or open. `suggested` is the platform's nudge; it never starts one. */
+  chat: { id: string | null; studentsCanPost: boolean; open: boolean; suggested: boolean; liveStudents: number };
 };
 export type SessionLifecycleApiResponse = {
   session?: SessionLifecycleItem;

@@ -48,6 +48,12 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const query = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
     const enrolledCourseIds = [...new Set(student.courses.map((course) => course.courseId))];
+    // The help assistant asks for the mates of one course the student takes. A course they do not take gives no results.
+    const requestedCourseId = (url.searchParams.get("courseId") ?? "").trim().slice(0, 100);
+    const scopedCourseId = requestedCourseId && enrolledCourseIds.includes(requestedCourseId) ? requestedCourseId : null;
+    if (requestedCourseId && !scopedCourseId) {
+      return NextResponse.json({ academicMates: [], matchedCourses: [], mode: "suggestions", truncated: false });
+    }
 
     // Empty search: show recommendations only for enrolled/repeating courses.
     // Non-empty search: search all eligible offerings at the student's university.
@@ -60,7 +66,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const searchConditions = query
+    const searchConditions = query && !scopedCourseId
       ? {
           OR: [
             { course: { code: { contains: query, mode: "insensitive" as const } } },
@@ -111,7 +117,7 @@ export async function GET(request: Request) {
             },
           ],
         }
-      : { courseId: { in: enrolledCourseIds } };
+      : { courseId: scopedCourseId ?? { in: enrolledCourseIds } };
 
     const found = await prisma.mateOffering.findMany({
       where: {
@@ -158,6 +164,8 @@ export async function GET(request: Request) {
             user: { select: { id: true, name: true, image: true } },
             studentProfile: {
               select: {
+                status: true,
+                graduationYear: true,
                 programme: {
                   select: {
                     department: { select: { id: true, code: true, name: true } },
@@ -276,7 +284,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       academicMates,
       matchedCourses,
-      mode: query ? "search" : "suggestions",
+      mode: query && !scopedCourseId ? "search" : "suggestions",
       truncated,
     });
   } catch (error) {

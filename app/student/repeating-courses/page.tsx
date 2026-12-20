@@ -2,6 +2,8 @@
 
 import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SelectSheet from "@/components/student/select-sheet";
+import { Spinner } from "@/components/ui/spinner";
 
 type Course = {
   id: string;
@@ -469,64 +471,55 @@ export default function RepeatingCoursesPage() {
               <label htmlFor="academic-year-filter" className={labelClass}>
                 Academic year
               </label>
-              <select
+              <SelectSheet
                 id="academic-year-filter"
+                label="Academic year"
                 value={selectedYearId}
-                onChange={(event) => {
-                  const value = event.target.value;
+                onChange={(value) => {
                   setSelectedYearId(value);
                   setFilter(DEFAULT_FILTER);
                   setNotice("");
                   setError(null);
                   void loadCourses(value);
                 }}
+                options={(data?.academicYears ?? []).map((year) => ({ value: year.id, label: `${year.name}${year.isCurrent ? " (Current)" : ""}` }))}
                 disabled={!data}
                 className={fieldClass}
-              >
-                {(data?.academicYears ?? []).map((year) => (
-                  <option key={year.id} value={year.id}>
-                    {year.name}
-                    {year.isCurrent ? " (Current)" : ""}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label htmlFor="programme-year-filter" className={labelClass}>
                 Programme year
               </label>
-              <select
+              <SelectSheet
                 id="programme-year-filter"
+                label="Programme year"
                 value={selectedProgrammeYear}
-                onChange={(event) => setSelectedProgrammeYear(event.target.value)}
+                onChange={setSelectedProgrammeYear}
+                options={[{ value: "ALL", label: "All years" }, ...(data?.programmeYears ?? []).map((year) => ({ value: String(year), label: `Year ${year}` }))]}
                 className={fieldClass}
-              >
-                <option value="ALL">All years</option>
-                {(data?.programmeYears ?? []).map((year) => (
-                  <option key={year} value={String(year)}>
-                    Year {year}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label htmlFor="course-sort" className={labelClass}>
                 Sort by
               </label>
-              <select
+              <SelectSheet
                 id="course-sort"
+                label="Sort courses"
                 value={sort}
-                onChange={(event) => setSort(event.target.value as SortOption)}
+                onChange={setSort}
+                options={[
+                  { value: "COURSE_ASC", label: "Course code: A to Z" },
+                  { value: "COURSE_DESC", label: "Course code: Z to A" },
+                  { value: "NAME_ASC", label: "Course name" },
+                  { value: "SEMESTER_ASC", label: "Semester" },
+                  { value: "STATUS", label: "Status" },
+                ]}
                 className={fieldClass}
-              >
-                <option value="COURSE_ASC">Course code: A to Z</option>
-                <option value="COURSE_DESC">Course code: Z to A</option>
-                <option value="NAME_ASC">Course name</option>
-                <option value="SEMESTER_ASC">Semester</option>
-                <option value="STATUS">Status</option>
-              </select>
+              />
             </div>
           </div>
         </section>
@@ -744,7 +737,7 @@ export default function RepeatingCoursesPage() {
           >
             <span>
               {loading
-                ? "Loading..."
+                ? <span className="inline-flex items-center gap-2"><Spinner size={14} />Loading</span>
                 : data
                   ? `Showing ${filteredCourses.length} of ${counts.ALL} courses`
                   : "Not available"}

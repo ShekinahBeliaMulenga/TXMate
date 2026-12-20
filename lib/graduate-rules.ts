@@ -57,3 +57,26 @@ export function finalProgrammeYear<T extends { yearNumber: number }>(years: T[])
 export function zambiaYear(now: Date): number {
   return new Date(now.getTime() + 2 * 3_600_000).getUTCFullYear();
 }
+
+/** Finished the programme: either already graduated, or results out and waiting for the ceremony. */
+export function isGraduateStatus(status: string | null | undefined): status is "GRADUATED" | "COMPLETED" {
+  return status === "GRADUATED" || status === "COMPLETED";
+}
+
+/**
+ * The label shown next to a mate who has finished the programme: "Graduate" or "Awaiting graduation"; null for everyone else.
+ * It names the recorded status only. The year is something the person typed in, and "expected 2027" can be out of date
+ * by the time someone reads it, so it lives in `graduateTitle` (the hover text) and never headlines the profile.
+ */
+export function graduateLabel(status: string | null | undefined): string | null {
+  if (status === "GRADUATED") return "Graduate";
+  if (status === "COMPLETED") return "Awaiting graduation";
+  return null;
+}
+
+/** The longer wording for a hover title, with the year the person gave. Null when there is nothing to say. */
+export function graduateTitle(status: string | null | undefined, graduationYear: number | null | undefined): string | null {
+  if (status === "GRADUATED") return graduationYear ? `Graduated in ${graduationYear}` : "Has graduated";
+  if (status === "COMPLETED") return graduationYear ? `Finished the programme; expects to graduate in ${graduationYear}` : "Finished the programme; waiting to graduate";
+  return null;
+}

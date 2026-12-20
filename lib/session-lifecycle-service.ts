@@ -31,6 +31,7 @@ import {
 } from "@/lib/session-lifecycle-rules";
 import { SESSION_SELECT, type SessionRecord } from "@/lib/session-lifecycle-serialize";
 import type { GroupSheet, GroupSheetRow } from "@/lib/session-lifecycle-types";
+import { getGroupChatSummary } from "@/lib/group-chat-service";
 
 type Db = typeof prisma;
 type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
@@ -412,6 +413,16 @@ async function loadGroupMembers(db: Pick<Db, "tutoringSession">, group: { id: st
   return members.filter((member) => !isCancelled(recordSnapshot(member)));
 }
 
+/** The place most of the group is set to, preferring a real venue over the placeholder. Normally everyone shares one. */
+function commonVenue(locations: string[]): string {
+  const counts = new Map<string, number>();
+  for (const location of locations) counts.set(location, (counts.get(location) ?? 0) + (location === DEFAULT_MEETING_LOCATION ? 0.5 : 1));
+  let best = DEFAULT_MEETING_LOCATION;
+  let bestCount = 0;
+  for (const [location, count] of counts) if (count > bestCount) { best = location; bestCount = count; }
+  return best;
+}
+
 export async function getGroupSheet(groupId: string, userId: string, now = new Date()): Promise<GroupSheet | null> {
   const group = await prisma.sessionGroup.findUnique({
     where: { id: groupId },
@@ -419,6 +430,7 @@ export async function getGroupSheet(groupId: string, userId: string, now = new D
   });
   if (!group || group.offering.academicMateProfile.userId !== userId) return null;
   const members = await loadGroupMembers(prisma, group);
+  const chat = await getGroupChatSummary(group.id);
   const nowMs = now.getTime();
   const rows: GroupSheetRow[] = members.map((member) => {
     const snapshot = recordSnapshot(member);
@@ -445,7 +457,7 @@ export async function getGroupSheet(groupId: string, userId: string, now = new D
     course: group.offering.course,
     scheduledStart: group.scheduledStart.toISOString(),
     scheduledEnd: group.scheduledEnd.toISOString(),
-    meetingLocation: members[0]?.meetingLocation ?? DEFAULT_MEETING_LOCATION,
+    meetingLocation: commonVenue(members.map((member) => member.meetingLocation)),
     recurring: members.some((member) => member.request.arrangementType === "RECURRING"),
     attendanceOpensAt: new Date(attendanceOpensAt("ACADEMIC_MATE", group.scheduledStart.getTime(), group.scheduledEnd.getTime())).toISOString(),
     attendanceSubmittedAt: group.mateAttendanceSubmittedAt?.toISOString() ?? null,
@@ -453,6 +465,7 @@ export async function getGroupSheet(groupId: string, userId: string, now = new D
     rows,
     actions: { attendance: rows.some((row) => row.answerable), completion: rows.some((row) => row.completionEligible) },
     detailUrl: groupUrl(group.id),
+    chat: { id: chat.chat?.id ?? null, studentsCanPost: chat.chat?.studentsCanPost ?? true, open: chat.open, suggested: chat.suggested, liveStudents: chat.liveStudents },
   };
 }
 
@@ -534,6 +547,18 @@ const DAY = new Intl.DateTimeFormat("en-ZM", { weekday: "short", day: "numeric",
 const isOpenSession = (record: SessionRecord) => (OPEN_STATUSES as readonly string[]).includes(record.status) && record.scheduledEnd.getTime() > Date.now();
 const venueClosedMessage = "This session has ended or been cancelled, so its venue can't be changed.";
 
+/**
+ * Everyone still ahead of us in the same slot: the same course offering at the same start time.
+ * The Academic Mate is in one place, so the whole slot shares one meeting place.
+ */
+async function openSlotOf(tx: Tx, record: SessionRecord) {
+  const live = { status: "ACCEPTED" as const, arrangementStatus: { in: ["ACTIVE", "PAUSED"] as ("ACTIVE" | "PAUSED")[] }, offeringId: record.request.offeringId };
+  return tx.tutoringSession.findMany({
+    where: { scheduledStart: record.scheduledStart, status: { in: [...OPEN_STATUSES] }, scheduledEnd: { gt: new Date() }, request: { is: live } },
+    select: { id: true, meetingLocation: true, request: { select: { studentProfile: { select: { userId: true } } } } },
+  });
+}
+
 /** Mate: set the venue for this slot (every student the mate teaches at the same time), optionally for future weekly sessions too. */
 export async function setSessionVenue(input: { sessionId: string; userId: string; location: string; alsoFuture?: boolean }): Promise<ActionResult> {
   const checked = checkVenue(input.location);
@@ -547,12 +572,7 @@ export async function setSessionVenue(input: { sessionId: string; userId: string
     if (role !== "ACADEMIC_MATE") return fail(403, "Only the Academic Mate sets the venue. You can suggest one instead.");
     if (!isOpenSession(record)) return fail(409, venueClosedMessage);
 
-    const offeringId = record.request.offeringId;
-    const live = { status: "ACCEPTED" as const, arrangementStatus: { in: ["ACTIVE", "PAUSED"] as ("ACTIVE" | "PAUSED")[] }, offeringId };
-    const slot = await tx.tutoringSession.findMany({
-      where: { scheduledStart: record.scheduledStart, status: { in: [...OPEN_STATUSES] }, scheduledEnd: { gt: new Date() }, request: { is: live } },
-      select: { id: true, meetingLocation: true, request: { select: { studentProfile: { select: { userId: true } } } } },
-    });
+    const slot = await openSlotOf(tx, record);
     if (!slot.some((row) => row.id === record.id)) return fail(409, venueClosedMessage);
     if (slot.every((row) => row.meetingLocation === location)) return { ok: true, message: "That is already the venue.", changed: false };
 
@@ -625,7 +645,7 @@ export async function suggestSessionVenue(input: { sessionId: string; userId: st
   }, { timeout: 15_000 });
 }
 
-/** Mate: accept or decline the student's suggestion. Accepting applies to that student's session only. */
+/** Mate: accept or decline the student's suggestion. Accepting sets the place for the whole slot, since everyone meets in one place. */
 export async function answerVenueSuggestion(input: { sessionId: string; userId: string; action: "ACCEPT" | "DECLINE" }): Promise<ActionResult> {
   const now = new Date();
   return prisma.$transaction(async (tx) => {
@@ -644,6 +664,28 @@ export async function answerVenueSuggestion(input: { sessionId: string; userId: 
     });
     if (claim.count !== 1) return fail(409, "This suggestion just changed. Please refresh and try again.");
 
+    // The rest of the slot meets in the same place, so they get it too, and are told.
+    let others = 0;
+    if (accept) {
+      const rest = (await openSlotOf(tx, record)).filter((row) => row.id !== record.id);
+      if (rest.length > 0) {
+        const moved = await tx.tutoringSession.updateMany({
+          where: { id: { in: rest.map((row) => row.id) }, status: { in: [...OPEN_STATUSES] }, scheduledEnd: { gt: new Date() }, ...LIVE_ARRANGEMENT },
+          data: { meetingLocation: suggested, suggestedLocation: null, suggestedLocationAt: null },
+        });
+        others = moved.count;
+        const mateLabel = record.request.offering.academicMateProfile.user.name || "Your Academic Mate";
+        await notifyOnce(tx, rest.filter((row) => row.meetingLocation !== suggested).map((row) => ({
+          userId: row.request.studentProfile.userId,
+          dedupeKey: `venue:set:${row.id}:${now.getTime()}`,
+          title: "Meeting place set",
+          body: `${mateLabel} set the venue for ${courseLabel(record)} on ${DAY.format(record.scheduledStart)}: ${suggested}.`,
+          url: sessionUrl(row.id),
+          data: { sessionId: row.id },
+        })));
+      }
+    }
+
     const student = record.request.studentProfile;
     const mateName = record.request.offering.academicMateProfile.user.name || "Your Academic Mate";
     await notifyOnce(tx, [{
@@ -656,6 +698,6 @@ export async function answerVenueSuggestion(input: { sessionId: string; userId: 
       url: sessionUrl(record.id),
       data: { sessionId: record.id },
     }]);
-    return { ok: true, changed: true, message: accept ? "Suggestion accepted. The venue is updated." : "Suggestion declined." };
+    return { ok: true, changed: true, message: accept ? (others > 0 ? `Suggestion accepted. The venue is updated for all ${others + 1} students in this slot.` : "Suggestion accepted. The venue is updated.") : "Suggestion declined." };
   }, { timeout: 15_000 });
 }

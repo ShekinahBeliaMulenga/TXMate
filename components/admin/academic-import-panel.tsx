@@ -3,8 +3,10 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { IMPORT_MAX_CHARS, IMPORT_TEMPLATE, validateImport, type ImportProblem } from "@/lib/admin/academic-import-rules";
 import type { ImportSummary, Rename } from "@/lib/admin/academic-import";
+import PopupSelect from "@/components/ui/popup-select";
 import { GhostButton, PrimaryButton } from "./admin-controls";
 import { FOCUS } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 type Preview = { summary: ImportSummary; renames: Rename[]; sample: Array<{ line: number; school: string; programme: string; status: "new" | "update" }> };
 
@@ -54,7 +56,7 @@ export default function AcademicImportPanel({ universityId, universityName, onIm
         body: JSON.stringify({ csv, dryRun, defaultDuration: defaultDuration === "" ? null : Number(defaultDuration) }),
       });
       if (response.status === 401) {
-        window.location.assign("/admin/login?expired=1");
+        redirectToAdminSignIn();
         return;
       }
       const data = (await response.json().catch(() => ({}))) as { error?: string; problems?: ImportProblem[]; summary?: ImportSummary; sample?: Preview["sample"]; renames?: Rename[] };
@@ -91,10 +93,10 @@ export default function AcademicImportPanel({ universityId, universityName, onIm
       </div>
       <label className="flex flex-wrap items-center gap-2 text-[13px] text-[#4e4742]">
         <span>Duration for rows that leave it blank</span>
-        <select value={defaultDuration} onChange={(event) => { setDefaultDuration(event.target.value); setPreview(null); setConfirmed(false); }} className={`h-9 rounded-md border border-[#d9d3cc] bg-white px-2 text-sm ${FOCUS}`}>
+        <PopupSelect label="Duration for rows that leave it blank" value={defaultDuration} onChange={(event) => { setDefaultDuration(event.target.value); setPreview(null); setConfirmed(false); }} className={`h-9 rounded-md border border-[#d9d3cc] bg-white px-2 text-sm ${FOCUS}`}>
           <option value="">Unknown (create no years)</option>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((years) => <option key={years} value={years}>{years} {years === 1 ? "year" : "years"}</option>)}
-        </select>
+        </PopupSelect>
       </label>
       <label className="block">
         <span className="sr-only">CSV contents</span>

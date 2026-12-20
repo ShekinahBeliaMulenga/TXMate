@@ -1,3 +1,4 @@
+import { mateStatusTone, studentStatusTone } from "@/lib/status-dot";
 import { triggerSessionLifecycle } from "@/lib/session-lifecycle-trigger";
 import { expireStaleForUser } from "@/lib/arrangement-expiry";
 import { NextResponse } from "next/server";
@@ -42,6 +43,7 @@ export async function GET() {
             studentProfile: {
               select: {
                 userId: true,
+                status: true,
                 user: { select: { name: true, image: true } },
               },
             },
@@ -51,6 +53,8 @@ export async function GET() {
                 academicMateProfile: {
                   select: {
                     userId: true,
+                    status: true,
+                    studentProfile: { select: { status: true } },
                     user: { select: { name: true, image: true } },
                   },
                 },
@@ -158,6 +162,9 @@ export async function GET() {
         arrangementType: request.arrangementType,
         otherUserName: otherUser.name || "TXMate member",
         otherUserImage: otherUser.image,
+        otherUserTone: isStudent
+          ? mateStatusTone(request.offering.academicMateProfile.status, request.offering.academicMateProfile.studentProfile?.status)
+          : studentStatusTone(request.studentProfile.status),
         courseName: request.offering.course.name,
         studentMessagingEnabled: conversation.studentMessagingEnabled,
         unreadCount: unreadByConversation.get(conversation.id) ?? 0,

@@ -230,15 +230,23 @@ model User {
   updatedAt                     DateTime
   username                      String?                    @unique
   anonymisedAt                  DateTime?
+  /// When the person last opened the notifications page. Notifications newer than this still count toward the badge.
+  notificationsSeenAt           DateTime?
   supportCasesAbout             SupportCase[]              @relation("SupportCaseSubject")
+  supportCasesReported          SupportCase[]              @relation("SupportCaseReporter")
   sessions                      Session[]
   accounts                      Account[]
   studentProfile                StudentProfile?            @relation("UserStudentProfile")
   academicMate                  AcademicMateProfile?       @relation("UserAcademicMateProfile")
   adminProfile                  AdminProfile?              @relation("UserAdminProfile")
   notifications                 Notification[]             @relation("UserNotifications")
+  attendanceCertificates        AttendanceCertificate[]
+  statusRequests                StudentStatusRequest[]
   sentMessages                  Message[]                  @relation("UserSentMessages")
   conversationReads             ConversationRead[]
+  groupMessagesSent             GroupMessage[]             @relation("UserSentGroupMessages")
+  groupChatsCreated             GroupChat[]                @relation("UserCreatedGroupChats")
+  groupChatReads                GroupChatRead[]
   reviewsWritten                Review[]                   @relation("UserReviewsWritten")
   paymentsMade                  Payment[]                  @relation("UserPaymentsMade")
   subscriptions                 UserSubscription[]
@@ -506,6 +514,7 @@ model StudentProfile {
   courses           StudentCourse[]
   requests          MateRequest[]
   academicMate      AcademicMateProfile? @relation("StudentProfileAcademicMate")
+  statusRequests    StudentStatusRequest[]
 
   @@unique([universityId, studentId])
   @@unique([id, universityId])
@@ -867,6 +876,7 @@ model SessionGroup {
   updatedAt                       DateTime          @updatedAt
   offering                        MateOffering      @relation(fields: [offeringId], references: [id], onDelete: Restrict)
   sessions                        TutoringSession[]
+  chat                            GroupChat?
 
   @@unique([offeringId, scheduledStart, scheduledEnd])
   @@index([scheduledStart])
@@ -970,12 +980,92 @@ model Message {
   body           String
   readAt         DateTime?
   createdAt      DateTime     @default(now())
+  /// Set when the sender changes the text (allowed for a short time after sending).
+  editedAt       DateTime?
+  /// The message this one answers, when the sender chose "Reply".
+  replyToId      String?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderUser     User         @relation("UserSentMessages", fields: [senderUserId], references: [id], onDelete: Restrict)
+  edits          MessageEdit[]
+  replyTo        Message?     @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]    @relation("MessageReplies")
 
   @@index([conversationId, createdAt])
+  @@index([replyToId])
   @@index([senderUserId])
   @@index([body(ops: raw("gin_trgm_ops"))], type: Gin, map: "Message_body_trgm_idx")
+}
+
+/// The text a message had before each edit, kept so a dispute can be checked. Not shown to the other participant.
+model MessageEdit {
+  id           String   @id @default(uuid())
+  messageId    String
+  previousBody String
+  editedAt     DateTime @default(now())
+  message      Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, editedAt])
+}
+
+/// A shared chat for the students of one session group and their Academic Mate. Only the Academic Mate starts it.
+/// It is open while any session in the group is still scheduled or in progress, then becomes read-only.
+model GroupChat {
+  id              String         @id @default(uuid())
+  groupId         String         @unique
+  createdByUserId String
+  /// When false only the Academic Mate can post, which makes the chat an announcement board.
+  studentsCanPost Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  group           SessionGroup   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy       User           @relation("UserCreatedGroupChats", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  messages        GroupMessage[]
+  reads           GroupChatRead[]
+}
+
+model GroupMessage {
+  id           String    @id @default(uuid())
+  chatId       String
+  senderUserId String
+  body         String
+  /// True when the Academic Mate marked the message as an announcement. It is highlighted for the students.
+  announcement Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  editedAt     DateTime?
+  /// The message this one answers, when the sender chose "Reply".
+  replyToId    String?
+  chat         GroupChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderUser   User      @relation("UserSentGroupMessages", fields: [senderUserId], references: [id], onDelete: Restrict)
+  edits        GroupMessageEdit[]
+  replyTo      GroupMessage?  @relation("GroupMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      GroupMessage[] @relation("GroupMessageReplies")
+
+  @@index([chatId, createdAt])
+  @@index([replyToId])
+  @@index([senderUserId])
+}
+
+/// The earlier text of an edited group message, kept the same way MessageEdit keeps one-to-one history.
+model GroupMessageEdit {
+  id           String       @id @default(uuid())
+  messageId    String
+  previousBody String
+  editedAt     DateTime     @default(now())
+  message      GroupMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, editedAt])
+}
+
+model GroupChatRead {
+  id         String    @id @default(cuid())
+  chatId     String
+  userId     String
+  lastReadAt DateTime  @default(now())
+  chat       GroupChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@index([userId])
 }
 
 model Notification {
@@ -1151,6 +1241,7 @@ model AdminProfile {
   resolvedAttendances               Attendance[]               @relation("AdminResolvedAttendance")
   reviewedAcademicMateVerifications AcademicMateVerification[] @relation("AdminReviewedAcademicMateVerifications")
   reviewedEvidence                  AcademicMateEvidence[]     @relation("AdminReviewedEvidence")
+  reviewedStatusRequests            StudentStatusRequest[]     @relation("AdminReviewedStatusRequests")
   auditLogs                         AdminAuditLog[]            @relation("AdminAuditLogs")
   assignedSupportCases              SupportCase[]              @relation("AdminAssignedCases")
   twoFactor                         AdminTwoFactor?
@@ -1199,6 +1290,10 @@ model SupportCase {
   id               String              @id @default(uuid())
   universityId     String?
   subjectUserId    String?
+  /// The student who sent this in from the app's Help page; null for cases an admin opened. Only the reporter sees the case.
+  reporterUserId   String?
+  /// True while the student's latest message has not been answered. Lets admins see and filter what needs a reply.
+  awaitingAdminReply Boolean           @default(false)
   category         SupportCaseCategory @default(OTHER)
   priority         SupportCasePriority @default(NORMAL)
   status           SupportCaseStatus   @default(OPEN)
@@ -1212,12 +1307,14 @@ model SupportCase {
   resolvedAt       DateTime?
   university       University?         @relation(fields: [universityId], references: [id], onDelete: SetNull)
   subjectUser      User?               @relation("SupportCaseSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  reporter         User?               @relation("SupportCaseReporter", fields: [reporterUserId], references: [id], onDelete: SetNull)
   assignedAdmin    AdminProfile?       @relation("AdminAssignedCases", fields: [assignedAdminId], references: [id], onDelete: SetNull)
   notes            SupportCaseNote[]
 
   @@index([status, priority, createdAt])
   @@index([universityId, status])
   @@index([subjectUserId])
+  @@index([reporterUserId, createdAt])
   @@index([assignedAdminId, status])
 }
 
@@ -1226,6 +1323,10 @@ model SupportCaseNote {
   caseId     String
   authorName String
   body       String
+  /// True for a reply the reporter can read. Other notes are internal to admins.
+  visibleToReporter Boolean @default(false)
+  /// True when the reporter wrote it (a follow-up from the Help page).
+  fromReporter      Boolean @default(false)
   createdAt  DateTime    @default(now())
   supportCase SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
 
@@ -1269,4 +1370,88 @@ model AdminSessionMfa {
   /// TOTP or BACKUP
   method     String
   session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+enum AttendanceCertificateRole {
+  STUDENT
+  ACADEMIC_MATE
+}
+
+/// One downloaded attendance report (PDF or CSV). The code printed on the file lets anyone check, on the public verify page,
+/// that TXMate issued it and see the headline figures recorded at that moment. Revoked rows stay so the code keeps answering.
+model AttendanceCertificate {
+  id          String                    @id @default(uuid())
+  /// Stored without dashes or the TXM prefix, for example "K7MQ4R2XWZ9B".
+  code        String                    @unique
+  userId      String
+  role        AttendanceCertificateRole
+  /// The person's name when the report was made; replaced when the account is anonymised.
+  holderName  String
+  periodLabel String
+  /// Null when the period has no start or no end (for example "All time").
+  periodFrom  DateTime?
+  periodTo    DateTime?
+  /// "PDF" or "CSV".
+  format      String
+  /// Total, completed, no-show, cancelled, attendance rate and hours completed, as printed on the report.
+  figures     Json
+  issuedAt    DateTime                  @default(now())
+  revokedAt   DateTime?
+  user        User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, issuedAt])
+}
+
+enum StatusRequestState {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A student asking to be shown as awaiting graduation or as a graduate. An admin reads the proof and decides; the
+/// student's status only changes on approval.
+model StudentStatusRequest {
+  id                String             @id @default(uuid())
+  studentProfileId  String
+  userId            String
+  fromStatus        StudentStatus
+  toStatus          StudentStatus
+  /// The year they expect to graduate (awaiting graduation) or graduated in (graduate).
+  graduationYear    Int
+  note              String?
+  state             StatusRequestState @default(PENDING)
+  /// Equals studentProfileId while the request is open and is cleared on any decision, so the database itself allows
+  /// only one open request per student.
+  openKey           String?            @unique
+  decisionReason    String?
+  reviewedByAdminId String?
+  reviewedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  studentProfile    StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedByAdmin   AdminProfile?      @relation("AdminReviewedStatusRequests", fields: [reviewedByAdminId], references: [id], onDelete: SetNull)
+  evidence          StudentStatusEvidence[]
+
+  @@index([state, createdAt])
+  @@index([studentProfileId, createdAt])
+}
+
+/// A proof document attached to a status request. Stored in private storage; deleted after `purgeAfter`.
+model StudentStatusEvidence {
+  id          String               @id @default(uuid())
+  requestId   String
+  kind        EvidenceKind
+  storageKey  String               @unique
+  contentType String
+  sizeBytes   Int
+  sha256      String
+  purgeAfter  DateTime?
+  createdAt   DateTime             @default(now())
+  request     StudentStatusRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, sha256])
+  @@index([requestId])
+  @@index([purgeAfter])
 }

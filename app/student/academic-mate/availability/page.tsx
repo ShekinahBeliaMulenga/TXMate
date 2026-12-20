@@ -1,7 +1,13 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { readJsonOrError } from "@/lib/client/read-json";
+import SelectSheet from "@/components/student/select-sheet";
+import ConfirmSheet from "@/components/student/confirm-sheet";
+import MateProfileRequired from "@/components/student/mate-profile-required";
+import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
 
 type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
@@ -113,14 +119,6 @@ function getBrowserTimezone(): string {
   }
 }
 
-async function readJson<T>(response: Response): Promise<ApiResponse<T>> {
-  try {
-    return (await response.json()) as ApiResponse<T>;
-  } catch {
-    return { error: "The server returned an unexpected response." };
-  }
-}
-
 export default function AcademicMateAvailabilityPage() {
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [availability, setAvailability] = useState<Availability[]>([]);
@@ -129,6 +127,10 @@ export default function AcademicMateAvailabilityPage() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  /** True when the signed-in student has not created an Academic Mate profile yet. */
+  const [noMateProfile, setNoMateProfile] = useState(false);
+  /** The time slot the person is being asked to confirm deleting. */
+  const [deleteTarget, setDeleteTarget] = useState<Availability | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [view, setView] = useState<View>("schedule");
@@ -191,9 +193,13 @@ export default function AcademicMateAvailabilityPage() {
         fetch("/api/student/academic-mate/availability", { credentials: "include", cache: "no-store" }),
       ]);
 
-      const offeringsJson = await readJson<Offering[]>(offeringsResponse);
-      const availabilityJson = await readJson<Availability[]>(availabilityResponse);
+      const offeringsJson = await readJsonOrError<ApiResponse<Offering[]>>(offeringsResponse);
+      const availabilityJson = await readJsonOrError<ApiResponse<Availability[]>>(availabilityResponse);
 
+      if (isMateProfileMissing(offeringsResponse.status, offeringsJson.error) || isMateProfileMissing(availabilityResponse.status, availabilityJson.error)) {
+        setNoMateProfile(true);
+        return;
+      }
       if (!offeringsResponse.ok) throw new Error(offeringsJson.error || "Failed to load your offerings.");
       if (!availabilityResponse.ok) throw new Error(availabilityJson.error || "Failed to load your availability.");
 
@@ -291,7 +297,7 @@ export default function AcademicMateAvailabilityPage() {
         credentials: "include",
         body: JSON.stringify(payload),
       });
-      const json = await readJson<Availability>(response);
+      const json = await readJsonOrError<ApiResponse<Availability>>(response);
       if (!response.ok) throw new Error(json.error || json.message || "Failed to save availability.");
 
       await loadData(false);
@@ -318,7 +324,7 @@ export default function AcademicMateAvailabilityPage() {
         credentials: "include",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
-      const json = await readJson<Availability>(response);
+      const json = await readJsonOrError<ApiResponse<Availability>>(response);
       if (!response.ok) throw new Error(json.error || json.message || "Failed to update availability.");
 
       setAvailability((current) =>
@@ -331,17 +337,11 @@ export default function AcademicMateAvailabilityPage() {
     }
   }
 
+  function deleteCourseCode(item: Availability) {
+    return item.mateOffering?.course?.code ?? offerings.find((offering) => offering.id === item.mateOfferingId)?.course.code ?? "this course";
+  }
+
   async function handleDelete(item: Availability) {
-    const courseCode =
-      item.mateOffering?.course?.code ??
-      offerings.find((offering) => offering.id === item.mateOfferingId)?.course.code ??
-      "this course";
-
-    const confirmed = window.confirm(
-      `Delete the ${getDayLabel(item.day)} ${formatTime(item.startMinute)} availability for ${courseCode}?`
-    );
-    if (!confirmed) return;
-
     setError("");
     setSuccess("");
     setDeletingId(item.id);
@@ -351,10 +351,11 @@ export default function AcademicMateAvailabilityPage() {
         method: "DELETE",
         credentials: "include",
       });
-      const json = await readJson<unknown>(response);
+      const json = await readJsonOrError<ApiResponse<unknown>>(response);
       if (!response.ok) throw new Error(json.error || json.message || "Failed to delete availability.");
 
       setAvailability((current) => current.filter((entry) => entry.id !== item.id));
+      setDeleteTarget(null);
       if (editingId === item.id) resetForm();
       setSuccess("Availability deleted.");
     } catch (err) {
@@ -364,17 +365,39 @@ export default function AcademicMateAvailabilityPage() {
     }
   }
 
-  if (loading) {
+  if (noMateProfile) {
     return (
-      <main className="min-h-screen bg-[#f4f1ed] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="h-5 w-40 animate-pulse rounded bg-[#e8e0d8]" />
-          <div className="mt-6 h-8 w-56 animate-pulse rounded bg-[#e8e0d8]" />
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="h-72 animate-pulse rounded-xl border border-[#e2d9d0] bg-white" />
-            <div className="h-96 animate-pulse rounded-xl border border-[#e2d9d0] bg-white" />
+      <main className="min-h-screen bg-[#f4f1ed] px-4 py-6 sm:px-6">
+        <MateProfileRequired service="availability" />
+      </main>
+    );
+  }
+
+  if (loading) {
+    // Same frame as the loaded screen: the real heading, the tab bar, then grouped schedule cards.
+    return (
+      <main className="min-h-screen bg-[#f4f1ed] text-[#282321]">
+        <SkeletonRegion label="Loading your availability…" className="mx-auto max-w-6xl px-6 py-2 sm:px-6 lg:px-8">
+          <header>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Availability</h1>
+            <p className="mt-1 text-sm text-[#6d6260]">Set the weekly times students can book sessions with you.</p>
+            <Bone className="mt-3 h-4 w-56 max-w-full" />
+          </header>
+          <Bone className="mt-6 h-12 w-full rounded-xl sm:w-72" />
+          <div className="mt-4 space-y-3">
+            {[0, 1].map((group) => (
+              <div key={group} className="overflow-hidden rounded-xl border border-[#e2d9d0] bg-white shadow-sm">
+                <div className="border-b border-[#ece5de] bg-[#fbf9f7] px-5 py-3.5"><Bone className="h-4 w-48 max-w-full" /></div>
+                {[0, 1].map((row) => (
+                  <div key={row} className="flex items-center justify-between gap-4 border-b border-[#f1ebe5] px-5 py-3.5 last:border-b-0">
+                    <div><Bone className="h-4 w-24" /><Bone className="mt-1.5 h-3 w-36" /></div>
+                    <Bone className="h-7 w-20 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
-        </div>
+        </SkeletonRegion>
       </main>
     );
   }
@@ -499,24 +522,20 @@ export default function AcademicMateAvailabilityPage() {
                       <form onSubmit={handleSubmit} className="space-y-5 px-5 py-5">
                         <div>
                           <label htmlFor="offering" className="mb-1.5 block text-sm font-semibold text-[#3f3734]">Course</label>
-                          <select
+                          <SelectSheet
                             id="offering"
+                            label="Course"
                             value={selectedOfferingId}
-                            onChange={(event) => {
-                              setSelectedOfferingId(event.target.value);
+                            onChange={(value) => {
+                              setSelectedOfferingId(value);
                               setError("");
                             }}
-                            className={INPUT}
-                          >
-                            <option value="">Select a course</option>
-                            {offerings
+                            options={offerings
                               .filter((offering) => offering.status === "ACTIVE" || offering.id === selectedOfferingId)
-                              .map((offering) => (
-                                <option key={offering.id} value={offering.id}>
-                                  {offering.course.code} – {offering.course.name}
-                                </option>
-                              ))}
-                          </select>
+                              .map((offering) => ({ value: offering.id, label: `${offering.course.code} – ${offering.course.name}` }))}
+                            placeholder="Select a course"
+                            className={INPUT}
+                          />
                         </div>
 
                         <fieldset>
@@ -738,7 +757,7 @@ export default function AcademicMateAvailabilityPage() {
                                         <button type="button" onClick={() => beginEdit(item)} aria-label="Edit slot" title="Edit" className={`rounded-lg p-2 text-[#6d6260] hover:bg-[#f6f1ec] hover:text-[#7d1f2a] ${FOCUS}`}>
                                           <Icon name="edit" />
                                         </button>
-                                        <button type="button" onClick={() => void handleDelete(item)} disabled={deletingId === item.id} aria-label="Delete slot" title="Delete" className={`rounded-lg p-2 text-[#6d6260] hover:bg-red-50 hover:text-red-700 disabled:opacity-50 ${FOCUS}`}>
+                                        <button type="button" onClick={() => setDeleteTarget(item)} disabled={deletingId === item.id} aria-label="Delete slot" title="Delete" className={`rounded-lg p-2 text-[#6d6260] hover:bg-red-50 hover:text-red-700 disabled:opacity-50 ${FOCUS}`}>
                                           <Icon name="trash" />
                                         </button>
                                       </div>
@@ -758,6 +777,19 @@ export default function AcademicMateAvailabilityPage() {
           </>
         )}
       </div>
+      {deleteTarget && (
+        <ConfirmSheet
+          title="Delete this time slot?"
+          message={`The ${getDayLabel(deleteTarget.day)} ${formatTime(deleteTarget.startMinute)} availability for ${deleteCourseCode(deleteTarget)} will be removed. Students will no longer be able to book it.`}
+          confirmLabel="Delete slot"
+          busyLabel="Deleting…"
+          dismissLabel="Keep slot"
+          busy={deletingId === deleteTarget.id}
+          error={error || null}
+          onConfirm={() => void handleDelete(deleteTarget)}
+          onClose={() => { if (deletingId === null) { setDeleteTarget(null); setError(""); } }}
+        />
+      )}
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { mateStatusTone, studentStatusTone } from "@/lib/status-dot";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -57,6 +58,8 @@ async function getSessionConversation(sessionId: string) {
 
       scheduledStart: true,
       scheduledEnd: true,
+      meetingLocation: true,
+      suggestedLocation: true,
       status: true,
       cancelledAt: true,
       cancellationReason: true,
@@ -74,6 +77,7 @@ async function getSessionConversation(sessionId: string) {
             select: {
               id: true,
               userId: true,
+              status: true,
               profileVisibility: true,
               user: { select: { name: true, image: true } },
             },
@@ -87,6 +91,7 @@ async function getSessionConversation(sessionId: string) {
                   status: true,
                   verificationStatus: true,
                   profileVisibility: true,
+                  studentProfile: { select: { status: true } },
                   user: { select: { name: true, image: true } },
                 },
               },
@@ -270,12 +275,15 @@ export async function GET(
         updatedAt: booking.request.conversation.updatedAt.toISOString(),
         otherUserName: otherUser.name,
         otherUserImage: otherUser.image,
+        otherUserTone: isStudent ? mateStatusTone(mateProfile.status, mateProfile.studentProfile?.status) : studentStatusTone(booking.request.studentProfile.status),
         otherUserProfileHref,
         session: {
           id: booking.id,
           scheduledStart: booking.scheduledStart.toISOString(),
           scheduledEnd: booking.scheduledEnd.toISOString(),
           status: sessionStatus,
+          meetingLocation: booking.meetingLocation,
+          suggestedLocation: booking.suggestedLocation,
           rescheduleProposals: booking.rescheduleRequests.map((proposal) => ({
             id: proposal.id,
             proposedByUserId: proposal.proposedByUserId,

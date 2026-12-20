@@ -22,6 +22,16 @@ function linkFor(type: string, data: unknown): string {
   return "/student/dashboard";
 }
 
+/**
+ * The number on the phone's Notifications tab: unread notifications that arrived after the person last opened the
+ * notifications page. Opening the page clears it, while each notification stays unread until it is read.
+ */
+async function badgeCountFor(userId: string): Promise<number> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { notificationsSeenAt: true } });
+  const seenAt = user?.notificationsSeenAt ?? null;
+  return prisma.notification.count({ where: { userId, readAt: null, deletedAt: null, ...(seenAt ? { createdAt: { gt: seenAt } } : {}) } });
+}
+
 /** The signed-in user's in-app notifications, newest first, plus the unread count. */
 export async function GET(request: Request) {
   try {
@@ -32,7 +42,8 @@ export async function GET(request: Request) {
     triggerSessionLifecycle();
     const params = new URL(request.url).searchParams;
     const unreadCount = await prisma.notification.count({ where: { userId, readAt: null, deletedAt: null } });
-    if (params.get("countOnly") === "1") return NextResponse.json({ unreadCount }, { headers: NO_STORE });
+    const badgeCount = await badgeCountFor(userId);
+    if (params.get("countOnly") === "1") return NextResponse.json({ unreadCount, badgeCount }, { headers: NO_STORE });
 
     const parsed = parseNotificationQuery(params);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400, headers: NO_STORE });
@@ -50,6 +61,7 @@ export async function GET(request: Request) {
     const unreadByType = await prisma.notification.groupBy({ by: ["type"], where: { userId, readAt: null, deletedAt: null }, _count: { _all: true } });
     return NextResponse.json({
       unreadCount,
+      badgeCount,
       categoryUnread: foldCategoryCounts(unreadByType.map((row) => ({ type: row.type, count: row._count._all }))),
       matchCount,
       nextCursor: rows.length > query.limit && last ? encodeCursor(last.createdAt, last.id) : null,
@@ -69,7 +81,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** { action: "READ", ids: string[] } or { action: "READ_ALL" }. Only the owner's rows are touched. */
+/** { action: "READ", ids: string[] }, { action: "READ_ALL" } or { action: "SEEN" }. Only the owner's rows are touched. */
 export async function POST(request: Request) {
   try {
     const authSession = await auth.api.getSession({ headers: await headers() });
@@ -79,6 +91,12 @@ export async function POST(request: Request) {
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Send a valid request." }, { status: 400 }); }
     const input = (body ?? {}) as Record<string, unknown>;
     const now = new Date();
+    if (input.action === "SEEN") {
+      // The person opened the notifications page. Only the badge is cleared; nothing is marked as read.
+      await prisma.user.update({ where: { id: userId }, data: { notificationsSeenAt: now } });
+      const unreadNow = await prisma.notification.count({ where: { userId, readAt: null, deletedAt: null } });
+      return NextResponse.json({ unreadCount: unreadNow, badgeCount: 0 }, { headers: NO_STORE });
+    }
     if (input.action === "READ_ALL") {
       await prisma.notification.updateMany({ where: { userId, readAt: null, deletedAt: null }, data: { readAt: now } });
     } else if (input.action === "READ" && Array.isArray(input.ids)) {

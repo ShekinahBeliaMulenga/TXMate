@@ -4,7 +4,7 @@ import type { usePhoneAvailability } from "./use-phone-availability";
 import PhoneField from "@/components/ui/phone-field";
 import { PHONE_FORMAT_MESSAGE, PHONE_TAKEN_MESSAGE } from "@/lib/phone";
 import type { SettingsFormValues } from "./settings-types";
-import { HINT, Icon, INPUT, INPUT_READONLY, LABEL } from "./settings-ui";
+import { HINT, INPUT, INPUT_READONLY, LABEL } from "./settings-ui";
 
 type Props = {
   email: string;

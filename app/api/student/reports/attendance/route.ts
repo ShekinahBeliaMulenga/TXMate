@@ -1,12 +1,16 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { resolveAppOrigin } from "@/lib/app-config";
+import { certificateVerifyUrl, formatCertificateCode } from "@/lib/attendance-certificate";
+import { discardAttendanceCertificate, figuresFromSummary, issueAttendanceCertificate } from "@/lib/attendance-certificate-service";
 import { auth } from "@/lib/auth";
 import { buildAttendanceReport, type ReportRole } from "@/lib/attendance-report";
 import { attendanceReportCsv } from "@/lib/attendance-report-csv";
 import { isReportPeriodKey, localDateKey, resolveReportPeriod } from "@/lib/attendance-report-period";
 import { renderAttendanceReportPdf } from "@/lib/attendance-report-pdf";
 import { REPORT_SESSION_LIMIT, loadReportIdentity, loadReportRoles, loadReportSessions } from "@/lib/attendance-report-query";
+import { prisma } from "@/lib/prisma";
 import { takeRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -67,19 +71,41 @@ export async function GET(request: Request) {
       }, { headers: NO_STORE });
     }
 
-    const stamp = localDateKey(now);
-    const base = `txmate-attendance-${wanted}-${stamp}`;
-    if (formatParam === "csv") {
-      return new NextResponse(attendanceReportCsv(report), {
-        headers: { ...NO_STORE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${base}.csv"` },
-      });
-    }
+    // Every file leaves with a verification code recorded here, so it can be checked later on the public verify page.
+    const issueLimit = takeRateLimit(`attendance-report-issue:${userId}`, { limit: 20, windowMs: 3_600_000 });
+    if (!issueLimit.allowed) return fail("You've downloaded a lot of reports in the last hour. Try again later.", 429, { "Retry-After": String(issueLimit.retryAfterSeconds) });
 
     const identity = await loadReportIdentity(userId);
-    const pdf = await renderAttendanceReportPdf(report, identity, period.label, now);
-    return new NextResponse(Buffer.from(pdf), {
-      headers: { ...NO_STORE, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${base}.pdf"`, "Content-Length": String(pdf.byteLength) },
+    const certificate = await issueAttendanceCertificate(prisma, {
+      userId,
+      role,
+      holderName: identity.name,
+      periodLabel: period.label,
+      periodFrom: period.from,
+      periodTo: period.to,
+      format: formatParam === "csv" ? "CSV" : "PDF",
+      figures: figuresFromSummary(report.summary),
     });
+
+    const stamp = localDateKey(now);
+    const base = `txmate-attendance-${wanted}-${stamp}-${formatCertificateCode(certificate.code)}`;
+    try {
+      if (formatParam === "csv") {
+        return new NextResponse(attendanceReportCsv(report, certificate.code), {
+          headers: { ...NO_STORE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${base}.csv"` },
+        });
+      }
+
+      const origin = resolveAppOrigin(process.env);
+      const pdf = await renderAttendanceReportPdf(report, identity, period.label, now, { code: certificate.code, verifyAddress: `${origin}/verify`, verifyUrl: certificateVerifyUrl(origin, certificate.code) });
+      return new NextResponse(Buffer.from(pdf), {
+        headers: { ...NO_STORE, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${base}.pdf"`, "Content-Length": String(pdf.byteLength) },
+      });
+    } catch (error) {
+      // No file left the building, so the code must not stay behind.
+      await discardAttendanceCertificate(prisma, certificate.id);
+      throw error;
+    }
   } catch (error) {
     console.error("GET attendance report failed:", error);
     return fail("Unable to build the report right now.", 500);

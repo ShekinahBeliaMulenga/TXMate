@@ -1,8 +1,15 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { FormEvent, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { priceText } from "@/lib/offering-price";
+import { readJsonStrict } from "@/lib/client/read-json";
+import SelectSheet from "@/components/student/select-sheet";
+import Pager from "@/components/ui/pager";
+import MateProfileRequired from "@/components/student/mate-profile-required";
+import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
+import { pageWindow } from "@/lib/paginate";
 
 type RateType =
   | "PER_SESSION"
@@ -86,6 +93,7 @@ const rateOptions: RateOption[] = [
 ];
 
 const MAX_VISIBLE_COURSES = 50;
+const OFFERINGS_PER_PAGE = 6;
 
 const inputClass =
   "w-full rounded-xl border border-[#d8cec5] bg-white px-4 py-2.5 text-sm text-[#302a26] shadow-xs outline-none transition placeholder:text-[#9a918a] focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/15";
@@ -338,6 +346,9 @@ export default function AcademicMateOfferingsPage() {
   const listRef = useRef<HTMLUListElement | null>(null);
   const deferredCourseSearch = useDeferredValue(courseSearch);
   const [offeringSearch, setOfferingSearch] = useState("");
+  const [offeringPage, setOfferingPage] = useState(1);
+  /** True when the signed-in student has not created an Academic Mate profile yet. */
+  const [noMateProfile, setNoMateProfile] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -416,16 +427,6 @@ export default function AcademicMateOfferingsPage() {
     );
   }, [offeringSearch, offerings]);
 
-  async function readJson(response: Response) {
-    const contentType = response.headers.get("content-type") ?? "";
-
-    if (!contentType.includes("application/json")) {
-      throw new Error("The server returned an unexpected response.");
-    }
-
-    return response.json() as Promise<Record<string, unknown>>;
-  }
-
   const loadData = useCallback(async () => {
 
     try {
@@ -440,8 +441,13 @@ export default function AcademicMateOfferingsPage() {
         }),
       ]);
 
-      const coursesBody = await readJson(coursesResponse);
-      const offeringsBody = await readJson(offeringsResponse);
+      const coursesBody = await readJsonStrict(coursesResponse);
+      const offeringsBody = await readJsonStrict(offeringsResponse);
+
+      if (isMateProfileMissing(offeringsResponse.status, offeringsBody.error) || isMateProfileMissing(coursesResponse.status, coursesBody.error)) {
+        setNoMateProfile(true);
+        return;
+      }
 
       if (!coursesResponse.ok) {
         throw new Error(
@@ -624,7 +630,7 @@ export default function AcademicMateOfferingsPage() {
         }),
       });
 
-      const body = await readJson(response);
+      const body = await readJsonStrict(response);
 
       if (!response.ok) {
         throw new Error(
@@ -684,7 +690,7 @@ export default function AcademicMateOfferingsPage() {
           },
         },
       );
-      const body = await readJson(response);
+      const body = await readJsonStrict(response);
       if (!response.ok) {
         throw new Error(
           typeof body.error === "string"
@@ -743,7 +749,7 @@ export default function AcademicMateOfferingsPage() {
         },
       );
   
-      const body = await readJson(response);
+      const body = await readJsonStrict(response);
   
       if (!response.ok) {
         throw new Error(
@@ -771,11 +777,21 @@ export default function AcademicMateOfferingsPage() {
     }
   }
 
+  if (noMateProfile) {
+    return (
+      <main className="min-h-screen bg-[#f4f1ed] px-4 py-6 sm:px-6">
+        <MateProfileRequired service="your courses" />
+      </main>
+    );
+  }
+
+  const offeringsWindow = pageWindow(filteredOfferings.length, offeringPage, OFFERINGS_PER_PAGE);
+
   return (
     <main className="min-h-screen bg-[#f4f1ed] antialiased">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">
                 Your Course offers
@@ -1033,30 +1049,23 @@ export default function AcademicMateOfferingsPage() {
                   </div>
 
                   {selectedCourse && (
-                    <div className="mt-3 rounded-xl border border-[#e2d9d0] bg-[#faf8f6] px-4 py-3">
-                      <div className="flex items-start gap-3">
-                        <BookIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#7d1f2a]" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold uppercase tracking-wide text-[#7d1f2a]">
-                            Selected course
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-[#241f1c]">
-                            {selectedCourse.code} · {selectedCourse.name}
-                          </p>
-                          <p className="mt-1 text-xs leading-5 text-[#6b625c]">
-                            {selectedCourse.isCurrentCurriculum
-                              ? "This course is part of your current curriculum."
-                              : "This course is outside your current curriculum. You can still offer academic support for it."}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCourseId("")}
-                          className="shrink-0 text-xs font-semibold text-[#7d1f2a] hover:underline"
-                        >
-                          Clear
-                        </button>
-                      </div>
+                    <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#e2d9d0] bg-[#faf8f6] px-3 py-1.5">
+                      <BookIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#7d1f2a]" />
+                      <p className="min-w-0 flex-1 break-words text-[13px] font-semibold leading-snug text-[#241f1c]">
+                        {selectedCourse.code} · {selectedCourse.name}
+                      </p>
+                      {!selectedCourse.isCurrentCurriculum && (
+                        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200" title="This course is outside your current curriculum. You can still offer academic support for it.">
+                          Outside curriculum
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCourseId("")}
+                        className="shrink-0 text-xs font-semibold text-[#7d1f2a] hover:underline"
+                      >
+                        Clear
+                      </button>
                     </div>
                   )}
                 </Field>
@@ -1199,20 +1208,20 @@ export default function AcademicMateOfferingsPage() {
                   label="Session Duration"
                   description="This is separate from your pricing basis and is used only as a guide for students and future scheduling."
                 >
-                  <select
+                  <SelectSheet
+                    label="Session duration"
                     value={sessionDurationMinutes}
-                    onChange={(event) =>
-                      setSessionDurationMinutes(event.target.value)
-                    }
+                    onChange={setSessionDurationMinutes}
+                    options={[
+                      { value: "30", label: "30 minutes" },
+                      { value: "45", label: "45 minutes" },
+                      { value: "60", label: "1 hour" },
+                      { value: "90", label: "1 hour 30 minutes" },
+                      { value: "120", label: "2 hours" },
+                      { value: "180", label: "3 hours" },
+                    ]}
                     className={inputClass}
-                  >
-                    <option value="30">30 minutes</option>
-                    <option value="45">45 minutes</option>
-                    <option value="60">1 hour</option>
-                    <option value="90">1 hour 30 minutes</option>
-                    <option value="120">2 hours</option>
-                    <option value="180">3 hours</option>
-                  </select>
+                  />
                 </Field>
               </div>
             </section>
@@ -1315,7 +1324,7 @@ export default function AcademicMateOfferingsPage() {
                   <input
                     type="search"
                     value={offeringSearch}
-                    onChange={(event) => setOfferingSearch(event.target.value)}
+                    onChange={(event) => { setOfferingSearch(event.target.value); setOfferingPage(1); }}
                     placeholder="Search your offerings"
                     aria-label="Search your offerings"
                     className={`${inputClass} pl-10`}
@@ -1326,10 +1335,16 @@ export default function AcademicMateOfferingsPage() {
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#faf8f6] p-4 sm:p-5">
               {loading ? (
-                <>
-                  <div className="h-40 animate-pulse rounded-xl bg-white" />
-                  <div className="h-40 animate-pulse rounded-xl bg-white" />
-                </>
+                <SkeletonRegion label="Loading your courses…" className="space-y-4">
+                  {[0, 1].map((card) => (
+                    <div key={card} className="rounded-xl border border-[#e2d9d0] bg-white p-5 shadow-sm">
+                      <div className="flex items-baseline gap-2"><Bone className="h-3.5 w-16" /><Bone className="h-4 w-44 max-w-[60%]" /></div>
+                      <Bone className="mt-2 h-3.5 w-full" />
+                      <Bone className="mt-1.5 h-3.5 w-2/3" />
+                      <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2"><Bone className="h-3.5 w-28" /><Bone className="h-3.5 w-20" /><Bone className="h-3.5 w-16" /><Bone className="h-3.5 w-20" /></div>
+                    </div>
+                  ))}
+                </SkeletonRegion>
               ) : offerings.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#d8cec5] bg-white px-6 py-12 text-center sm:px-8">
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#f6f1ec] text-[#7d1f2a]">
@@ -1362,7 +1377,7 @@ export default function AcademicMateOfferingsPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setOfferingSearch("")}
+                    onClick={() => { setOfferingSearch(""); setOfferingPage(1); }}
                     className="mt-4 inline-flex rounded-xl border border-[#d8cec5] bg-white px-4 py-2 text-xs font-semibold text-[#4e4742] transition hover:bg-[#f6f1ec] focus:outline-none focus:ring-2 focus:ring-[#7d1f2a]/20"
                   >
                     Clear search
@@ -1370,7 +1385,7 @@ export default function AcademicMateOfferingsPage() {
                 </div>
               ) : (
                 <ul className="-m-4 space-y-2 bg-white sm:-m-5">
-                  {filteredOfferings.map((offering) => {
+                  {filteredOfferings.slice(offeringsWindow.start, offeringsWindow.end).map((offering) => {
                     const deleting = deletingId === offering.id;
 
                     return (
@@ -1500,6 +1515,17 @@ export default function AcademicMateOfferingsPage() {
                 </ul>
               )}
             </div>
+            {!loading && filteredOfferings.length > 0 && (
+              <Pager
+                page={offeringsWindow.page}
+                totalPages={offeringsWindow.totalPages}
+                start={offeringsWindow.start}
+                end={offeringsWindow.end}
+                total={filteredOfferings.length}
+                onPage={setOfferingPage}
+                className="border-t border-[#e2d9d0] bg-[#fcfbf9] px-4 py-2.5 sm:px-5"
+              />
+            )}
           </section>
         </div>
       </div>

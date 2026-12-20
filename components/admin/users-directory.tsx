@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ACCOUNT_STATUS_LABEL, type UserPage, type UserRoleFilter, type UserRow, type UserStatusFilter } from "@/lib/admin/user-types";
 import { DateRangeFields, SearchField, SelectField, Toolbar, GhostButton } from "./admin-controls";
 import { Badge, EmptyState, Panel, TABLE } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 const ROLES: ReadonlyArray<{ id: UserRoleFilter; label: string }> = [
   { id: "all", label: "Everyone" },
@@ -20,7 +21,7 @@ const STATUSES: ReadonlyArray<{ id: UserStatusFilter; label: string }> = [
 async function fetchUsers(params: URLSearchParams, signal: AbortSignal): Promise<UserPage> {
   const response = await fetch(`/api/admin/users?${params.toString()}`, { headers: { Accept: "application/json" }, cache: "no-store", signal });
   if (response.status === 401) {
-    window.location.assign("/admin/login?expired=1");
+    redirectToAdminSignIn();
     return { items: [], nextCursor: null };
   }
   const body = (await response.json().catch(() => ({}))) as Partial<UserPage> & { error?: string };

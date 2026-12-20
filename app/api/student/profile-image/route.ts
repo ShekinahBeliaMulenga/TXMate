@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { BodyTooLargeError, readLimitedJson } from "@/lib/read-limited-body";
 import { prisma } from "@/lib/prisma";
-import { deleteR2Object, uploadR2Object } from "@/lib/r2";
+import { deleteR2Object, getR2ObjectBytes, uploadR2Object } from "@/lib/r2";
 import { detectImageFormat } from "@/lib/image-signature";
 
 export const runtime = "nodejs";
@@ -40,6 +40,50 @@ async function getAuthenticatedUserId() {
   });
 
   return session?.user?.id ?? null;
+}
+
+/**
+ * Sends the signed-in user's own saved photo back through TXMate, so the photo editor can open it.
+ * The public image link redirects to private storage, which a browser script cannot read without extra storage settings.
+ */
+export async function GET() {
+  try {
+    const userId = await getAuthenticatedUserId();
+
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { image: true },
+    });
+
+    const basePath = getImagePath(userId);
+    const isR2Image =
+      user?.image === basePath || user?.image?.startsWith(`${basePath}?`) === true;
+
+    if (!isR2Image) {
+      return NextResponse.json({ error: "No saved profile picture." }, { status: 404 });
+    }
+
+    const { bytes } = await getR2ObjectBytes(getImageKey(userId));
+    // Trust the bytes, not the stored label.
+    const format = detectImageFormat(Buffer.from(bytes));
+    const type = format ? `image/${format}` : null;
+
+    if (!type) {
+      return NextResponse.json({ error: "No saved profile picture." }, { status: 404 });
+    }
+
+    return new NextResponse(Buffer.from(bytes), {
+      headers: { "Content-Type": type, "Cache-Control": "private, no-store" },
+    });
+  } catch (error) {
+    console.error("GET /api/student/profile-image failed:", error);
+
+    return NextResponse.json({ error: "Unable to read your profile picture." }, { status: 500 });
+  }
 }
 
 export async function PUT(request: Request) {

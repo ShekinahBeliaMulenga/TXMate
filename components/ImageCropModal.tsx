@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
+import { Icon } from "@/components/ui/icon";
 
 const OUTPUT_SIZE = 512;
 
@@ -142,10 +143,12 @@ export default function ImageCropModal({
             />
           </label>
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => setRotation((value) => (value - 90 + 360) % 360)} className="rounded-md border border-[#d9cec5] px-3 py-1.5 text-xs font-medium text-[#4e4742] hover:bg-[#faf8f6] disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => setRotation((value) => (value - 90 + 360) % 360)} aria-label="Rotate left" className="group inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#d9cec5] bg-white px-3 py-2 text-xs font-semibold text-[#4e4742] transition hover:border-[#7d1f2a]/40 hover:bg-[#faf3f1] hover:text-[#7d1f2a] active:scale-[0.98] disabled:opacity-60">
+              <Icon name="rotateLeft" className="h-4 w-4 transition-transform duration-200 group-hover:-rotate-45 motion-reduce:transition-none" />
               Rotate left
             </button>
-            <button type="button" disabled={busy} onClick={() => setRotation((value) => (value + 90) % 360)} className="rounded-md border border-[#d9cec5] px-3 py-1.5 text-xs font-medium text-[#4e4742] hover:bg-[#faf8f6] disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => setRotation((value) => (value + 90) % 360)} aria-label="Rotate right" className="group inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#d9cec5] bg-white px-3 py-2 text-xs font-semibold text-[#4e4742] transition hover:border-[#7d1f2a]/40 hover:bg-[#faf3f1] hover:text-[#7d1f2a] active:scale-[0.98] disabled:opacity-60">
+              <Icon name="rotateRight" className="h-4 w-4 transition-transform duration-200 group-hover:rotate-45 motion-reduce:transition-none" />
               Rotate right
             </button>
           </div>

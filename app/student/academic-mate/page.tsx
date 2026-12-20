@@ -4,6 +4,16 @@ import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { AsideCard, FactList, WeekGlance, type FactRow } from "@/components/student/academic-mate-profile/aside-cards";
+import AvailabilityTab from "@/components/student/academic-mate-profile/availability-tab";
+import DesktopHero from "@/components/student/academic-mate-profile/desktop-hero";
+import ProfileSkeleton from "@/components/student/academic-mate-profile/profile-skeleton";
+import { AvatarStatusDot } from "@/components/ui/status-dot";
+import { mateStatusTone } from "@/lib/status-dot";
+import MateSetupSteps from "@/components/student/mate-setup-steps";
+import MateProfileRequired from "@/components/student/mate-profile-required";
+import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
+import { graduateLabel } from "@/lib/graduate-rules";
 import { ReviewerList } from "@/components/student/academic-mate-profile/reviews-tab";
 import RatingSummary from "@/components/student/rating-summary";
 import { priceBasisText, priceText } from "@/lib/offering-price";
@@ -18,11 +28,12 @@ type Offering = {
   sessionDurationMinutes: number; rateType: string; rateDetails: string | null; status: string;
   verificationStatus: VerificationStatus; isOutsideCurrentCurriculum: boolean;
 };
-type Availability = { id: string; mateOfferingId: string; day: string; startMinute: number; endMinute: number; timezone: string; isActive: boolean };
+type Availability = { id: string; mateOfferingId: string; day: Weekday; startMinute: number; endMinute: number; timezone: string; isActive: boolean };
 type Experience = { id: string; title?: string | null; organisation?: string | null; description?: string | null; startYear?: number | null; endYear?: number | null };
 type Qualification = { id: string; name?: string | null; issuer?: string | null; year?: number | null; credentialUrl?: string | null };
 type Review = { id: string; rating: number; comment: string | null; createdAt: string; reviewerUser: { id: string; name: string; image: string | null } };
 type Student = {
+  status?: string | null; graduationYear?: number | null;
   id: string; studentId?: string | null; gender?: string | null;
   university?: { id?: string; name?: string } | null; school?: { id?: string; name?: string } | null;
   programme?: { id?: string; name?: string } | null; programmeYear?: { id?: string; yearNumber?: number } | null;
@@ -49,6 +60,7 @@ const TABS = [
   { id: "availability", label: "Availability" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
 const MUTED = "text-[#6d6260]";
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2";
@@ -62,6 +74,7 @@ export default function AcademicMatePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<TabId>("about");
+  const [noProfile, setNoProfile] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +85,7 @@ export default function AcademicMatePage() {
         const response = await fetch("/api/student/academic-mate/profile", { method: "GET", cache: "no-store", headers: { Accept: "application/json" } });
         const body = (await readJson(response)) as ProfileData | ApiError;
         if (cancelled) return;
+        if (isMateProfileMissing(response.status, "error" in body ? body.error : undefined)) { setNoProfile(true); return; }
         if (!response.ok) throw new Error("error" in body && body.error ? body.error : "Unable to load your Academic Mate profile.");
         if (!("profile" in body)) throw new Error("The server returned an invalid Academic Mate profile.");
         setData(body);
@@ -88,6 +102,14 @@ export default function AcademicMatePage() {
 
   if (loading) return <LoadingState />;
 
+  if (noProfile) {
+    return (
+      <Shell>
+        <div className="mt-6"><MateProfileRequired service="the Academic Mate tools" /></div>
+      </Shell>
+    );
+  }
+
   if (error || !data) {
     return (
       <Shell>
@@ -100,6 +122,31 @@ export default function AcademicMatePage() {
   }
 
   const { profile, offerings, availability, experiences, qualifications, reviews } = data;
+  const student = data.student;
+  const graduate = graduateLabel(student?.status);
+  const programmeName = student?.programme?.name ?? null;
+  const heroFacts = [
+    ...(programmeName ? [{ icon: "graduation" as const, text: graduate || !student?.programmeYear?.yearNumber ? programmeName : `${programmeName}, Year ${student.programmeYear.yearNumber}` }] : []),
+    ...(student?.university?.name ? [{ icon: "university" as const, text: student.university.name }] : []),
+  ];
+  // The totals come from the database; the list of reviews is only the newest ones.
+  const reviewCount = data.statistics?.totalReviews ?? reviews.length;
+  const averageRating = reviewCount > 0
+    ? (data.statistics?.averageRating ?? (reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null))
+    : null;
+  const heroStats = [
+    { label: "Active courses", value: String(offerings.filter((offering) => offering.status === "ACTIVE").length) },
+    { label: "Weekly slots", value: String(availability.filter((slot) => slot.isActive).length) },
+    { label: "Years tutoring", value: profile.yearsExperience === null ? "–" : String(profile.yearsExperience) },
+    { label: "Rating", value: averageRating === null ? "None yet" : averageRating.toFixed(1) },
+  ];
+  const activeSlots = availability.filter((slot) => slot.isActive);
+  const availableDays = new Set<Weekday>(activeSlots.map((slot) => slot.day));
+  const glanceRows: FactRow[] = [
+    ...(student?.university?.name ? [{ icon: "university" as const, label: "University", value: student.university.name }] : []),
+    ...(programmeName ? [{ icon: "graduation" as const, label: "Programme", value: programmeName }] : []),
+    { icon: "eye" as const, label: "Profile visibility", value: formatStatus(profile.profileVisibility) },
+  ];
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const index = TABS.findIndex((t) => t.id === tab);
@@ -116,38 +163,66 @@ export default function AcademicMatePage() {
 
   return (
     <Shell>
-      <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-5">
-        <div className="space-y-3 lg:sticky lg:top-4">
-          <ProfileHeader data={data} />
-          <VerificationCard status={profile.verificationStatus} />
-        </div>
+      {/* Phones and tablets: the compact card, then the setup steps and verification. Wide screens: the masthead below. */}
+      <div className="space-y-3 lg:hidden">
+        <ProfileHeader data={data} />
+        <MateSetupSteps skip={["verification"]} />
+        <VerificationCard status={profile.verificationStatus} />
+      </div>
+      <DesktopHero
+        name={data.user.name}
+        image={data.user.image ?? null}
+        mateStatus={profile.status}
+        studentStatus={data.student?.status}
+        graduationYear={data.student?.graduationYear}
+        verification={profile.verificationStatus}
+        headline={profile.headline}
+        facts={heroFacts}
+        rating={averageRating}
+        reviewCount={reviewCount}
+        stats={heroStats}
+        action={
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href="/student/academic-mate/edit" className="inline-flex min-h-10 items-center gap-2 rounded-lg text-[13px] font-semibold text-[#7d1f2a] transition hover:text-[#4d1019] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40"><Icon name="edit" className="h-4 w-4" />Edit profile</Link>
+            <Link href="/student/academic-mate/profile" className="inline-flex min-h-10 items-center gap-2 rounded-lg text-[13px] font-semibold text-[#6b625e] transition hover:text-[#282321] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40"><Icon name="eye" className="h-4 w-4" />Preview profile</Link>
+          </div>
+        }
+      />
 
-        <div className="mt-3 min-w-0 lg:mt-0">
-          <div className="overflow-hidden rounded-xl border border-[#ece5de] bg-white">
-            <div role="tablist" aria-label="Academic Mate profile sections" onKeyDown={onKeyDown} className="grid grid-cols-4 border-b border-[#e2d9d0]">
+      <div className="mt-3 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-7">
+        <div className="min-w-0">
+          <div className="overflow-hidden rounded-xl border border-[#ece5de] bg-white lg:rounded-2xl">
+            <div role="tablist" aria-label="Academic Mate profile sections" onKeyDown={onKeyDown} className="grid grid-cols-4 border-b border-[#e2d9d0] lg:flex lg:px-4">
               {TABS.map((t) => {
                 const selected = t.id === tab;
                 return (
                   <button
                     key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={selected} aria-controls={`panel-${t.id}`}
                     tabIndex={selected ? 0 : -1} onClick={() => setTab(t.id)}
-                    className={`relative px-1 py-2.5 text-[13px] font-semibold transition focus-visible:ring-inset ${FOCUS} ${selected ? "text-[#7d1f2a]" : `${MUTED} hover:text-[#282321]`}`}
+                    className={`relative px-1 py-2.5 text-[13px] font-semibold transition lg:px-5 lg:py-3.5 lg:text-sm focus-visible:ring-inset ${FOCUS} ${selected ? "text-[#7d1f2a]" : `${MUTED} hover:text-[#282321]`}`}
                   >
                     {t.label}
-                    <span aria-hidden="true" className={`absolute inset-x-3 bottom-0 h-0.5 rounded-full ${selected ? "bg-[#7d1f2a]" : "bg-transparent"}`} />
+                    <span aria-hidden="true" className={`absolute inset-x-3 bottom-0 h-0.5 rounded-full lg:inset-x-4 ${selected ? "bg-[#7d1f2a]" : "bg-transparent"}`} />
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-3">
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-3 lg:mt-4">
             {tab === "about" && <AboutTab profile={profile} userName={data.user.name} experiences={experiences} qualifications={qualifications} />}
             {tab === "courses" && <CoursesTab offerings={offerings} />}
             {tab === "reviews" && <ReviewsTab reviews={reviews} reviewerStats={data.reviewerStats} statistics={data.statistics} />}
-            {tab === "availability" && <AvailabilityTab availability={availability} offerings={offerings} />}
+            {tab === "availability" && <AvailabilityTab slots={activeSlots} offerings={offerings} manage={{ href: "/student/academic-mate/availability", label: "Manage" }} />}
           </div>
         </div>
+
+        <aside aria-label="Summary" className="hidden space-y-4 lg:sticky lg:top-6 lg:block">
+          <MateSetupSteps skip={["verification"]} />
+          <VerificationCard status={profile.verificationStatus} />
+          {glanceRows.length > 0 ? <AsideCard title="Academic background" icon="library"><FactList rows={glanceRows} /></AsideCard> : null}
+          <AsideCard title="Weekly availability" icon="calendar"><WeekGlance days={availableDays} slotCount={activeSlots.length} /></AsideCard>
+        </aside>
       </div>
     </Shell>
   );
@@ -156,7 +231,7 @@ export default function AcademicMatePage() {
 function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-screen bg-[#f4f1ed] text-[#282321] antialiased">
-      <div className="mx-auto max-w-5xl px-3 py-3 pb-6 sm:px-6 sm:py-4 lg:px-8 lg:pb-8">{children}</div>
+      <div className="mx-auto max-w-6xl px-3 py-3 pb-6 sm:px-6 sm:py-4 lg:px-10 lg:py-8">{children}</div>
     </main>
   );
 }
@@ -190,6 +265,7 @@ function ProfileHeader({ data }: { data: ProfileData }) {
                 {getInitials(user.name)}
               </div>
             )}
+            <AvatarStatusDot tone={mateStatusTone(profile.status, student?.status)} />
           </div>
             <div className="mt-4 flex items-center gap-3 text-xs">
                 <Link href="/student/academic-mate/profile" className="inline-flex items-center gap-1 text-[#6b625e] hover:text-[#800020]">
@@ -202,7 +278,7 @@ function ProfileHeader({ data }: { data: ProfileData }) {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h1 className="text-lg font-bold tracking-tight">{user.name}</h1>
+          <h1 className="font-display text-[22px] font-normal leading-tight">{user.name}</h1>
           <Pill value={profile.verificationStatus} />
         </div>
         {profile.headline && <p className="mt-1.5 text-[13px] leading-5 text-[#3f3734]">{profile.headline}</p>}
@@ -407,40 +483,6 @@ function ReviewsTab({ reviews, reviewerStats, statistics }: { reviews: Review[];
   );
 }
 
-function AvailabilityTab({ availability, offerings }: { availability: Availability[]; offerings: Offering[] }) {
-  const active = availability.filter((a) => a.isActive);
-  const offeringById = new Map(offerings.map((o) => [o.id, o]));
-  return (
-    <Surface>
-      <Block title="Availability" icon="calendar" href="/student/academic-mate/availability" action="Manage">
-        {active.length > 0 ? (
-          <ul className="grid gap-1.5 sm:grid-cols-2">
-            {active.slice(0, 6).map((a) => {
-              const offering = offeringById.get(a.mateOfferingId);
-              return (
-                <li key={a.id} className="flex items-center gap-2.5 rounded-lg border border-[#ece5de] bg-[#fbf9f7] px-2.5 py-1.5">
-                  <span className="flex h-7 w-10 shrink-0 items-center justify-center rounded-md bg-white text-xs font-semibold text-[#7d1f2a] ring-1 ring-[#e2d9d0]">
-                    {formatDay(a.day).slice(0, 3)}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-                    <p className="text-xs font-medium tabular-nums">{formatMinutes(a.startMinute)} – {formatMinutes(a.endMinute)}</p>
-                    {offering && (
-                      <span title={offering.course.name} className="border-l border-[#e2d9d0] pl-2 text-[11px] font-semibold text-[#7d1f2a]">{offering.course.code}</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-            {active.length > 6 && <li className={`text-xs ${MUTED} sm:col-span-2`}>+{active.length - 6} more</li>}
-          </ul>
-        ) : (
-          <Empty icon="calendar" text="No availability set. Students can’t request sessions yet." href="/student/academic-mate/availability" label="Set availability" />
-        )}
-      </Block>
-    </Surface>
-  );
-}
-
 function Pill({ value }: { value: string }) {
   const tone =
     value === "VERIFIED" ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
@@ -486,40 +528,15 @@ function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: str
 }
 
 function LoadingState() {
-  const block = "animate-pulse rounded-xl border border-[#e2d9d0] bg-white";
   return (
     <Shell>
-      <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-5">
-        <div className="overflow-hidden rounded-2xl border border-[#e2d9d0] bg-white">
-          <div className="h-20 animate-pulse bg-[#7d1f2a]/70 sm:h-24" />
-          <div className="px-4 pb-4">
-            <div className="-mt-9 h-[72px] w-[72px] animate-pulse rounded-full bg-[#eee7df] ring-4 ring-white sm:-mt-10 sm:h-20 sm:w-20" />
-            <div className="mt-3 h-6 w-44 animate-pulse rounded-lg bg-[#eee7df]" />
-            <div className="mt-2 h-3.5 w-56 max-w-full animate-pulse rounded bg-[#f1ece7]" />
-            <div className="mt-3 h-12 animate-pulse rounded-xl bg-[#f1ece7]" />
-          </div>
-        </div>
-        <div className="mt-3 space-y-3 lg:mt-0">
-          <div className={`h-10 ${block}`} />
-          <div className={`h-56 ${block}`} />
-        </div>
-      </div>
+      <ProfileSkeleton />
     </Shell>
   );
 }
 
 function formatStatus(value: string) {
   return value.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatDay(day: string) {
-  return day.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatMinutes(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return `${hours % 12 === 0 ? 12 : hours % 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
 }
 
 function getInitials(name: string) {

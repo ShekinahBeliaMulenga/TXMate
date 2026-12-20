@@ -55,7 +55,7 @@ export default function ConfirmDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
       }}
-      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e2d9d0] bg-white p-0 text-[#241f1c] shadow-2xl backdrop:bg-black/50"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e2d9d0] bg-white p-0 text-[#241f1c] shadow-2xl backdrop:bg-[#1f1715]/45 backdrop:backdrop-blur-sm"
     >
       {open && (
         <div className="p-5 sm:p-6">

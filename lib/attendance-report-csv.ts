@@ -1,4 +1,5 @@
 import { OUTCOME_LABELS, type AttendanceReport, type CancelledBy, type ReportRole } from "@/lib/attendance-report";
+import { formatCertificateCode } from "@/lib/attendance-certificate";
 import { localClock, localDateKey } from "@/lib/attendance-report-period";
 
 /** Wording for who cancelled, from the reader's side. */
@@ -19,10 +20,13 @@ export function csvCell(value: string | number): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** One row per session, so the file works in a pivot table. The summary is in the PDF and on the report page. */
-export function attendanceReportCsv(report: AttendanceReport): string {
+/**
+ * One row per session, so the file works in a pivot table. The summary is in the PDF and on the report page.
+ * With a `verificationCode` every row ends with it, so the code survives sorting, filtering and copying rows.
+ */
+export function attendanceReportCsv(report: AttendanceReport, verificationCode?: string): string {
   const mate = report.role === "ACADEMIC_MATE";
-  const header = ["Date", "Start", "End", "Duration (minutes)", "Course code", "Course", mate ? "Student" : "Academic Mate", "Type", ...(mate ? ["Format"] : []), "Outcome", "Cancelled by", "Time rescheduled"];
+  const header = ["Date", "Start", "End", "Duration (minutes)", "Course code", "Course", mate ? "Student" : "Academic Mate", "Type", ...(mate ? ["Format"] : []), "Outcome", "Cancelled by", "Time rescheduled", ...(verificationCode ? ["Verification code"] : [])];
   const lines = [header.map(csvCell).join(",")];
   for (const row of report.sessions) {
     const cells: (string | number)[] = [
@@ -30,6 +34,7 @@ export function attendanceReportCsv(report: AttendanceReport): string {
       row.courseCode, row.courseName, row.personName, row.type,
       ...(mate ? [row.format ?? ""] : []),
       OUTCOME_LABELS[row.outcome], cancelledByLabel(row.cancelledBy, report.role), row.rescheduled ? "Yes" : "No",
+      ...(verificationCode ? [formatCertificateCode(verificationCode)] : []),
     ];
     lines.push(cells.map(csvCell).join(","));
   }

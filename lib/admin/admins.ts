@@ -5,6 +5,7 @@ import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
 import { ADMIN_ROLE_LABEL, isAdminRole, type AdminRoleName } from "./permissions";
 import type { RequestContext } from "./request-context";
+import { explainMailFailure } from "../email/mail-failure";
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; status: 400 | 403 | 404 | 409; error: string };
 const fail = (status: 400 | 403 | 404 | 409, error: string) => ({ ok: false as const, status, error });
@@ -133,7 +134,7 @@ async function sendInviteEmail(email: string): Promise<boolean> {
     await auth.api.requestPasswordReset({ body: { email, redirectTo: "/accept-invite" } });
     return true;
   } catch (error) {
-    console.error("Could not send the admin invitation:", error);
+    console.error(`Could not send the admin invitation. ${explainMailFailure(error)}`, error);
     return false;
   }
 }

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import PasswordRules from "@/components/auth/password-rules";
 import { validateSetPassword, type SetPasswordErrors } from "@/lib/password-policy";
-import { FOCUS, HINT, INPUT, LABEL } from "./settings-ui";
+import { FOCUS, INPUT, LABEL } from "./settings-ui";
 
 /** For accounts that sign in with Google only. Adds a password so Google can be disconnected safely. */
 export default function SetPasswordForm({ onDone }: { onDone: () => void }) {

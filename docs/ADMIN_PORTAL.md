@@ -98,6 +98,7 @@ Needs a database migration: run `npx prisma migrate deploy` (or `migrate dev`) s
 
 Added:
 - **Support cases** (`/admin/support`): open a case about a person or a university, take it, add append-only notes, set priority, and resolve or close it with a written outcome. Console: `cases`.
+  - **Reports from students.** Students send a problem report from `/student/help`; it arrives here as a case marked "from the Help page". When you add a note to such a case, tick "Send this to the student" to reply: they get a notification and can read it, and can write back while the case is Open or In progress. Notes without the tick stay internal. Cases whose latest message from the student has not been answered show a "Needs reply" badge, sort to the top, and can be filtered with "Waiting for your reply". When you resolve or close such a case you can tick "Tell the student what was decided" to send the outcome text; any status change also sends the student a short notification. Needs the migrations `20261126000000_student_support_reports` and `20261126010000_support_awaiting_reply`.
 - **Review moderation** (`/admin/reviews`): hide or restore a review with a reason. Hidden reviews are not shown to students and are not counted in ratings (the student-facing routes and `getRatingSummary` now filter `hiddenAt`). Moderators and above.
 - **Message access**: in Tutoring, an expanded request has "Read messages". It needs a reason and writes `MESSAGES_VIEWED` to the audit log. The same panel turns a student's messaging off or on for that conversation. Platform and university admins only (`messages:view`).
 - **Account anonymisation** (user page, platform admins only): removes personal details irreversibly after typing the email, a reason and a tick. Refused while the person has unfinished sessions. Earlier audit log lines may still show the old name.
@@ -143,4 +144,12 @@ Needs a migration: `npx prisma migrate deploy`, then `npx prisma generate`. Also
 3. Restart. Every admin will be asked to set up on their next sign-in.
 
 ## Two-step setup QR code
+**Which code do I scan?** The one on TXMate's own setup page, not a code from Google or anywhere else.
+1. Sign in at `/admin/login` with the admin email and password.
+2. TXMate sends you to `/admin/two-step`. Choose "Show my setup key". A QR code appears on that page, with a typed setup key under it.
+3. In an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password) add an account and scan that QR code. The entry appears as "TXMate" with the admin's email. If the camera cannot scan it, choose "enter a setup key" in the app and type the key shown.
+4. Enter the 6-digit code the app now shows, then save the ten backup codes that appear once.
+
+The code is private to that sign-in. Each admin gets their own, and a new one is made if setup is started again before it is confirmed. A lost phone is handled with a backup code or by another platform admin resetting the account.
+
 The setup screen shows a QR code to scan with the authenticator app, with the typed setup key kept underneath as a fallback. The code is drawn in the browser by `lib/qr.ts` (no package, nothing sent to a QR service), so the secret never leaves the admin's own screen. It handles setup links up to 213 characters, far more than the real link needs.

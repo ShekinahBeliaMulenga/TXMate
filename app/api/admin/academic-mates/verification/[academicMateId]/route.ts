@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { authorizeAdmin, type AdminContext } from "@/lib/admin/guard";
 import { recordAudit } from "@/lib/admin/audit";
 import { canAccessUniversity as adminCanAccessUniversity } from "@/lib/admin/permissions";
+import { notifyOnce } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
+import { verificationDecisionNotification } from "@/lib/verification-notification";
 import { applicantStage, blockersForApproval, exceptionProblem, isMateEligibleStatus, purgeDate } from "@/lib/verification-evidence";
 type VerificationDecision = "VERIFIED" | "REJECTED";
 function canAccessUniversity(admin: AdminContext, universityId: string) {
@@ -838,6 +840,8 @@ export async function PATCH(
                     },
                     context: requestContext,
                 });
+                // Same transaction as the decision: it is recorded and announced together, or neither.
+                await notifyOnce(tx, [verificationDecisionNotification({ userId: academicMate.userId, decision: decision as VerificationDecision, historyId: history.id })]);
                 return {
                     updated,
                     history,

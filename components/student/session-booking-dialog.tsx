@@ -157,7 +157,7 @@ export default function SessionBookingDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1f1715]/45 backdrop-blur-sm p-3 sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !booking) {
           onClose();

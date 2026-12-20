@@ -31,7 +31,24 @@ async function main() {
       console.error(`Could not delete ${item.id}:`, error instanceof Error ? error.message : error);
     }
   }
-  console.log(dryRun ? `${due.length} document(s) are due for deletion.` : `Deleted ${removed} document(s). ${failed} failed.`);
+  // Documents sent with status-change requests follow the same keep-until rule.
+  const dueStatus = await prisma.studentStatusEvidence.findMany({
+    where: { purgeAfter: { not: null, lte: new Date() } },
+    select: { id: true, storageKey: true },
+    take: 500,
+  });
+  for (const item of dueStatus) {
+    if (dryRun) { console.log(`Would delete status document ${item.id}`); continue; }
+    try {
+      await deleteR2Object(item.storageKey);
+      await prisma.studentStatusEvidence.deleteMany({ where: { id: item.id } });
+      removed++;
+    } catch (error) {
+      failed++;
+      console.error(`Could not delete status document ${item.id}:`, error instanceof Error ? error.message : error);
+    }
+  }
+  console.log(dryRun ? `${due.length + dueStatus.length} document(s) are due for deletion.` : `Deleted ${removed} document(s). ${failed} failed.`);
   await prisma.$disconnect();
   if (failed > 0) process.exit(1);
 }

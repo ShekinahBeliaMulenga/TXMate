@@ -40,9 +40,9 @@ self.addEventListener("notificationclick", (event) => {
  * signed-in person is ever kept on the device. When a page cannot be loaded because there is no connection,
  * the person sees this instead of the browser's error. Every other request goes to the network untouched.
  */
-const OFFLINE_CACHE = "txmate-offline-v1";
+const OFFLINE_CACHE = "txmate-offline-v2";
 const OFFLINE_URL = "/offline.html";
-const OFFLINE_FILES = [OFFLINE_URL, "/icons/logo-mark.png"];
+const OFFLINE_FILES = [OFFLINE_URL, "/icons/logo-mark.png", "/fonts/InstrumentSerif-Regular.ttf"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -55,10 +55,22 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    Promise.all([
+      self.clients.claim(),
+      // Remove the stored offline page from older versions, so only the current one can be shown.
+      caches.keys().then((names) => Promise.all(names.filter((name) => name.startsWith("txmate-offline-") && name !== OFFLINE_CACHE).map((name) => caches.delete(name)))).catch(() => undefined),
+    ])
+  );
 });
 
 self.addEventListener("fetch", (event) => {
+  // The offline page's own logo and font load from the stored copy when there is no connection.
+  const url = new URL(event.request.url);
+  if (event.request.method === "GET" && url.origin === self.location.origin && OFFLINE_FILES.includes(url.pathname) && url.pathname !== OFFLINE_URL) {
+    event.respondWith(fetch(event.request).catch(async () => (await caches.match(url.pathname)) || Response.error()));
+    return;
+  }
   if (event.request.mode !== "navigate") return;
   event.respondWith(
     fetch(event.request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error())

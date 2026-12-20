@@ -20,8 +20,16 @@
   --color-surface-muted: #faf8f6;
   --color-page: #f4f1ed;
   --color-line: #e2d9d0;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Status dots. Change a colour here and every dot in the app follows (see lib/status-dot.ts). */
+  --color-status-active: #10b981;
+  --color-status-awaiting: #a855f7;
+  --color-status-graduate: #0ea5e9;
+  --color-status-inactive: #a8a29e;
+  --color-status-suspended: #f59e0b;
+  --color-status-paused: #f43f5e;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-instrument), Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 html {
@@ -33,7 +41,27 @@ body {
   min-height: 100vh;
   background: #f9f8f6;
   color: #282321;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/*
+ * Instrument Serif is a display face with one weight, so it is only used where text is large:
+ * every page title (h1) and any section heading sized text-lg or bigger. Smaller headings, such as
+ * names on cards, stay in Inter so they remain easy to read. Utilities still win (this is in the base layer),
+ * and faux bold is turned off because the serif has no bold.
+ */
+@layer base {
+  .font-display,
+  h1,
+  :is(h2, h3)[class*="text-lg"],
+  :is(h2, h3)[class*="text-xl"],
+  :is(h2, h3)[class*="text-2xl"],
+  :is(h2, h3)[class*="text-3xl"],
+  :is(h2, h3)[class*="text-4xl"] {
+    font-family: var(--font-display);
+    font-synthesis: none;
+    letter-spacing: -0.005em;
+  }
 }
 
 
@@ -152,18 +180,59 @@ body {
   }
 }
 
+/* Sheks, the help assistant: the button bobs gently, and its "Need help?" bubble pops up beside it now and then. */
+@keyframes tx-sheks-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.tx-sheks-float {
+  animation: tx-sheks-float 3.6s ease-in-out infinite;
+}
+
+@keyframes tx-sheks-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tx-sheks-bubble {
+  transform-origin: bottom right;
+  animation: tx-sheks-bubble 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-sheks-float,
+  .tx-sheks-bubble {
+    animation: none;
+  }
+}
+
 html {
-  font-size: 14px; 
+  font-size: 13.5px;
 }
 
 @media (min-width: 640px) {
   html {
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 
 @media (min-width: 1024px) {
   html {
-    font-size: 16px;
+    font-size: 15px;
   }
 }

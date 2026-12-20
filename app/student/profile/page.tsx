@@ -1,7 +1,15 @@
 "use client";
+
+import Link from "next/link";
+import StatusRequestNotice from "@/components/student/status-request-notice";
+import { Icon } from "@/components/ui/icon";
+import StudentProfileHero, { Fact } from "@/components/student/student-profile/hero";
+import ProfileTabs, { tabButtonId, tabPanelId } from "@/components/student/academic-mate-profile/profile-tabs";
+import { Block, Surface } from "@/components/student/academic-mate-profile/profile-ui";
+import { graduateLabel, graduateTitle } from "@/lib/graduate-rules";
 import { formatPhone } from "@/lib/phone";
-import Image from "next/image";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { studentStatusLabel, studentStatusTone } from "@/lib/status-dot";
+import { useEffect, useMemo, useState } from "react";
 
 type ProfileVisibility = "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
 type StudentStatus = "ACTIVE" | "COMPLETED" | "GRADUATED" | "SUSPENDED" | "WITHDRAWN";
@@ -49,89 +57,23 @@ type StudentProfileResponse = {
   };
 };
 
-// --- Styles and Labels ---
+// --- Labels ---
 
-const statusDot: Record<StudentStatus, string> = { ACTIVE: "bg-emerald-500", COMPLETED: "bg-sky-400", GRADUATED: "bg-sky-500", SUSPENDED: "bg-amber-500", WITHDRAWN: "bg-stone-400" };
-const statusLabel: Record<StudentStatus, string> = { ACTIVE: "Active", COMPLETED: "Awaiting graduation", GRADUATED: "Graduated", SUSPENDED: "Suspended", WITHDRAWN: "Withdrawn" };
 const courseStatusLabel: Record<StudentCourseStatus, string> = { ENROLLED: "Enrolled", COMPLETED: "Completed", DROPPED: "Dropped", REPEATING: "Repeating" };
-const visibilityLabel: Record<ProfileVisibility, string> = { PUBLIC: "Public Profile", MEMBERS_ONLY: "TXMate Members", PRIVATE: "Private Profile" };
+const visibilityLabel: Record<ProfileVisibility, string> = { PUBLIC: "Public profile", MEMBERS_ONLY: "TXMate members", PRIVATE: "Private profile" };
 
-const iconPaths = {
-  mail: "M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75",
-  phone: "M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z",
-  eye: "M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
-  lock: "M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z",
-  idCard: "M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z",
-  university: "M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z",
-  book: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
-  calendar: "M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5",
-  pencil: "M16.862 3.487a2.25 2.25 0 0 1 3.182 3.182L8.25 18.462 3 21l2.538-5.25L16.862 3.487ZM14.25 6.75l3 3",
-  academic: "M12 3 2.25 8.25 12 13.5l9.75-5.25L12 3Zm0 10.5v7.5m-6.75-5.25V12m13.5 0v3.75M5.25 12v3.75a9.75 9.75 0 0 0 13.5 0V12",
-  badgeCheck: "M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z",
-} as const;
+type Tab = "overview" | "courses" | "privacy";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "courses", label: "Courses" },
+  { id: "privacy", label: "Contact and privacy" },
+];
 
-type IconName = keyof typeof iconPaths;
+const primaryAction = "inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[13px] font-semibold text-[#7d1f2a] transition hover:text-[#4d1019] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
+const secondaryAction = "inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[13px] font-semibold text-[#6b625e] transition hover:text-[#282321] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
 
-const TABS = [
-  { id: "courses", label: "Academic Record", icon: "book" },
-  { id: "privacy", label: "Contact & Privacy", icon: "lock" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
-
-function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d={iconPaths[name]} />
-    </svg>
-  );
-}
-
-// --- Reusable UI Components ---
-
-function Section({ title, icon, aside, children, className = "" }: { title: string; icon?: IconName; aside?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <section className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 ${className}`}>
-      <div className="flex items-center justify-between gap-4 border-b border-[#f0ebe5] bg-[#faf8f6]/50 px-3 py-2 sm:px-4 sm:py-2.5">
-        <div className="flex items-center gap-2.5">
-          {icon && <Icon name={icon} className="h-4 w-4 text-[#8a7f7a]" />}
-          <h2 className="text-[13px] font-bold tracking-tight text-[#282321]">{title}</h2>
-        </div>
-        {aside && <div>{aside}</div>}
-      </div>
-      <div className="flex-1 px-3 py-1 sm:px-4 sm:py-2">{children}</div>
-    </section>
-  );
-}
-
-/** One label/value line. Must sit inside a <dl>. The last row in a list drops its divider. */
-function DetailRow({ icon, label, children, valueClass = "text-[#282321]" }: { icon: IconName; label: string; children: ReactNode; valueClass?: string }) {
-  return (
-    <div className="flex items-center gap-2.5 border-b border-[#f0ebe5] py-2 last:border-0 sm:gap-3 sm:py-2.5">
-      <Icon name={icon} className="h-4 w-4 shrink-0 text-[#8a7f7a]" />
-      <dt className="w-28 shrink-0 whitespace-nowrap text-[11px] text-[#8a7f7a] sm:w-28 sm:text-xs">{label}</dt>
-      <dd className={`min-w-0 text-[11px] sm:text-xs ${valueClass}`}>{children}</dd>
-    </div>
-  );
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "TM";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-/** Profile photo, or the person's initials when there is no photo (or it fails to load). */
-function Avatar({ name, image }: { name: string; image: string | null }) {
-  const [failed, setFailed] = useState(false);
-  const size = "h-18 w-18 sm:h-20 sm:w-20";
-  return image && !failed ? (
-    <Image src={image} alt={name} width={96} height={96} unoptimized onError={() => setFailed(true)} className={`${size} shrink-0 rounded-full bg-white object-cover ring-4 ring-white`} />
-  ) : (
-    <div aria-hidden="true" className={`${size} flex shrink-0 select-none items-center justify-center rounded-full bg-[#f4eceb] text-lg font-semibold tracking-wide text-[#7d1f2a] ring-2 ring-white sm:text-3xl sm:ring-4`}>
-      {initials(name)}
-    </div>
-  );
+function titleCase(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
 function formatDate(value: string) {
@@ -140,100 +82,27 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
-/* Skeleton pieces. They copy the real layout (same wrappers, spacing and row heights)
-   so nothing jumps when the content arrives. */
-
-function SkeletonRow() {
-  return (
-    <div className="border-b border-[#f0ebe5] py-2 last:border-0 sm:py-2.5">
-      <div className="flex h-5 items-center gap-3">
-        <div className="h-4 w-4 shrink-0 rounded bg-[#e8e0d8]" />
-        <div className="w-24 shrink-0"><div className="h-3 w-20 rounded bg-[#eee8e2]" /></div>
-        <div className="h-3 w-40 max-w-full rounded bg-[#f0ebe5]" />
-      </div>
-    </div>
-  );
-}
-
-function SkeletonSection({ titleWidth, children, className = "" }: { titleWidth: string; children: ReactNode; className?: string }) {
-  return (
-    <section className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 ${className}`}>
-      <div className="flex items-center justify-between gap-4 border-b border-[#f0ebe5] bg-[#faf8f6]/50 px-3 py-2 sm:px-4 sm:py-2.5">
-        <div className="flex h-5 items-center"><div className={`h-3.5 rounded bg-[#e8e0d8] ${titleWidth}`} /></div>
-      </div>
-      <div className="flex-1 px-3 py-1 sm:px-4 sm:py-2">{children}</div>
-    </section>
-  );
-}
-
-function SkeletonTab({ active, width }: { active?: boolean; width: string }) {
-  const tone = active ? "bg-[#e2d4d0]" : "bg-[#eee8e2]";
-  return (
-    <div className={`flex h-8 w-[92px] items-center gap-1.5 rounded-lg px-3.5 ${width} ${active ? "bg-[#f4f1ed]" : ""}`}>
-      <div className={`h-3.5 w-3.5 shrink-0 rounded ${tone}`} />
-      <div className={`h-3 flex-1 rounded ${tone}`} />
-    </div>
-  );
-}
-
+/** Same layout as the loaded page, so nothing jumps when the content arrives. */
 function ProfileSkeleton() {
   return (
-    <main className="min-h-screen bg-[#f4f1ed] px-3 py-3 pb-8 sm:px-6 sm:py-4 lg:px-8" aria-busy="true">
-      <div className="mx-auto max-w-4xl animate-pulse motion-reduce:animate-none">
+    <main className="min-h-screen bg-[#f4f1ed] px-3 py-3 pb-8 sm:px-6 sm:py-4 lg:px-10 lg:py-8" aria-busy="true">
+      <div className="mx-auto max-w-6xl animate-pulse motion-reduce:animate-none">
         <span role="status" aria-live="polite" className="sr-only">Loading your student profile...</span>
-
-        {/* Hero */}
-        <section aria-hidden="true" className="overflow-hidden rounded-xl border border-[#e2d9d0] bg-white shadow-sm">
-          <div className="relative h-16 overflow-hidden bg-linear-to-br from-[#8f2433] via-[#7d1f2a] to-[#4f121a] sm:h-28">
-            <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full border-26 border-white/6" />
-            <div className="absolute -bottom-20 left-1/3 h-48 w-48 rounded-full border-22 border-white/5" />
-          </div>
-          <div className="px-3 pb-3 sm:px-6 sm:pb-4">
-            <div className="relative z-10 -mt-8 flex items-end justify-between gap-4 sm:-mt-12">
-              <div className="h-24 w-24 shrink-0 rounded-full bg-[#e9ddd8] ring-4 ring-white sm:h-28 sm:w-28" />
-              <div className="mb-1 h-6 w-20 rounded-full bg-[#eee8e2]" />
-            </div>
-            <div className="mt-2 flex flex-col gap-3 sm:mt-4 sm:gap-5 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0">
-                <div className="h-8 w-48 max-w-[75%] rounded-md bg-[#e8e0d8] sm:h-9 sm:w-60" />
-                <div className="mt-1.5 flex h-[22px] items-center"><div className="h-4 w-64 max-w-full rounded bg-[#eee8e2]" /></div>
-                <div className="mt-1 flex h-5 items-center"><div className="h-3.5 w-full max-w-md rounded bg-[#f0ebe5]" /></div>
-                <div className="mt-3 sm:mt-4">
-                  <div className="mb-1.5 flex h-3.75 items-center"><div className="h-2.5 w-12 rounded bg-[#e8e0d8]" /></div>
-                  <div className="max-w-2xl">
-                    <div className="flex h-5.25 items-center"><div className="h-3 w-full rounded bg-[#eee8e2]" /></div>
-                    <div className="flex h-5.25 items-center"><div className="h-3 w-4/5 rounded bg-[#f0ebe5]" /></div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:justify-end">
-                {["w-20", "w-36"].map((w) => (
-                  <div key={w} className="flex h-5 items-center gap-2">
-                    <div className="h-4 w-4 rounded bg-[#e8e0d8]" />
-                    <div className={`h-3.5 rounded bg-[#eee8e2] ${w}`} />
-                  </div>
-                ))}
-              </div>
-            </div>
+        <section aria-hidden="true" className="overflow-hidden rounded-2xl border border-[#e2d9d0] bg-white shadow-sm lg:rounded-3xl">
+          <div className="h-20 bg-gradient-to-br from-[#8f2433] via-[#7d1f2a] to-[#4f121a] sm:h-24 lg:h-44" />
+          <div className="px-4 pb-5 lg:px-10 lg:pb-8">
+            <div className="-mt-10 h-20 w-20 rounded-full bg-[#e9ddd8] ring-4 ring-white sm:h-24 sm:w-24 lg:-mt-[4.5rem] lg:h-36 lg:w-36 lg:ring-[6px]" />
+            <div className="mt-3 h-7 w-52 max-w-[75%] rounded-md bg-[#e8e0d8]" />
+            <div className="mt-2.5 h-3 w-64 max-w-full rounded bg-[#f0ebe5]" />
+            <div className="mt-4 h-14 rounded-xl bg-[#f6f2ee]" />
           </div>
         </section>
-
-        {/* Tabs */}
-        <div aria-hidden="true" className="mb-3 mt-3 flex justify-center sm:mb-4 sm:mt-4">
-          <div className="inline-flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5">
-            <SkeletonTab active width="sm:w-[150px]" />
-            <SkeletonTab width="sm:w-[160px]" />
+        <section aria-hidden="true" className="mt-3 overflow-hidden rounded-xl border border-[#ece5de] bg-white lg:mt-6 lg:rounded-2xl">
+          <div className="h-11 border-b border-[#e2d9d0]" />
+          <div className="space-y-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-4 rounded bg-[#f0ebe5]" />)}
           </div>
-        </div>
-
-        {/* Academic Record tab */}
-        <div aria-hidden="true">
-          <SkeletonSection titleWidth="w-36">
-            <div>{Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />)}</div>
-          </SkeletonSection>
-        </div>
-
-        <div aria-hidden="true" className="mt-8 flex justify-center"><div className="h-2.5 w-56 rounded bg-[#e8e0d8]" /></div>
+        </section>
       </div>
     </main>
   );
@@ -245,7 +114,7 @@ export default function StudentProfilePage() {
   const [data, setData] = useState<StudentProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("courses");
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
 
   // loading starts as true and error as null, so nothing is set synchronously inside the effect.
   useEffect(() => {
@@ -291,184 +160,151 @@ export default function StudentProfilePage() {
 
   if (error || !data) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f8f6f3] px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-lg ring-1 ring-black/5">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f1ed] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-md rounded-2xl border border-[#e2d9d0] bg-white p-8 text-center shadow-sm">
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f6eaec] text-[#7d1f2a]">
             <Icon name="academic" className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#282321]">Profile Unavailable</h1>
-          <p className="mt-2 text-[13px] leading-6 text-[#6d6260]">{error ?? "Your student profile could not be loaded."}</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-6 w-full rounded-xl bg-[#7d1f2a] px-5 py-3 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#681923]"
-          >
-            Try Again
-          </button>
+          <h1 className="text-lg font-semibold text-[#282321]">Profile unavailable</h1>
+          <p role="alert" className="mt-2 text-[13px] leading-6 text-[#6d6260]">{error ?? "Your student profile could not be loaded."}</p>
+          <button type="button" onClick={() => window.location.reload()} className={`${primaryAction} mt-6 w-full`}>Try again</button>
         </div>
       </main>
     );
   }
 
   const { studentProfile, user, university, academic } = data;
-  const actionLink = "inline-flex items-center gap-2 text-xs font-medium text-[#6d6260] transition-colors hover:text-[#7d1f2a] focus-visible:outline-none focus-visible:underline";
+  const bio = studentProfile.bio?.trim() ?? "";
+  const standing = graduateLabel(studentProfile.status);
+  const enrolled = sortedCourses.filter((item) => item.status === "ENROLLED").length;
+  const currentTab: Tab = TABS.some((tab) => tab.id === activeTab) ? activeTab : "overview";
+  const meta = [academic.programme.name, `Year ${academic.year.yearNumber} of ${academic.programme.durationYears}`, university.code].join(" · ");
+  const stats = [
+    { label: "Year of study", value: `${academic.year.yearNumber} of ${academic.programme.durationYears}` },
+    { label: enrolled === 1 ? "Enrolled course" : "Enrolled courses", value: String(enrolled) },
+    { label: "University", value: university.code },
+  ];
+  const mateHref = data.academicMate ? "/student/academic-mate" : "/student/academic-mate/edit";
+  const actions = (
+    <>
+      <Link href="/student/settings" className={primaryAction}><Icon name="edit" className="h-4 w-4" />Edit profile</Link>
+      <Link href={mateHref} className={secondaryAction}><Icon name={data.academicMate ? "handshake" : "academic"} className="h-4 w-4" />{data.academicMate ? "Academic Mate profile" : "Become an Academic Mate"}</Link>
+    </>
+  );
 
   return (
-    <main className="min-h-screen bg-[#f4f1ed] px-3 py-3 pb-8 sm:px-6 sm:py-4 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        {/* --- HERO PROFILE SECTION --- */}
-        <section className="overflow-hidden rounded-xl border border-[#e2d9d0] bg-white shadow-sm">
-          <div aria-hidden="true" className="relative h-16 overflow-hidden bg-gradient-to-br from-[#8f2433] via-[#7d1f2a] to-[#4f121a] sm:h-28">
-            <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full border-[26px] border-white/[0.06]" />
-            <div className="absolute bottom-[-5rem] left-1/3 h-48 w-48 rounded-full border-[22px] border-white/[0.05]" />
-          </div>
-          <div className="px-3 pb-3 sm:px-6 sm:pb-4">
-            <div className="relative z-10 -mt-8 flex items-end justify-between gap-4 sm:-mt-12">
-              {/* Photo or initials, with an "active" dot on its bottom-right edge */}
-              <div className="relative shrink-0">
-                <Avatar name={user.name} image={user.image} />
-              </div>
-              <span className="mb-1 inline-flex items-center gap-2 bg-white px-3 py-1 text-xs font-semibold text-[#3f3734]">
-                <span className={`h-2 w-2 rounded-full ${statusDot[studentProfile.status]}`} />
-                {statusLabel[studentProfile.status]}
-              </span>
-            </div>
-            <div className="mt-2 flex flex-col gap-3 sm:mt-4 sm:gap-5 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0">
-                <h1 className="text-base font-semibold tracking-tight text-[#282321] sm:text-2xl">{user.name}</h1>
-                <p className="mt-0.5 text-xs text-[#3f3734] sm:mt-1 sm:text-[13px]">
-                  {academic.programme.name}
-                  <span className="text-[#8a7f7a]"> · Year {academic.year.yearNumber} of {academic.programme.durationYears}</span>
-                </p>
-                <p className="mt-0.5 text-[11px] leading-4 text-[#6d6260] sm:text-xs">
-                  {university.name}
-                  <span className="text-[#8a7f7a]"> · {academic.school.name}</span>
-                  <span className="text-[#8a7f7a]">{" · "}{academic.department?.name ?? "Department not assigned"}</span>
-                </p>
-                <div className="mt-3 sm:mt-4">
-                  <h3 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#8a7f7a]">About</h3>
-                  {studentProfile.bio ? (
-                    <p className="max-w-2xl text-balance text-[11px] leading-relaxed sm:text-xs text-[#4b423e]">{studentProfile.bio}</p>
-                  ) : (
-                    <p className="text-xs italic text-[#8a7f7a]">No bio has been provided yet.</p>
-                  )}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:justify-end">
-                <a href="/student/settings" className={actionLink}>
-                  <Icon name="pencil" className="h-4 w-4" />
-                  Edit profile
-                </a>
-                <a href={data.academicMate ? "/student/academic-mate" : "/student/academic-mate/edit"} className={actionLink}>
-                  <Icon name={data.academicMate ? "badgeCheck" : "academic"} className="h-4 w-4" />
-                  {data.academicMate ? "Academic Mate profile" : "Become an Academic Mate"}
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
+    <main className="min-h-screen bg-[#f4f1ed] px-3 py-3 pb-8 sm:px-6 sm:py-4 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-6xl">
+        <StudentProfileHero
+          name={user.name}
+          image={user.image}
+          tone={studentStatusTone(studentProfile.status)}
+          meta={meta}
+          statusLabel={studentStatusLabel(studentProfile.status)}
+          badge={standing ? <span title={graduateTitle(studentProfile.status, null) ?? undefined} className="inline-flex items-center rounded-full bg-[#fbf3e3] px-2.5 py-0.5 text-xs font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{standing}</span> : null}
+          facts={[
+            { icon: "presentation", text: academic.programme.name },
+            { icon: "landmark", text: university.name },
+            ...(academic.currentAcademicYear ? [{ icon: "clock" as const, text: academic.currentAcademicYear.name }] : []),
+          ]}
+          stats={stats}
+          action={actions}
+        />
 
-        {/* --- NAVIGATION TABS --- */}
-        <div className="mb-3 mt-3 flex justify-center sm:mb-4 sm:mt-4">
-          <nav className="inline-flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5" aria-label="Tabs">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-current={activeTab === tab.id ? "true" : undefined}
-                className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold sm:px-3 sm:py-1.5 sm:text-xs transition-all duration-200 ${
-                  activeTab === tab.id ? "bg-[#f4f1ed] text-[#7d1f2a]" : "text-[#8a7f7a] hover:bg-[#faf8f6] hover:text-[#282321]"
-                }`}
-              >
-                <Icon name={tab.icon} className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
-              </button>
-            ))}
-          </nav>
+        <div className="mt-3 empty:hidden sm:mt-4"><StatusRequestNotice /></div>
+
+        <div className="mt-3 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-7">
+          <div className="min-w-0">
+            <div className="overflow-hidden rounded-xl border border-[#ece5de] bg-white lg:rounded-2xl">
+              <ProfileTabs tabs={TABS} active={currentTab} onChange={setActiveTab} label="Your profile sections" />
+            </div>
+
+            <div role="tabpanel" id={tabPanelId(currentTab)} aria-labelledby={tabButtonId(currentTab)} className="mt-3 lg:mt-4">
+              {currentTab === "overview" ? (
+                <Surface>
+                  <Block title="About">
+                    {bio ? (
+                      <p className="max-w-2xl whitespace-pre-wrap text-[13px] leading-6 text-[#4b423e]">{bio}</p>
+                    ) : (
+                      <p className="text-[13px] text-[#7a6f6a]">You haven&apos;t added a bio yet. <Link href="/student/settings" className="font-semibold text-[#7d1f2a] hover:underline">Add one in Settings</Link>.</p>
+                    )}
+                  </Block>
+                  <Block title="Academic details" icon="academic">
+                    <dl className="grid gap-x-8 divide-y divide-[#f3eee8] sm:grid-cols-2 sm:divide-y-0">
+                      <Fact icon="university" label="University">{university.name}</Fact>
+                      <Fact icon="school" label="School">{academic.school.name}</Fact>
+                      <Fact icon="building" label="Department">{academic.department?.name ?? "Not assigned"}</Fact>
+                      <Fact icon="library" label="Programme">{academic.programme.name} ({academic.programme.code})</Fact>
+                      <Fact icon="certificate" label="Degree level">{titleCase(academic.programme.level)}</Fact>
+                      <Fact icon="calendar" label="Year of study">Year {academic.year.yearNumber} of {academic.programme.durationYears}</Fact>
+                      {academic.currentAcademicYear ? <Fact icon="calendarClock" label="Academic year">{academic.currentAcademicYear.name}</Fact> : null}
+                      <Fact icon="user-check" label="Status">{studentStatusLabel(studentProfile.status)}</Fact>
+                    </dl>
+                  </Block>
+                </Surface>
+              ) : null}
+
+              {currentTab === "courses" ? (
+                <Surface>
+                  <Block title="Course enrolment" icon="book" aside={<span className="text-xs text-[#6d6260]">{sortedCourses.length} {sortedCourses.length === 1 ? "course" : "courses"}</span>}>
+                    {sortedCourses.length === 0 ? (
+                      <p className="text-[13px] text-[#7a6f6a]">No courses are assigned to you for this period.</p>
+                    ) : (
+                      <ul className="divide-y divide-[#efe8e1]">
+                        {sortedCourses.map((item) => (
+                          <li key={item.id} className="grid gap-0.5 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[96px_minmax(0,1fr)_170px_90px] sm:items-center sm:gap-3">
+                            <p className="text-xs font-semibold text-[#7d1f2a]">{item.course.code}</p>
+                            <p className="text-[13px] text-[#282321]">{item.course.name}</p>
+                            <p className="text-xs text-[#6d6260]">
+                              {!item.isInCurriculum ? "Outside current curriculum" : item.isCompulsory ? "Compulsory" : item.electiveGroup ? `Elective (${item.electiveGroup.name})` : "Elective"}
+                            </p>
+                            <p className={`text-xs font-medium sm:text-right ${item.status === "ENROLLED" ? "text-[#7d1f2a]" : item.status === "COMPLETED" ? "text-emerald-700" : item.status === "REPEATING" ? "text-amber-700" : "text-[#6d6260]"}`}>
+                              {courseStatusLabel[item.status]}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Block>
+                </Surface>
+              ) : null}
+
+              {currentTab === "privacy" ? (
+                <Surface>
+                  <Block title="Contact information" icon="inbox">
+                    <dl className="divide-y divide-[#f3eee8]">
+                      <Fact icon="mail" label="Email address"><span className="break-all">{user.email}</span></Fact>
+                      <Fact icon="phone" label="Phone number">
+                        {studentProfile.phoneNumber ? `${formatPhone(studentProfile.phoneNumber)}${studentProfile.showPhoneNumber ? "" : " (hidden from others)"}` : "Not provided"}
+                      </Fact>
+                      <Fact icon="id-card" label="Student ID">{studentProfile.showStudentId ? studentProfile.studentId : `${studentProfile.studentId} (hidden from others)`}</Fact>
+                    </dl>
+                  </Block>
+                  <Block title="Privacy" icon="lock">
+                    <dl className="divide-y divide-[#f3eee8]">
+                      <Fact icon="eye" label="Who can see your profile">{visibilityLabel[studentProfile.profileVisibility]}</Fact>
+                    </dl>
+                    <p className="mt-3 text-xs text-[#6d6260]">You can change these in <Link href="/student/settings" className="font-semibold text-[#7d1f2a] hover:underline">Settings</Link>.</p>
+                  </Block>
+                </Surface>
+              ) : null}
+            </div>
+          </div>
+
+          <aside aria-label="Summary" className="hidden space-y-4 lg:sticky lg:top-6 lg:block">
+            <div className="rounded-2xl border border-[#ece5de] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#282321]">Summary</h2>
+              <dl className="mt-3 divide-y divide-[#f3eee8]">
+                <Fact icon="layers" label="Programme">{academic.programme.code} · {academic.programme.name}</Fact>
+                <Fact icon="hourglass" label="Year of study">Year {academic.year.yearNumber} of {academic.programme.durationYears}</Fact>
+                <Fact icon="list" label="Enrolled courses">{enrolled}</Fact>
+                <Fact icon="shield" label="Profile visibility">{visibilityLabel[studentProfile.profileVisibility]}</Fact>
+              </dl>
+            </div>
+          </aside>
         </div>
 
-        {/* --- TAB CONTENT --- */}
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {activeTab === "courses" && (
-            <Section
-              title="Course Enrollment"
-              aside={<span className="text-xs text-[#6d6260]">{sortedCourses.length} {sortedCourses.length === 1 ? "course" : "courses"}</span>}
-            >
-              {sortedCourses.length === 0 ? (
-                <div className="py-5">
-                  <p className="text-sm font-medium text-[#282321]">No Courses Found</p>
-                  <p className="mt-1 text-sm text-[#8a7f7a]">You have no academic courses assigned for this period.</p>
-                </div>
-              ) : (
-                <div>
-                  {sortedCourses.map((item) => (
-                    <div key={item.id} className="border-b border-[#eee7df] py-2 last:border-0 sm:py-2.5">
-                      <div className="grid gap-0.5 sm:grid-cols-[96px_minmax(0,1fr)_160px_90px] sm:items-center sm:gap-3">
-                        <p className="text-[11px] font-semibold text-[#7d1f2a] sm:text-xs">{item.course.code}</p>
-                        <p className="text-[11px] font-medium text-[#282321] sm:text-xs">{item.course.name}</p>
-                        <p className="text-[11px] text-[#6d6260] sm:text-xs">
-                          {!item.isInCurriculum
-                            ? "Outside current curriculum"
-                            : item.isCompulsory
-                              ? "Compulsory"
-                              : item.electiveGroup
-                                ? `Elective (${item.electiveGroup.name})`
-                                : "Elective"}
-                        </p>
-                        <p
-                          className={`text-[11px] font-medium sm:text-right sm:text-xs ${
-                            item.status === "ENROLLED"
-                              ? "text-[#7d1f2a]"
-                              : item.status === "COMPLETED"
-                                ? "text-emerald-700"
-                                : item.status === "REPEATING"
-                                  ? "text-amber-700"
-                                  : "text-[#6d6260]"
-                          }`}
-                        >
-                          {courseStatusLabel[item.status]}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Section>
-          )}
-
-          {activeTab === "privacy" && (
-            <div className="grid items-stretch gap-3 sm:gap-4 md:grid-cols-2">
-              <Section title="Contact Information" className="h-full">
-                <dl>
-                  <DetailRow icon="mail" label="Primary Email" valueClass="break-all text-[#282321]">{user.email}</DetailRow>
-                  <DetailRow
-                    icon="phone"
-                    label="Phone Number"
-                    valueClass={studentProfile.phoneNumber && studentProfile.showPhoneNumber ? "text-[#282321]" : "text-[#8a7f7a]"}
-                  >
-                    {studentProfile.phoneNumber ? (studentProfile.showPhoneNumber ? formatPhone(studentProfile.phoneNumber) : "Hidden from public") : "Not provided"}
-                  </DetailRow>
-                  <DetailRow icon="idCard" label="Student ID" valueClass={studentProfile.showStudentId ? "text-[#282321]" : "text-[#8a7f7a]"}>
-                    {studentProfile.showStudentId ? studentProfile.studentId : "Hidden from public"}
-                  </DetailRow>
-                </dl>
-              </Section>
-              <Section title="Privacy Configuration" className="h-full">
-                <dl>
-                  <DetailRow icon="eye" label="Profile Visibility">{visibilityLabel[studentProfile.profileVisibility]}</DetailRow>
-                  <DetailRow icon="lock" label="ID Visibility">{studentProfile.showStudentId ? "Visible to Members" : "Strictly Private"}</DetailRow>
-                  <DetailRow icon="lock" label="Phone Visibility">{studentProfile.showPhoneNumber ? "Visible to Members" : "Strictly Private"}</DetailRow>
-                </dl>
-              </Section>
-            </div>
-          )}
-        </div>
-
-        <footer className="mt-8 text-center text-[10px] font-bold uppercase tracking-widest text-[#a39a95]">
-          Account Active Since {formatDate(studentProfile.createdAt)}
-        </footer>
+        <p className="mt-8 text-center text-xs text-[#8a7f7a]">Member since {formatDate(studentProfile.createdAt)}</p>
       </div>
     </main>
   );

@@ -1,8 +1,9 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { MAX_YEARS_EXPERIENCE, clampYears } from "@/lib/academic-mate-credentials";
+import MateSetupSteps from "@/components/student/mate-setup-steps";
 import EntryDialog from "@/components/student/mate-profile-form/entry-dialog";
 import EntryList from "@/components/student/mate-profile-form/entry-list";
 import { QUALIFICATION, ROLE } from "@/components/student/mate-profile-form/entry-config";
@@ -24,7 +25,6 @@ export default function AcademicMatePage() {
   const [qualifications, setQualifications] = useState<QualificationRow[]>([]);
   const [experiences, setExperiences] = useState<ExperienceRow[]>([]);
   const [baseline, setBaseline] = useState("");
-  const [justCreated, setJustCreated] = useState(false);
   const [step, setStep] = useState(0);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [loading, setLoading] = useState(true);
@@ -201,7 +201,6 @@ export default function AcademicMatePage() {
       if (!data?.academicMate) throw new Error("The server returned an invalid response.");
       fillForm(data.academicMate);
       setStep(0);
-      setJustCreated(true);
       setSuccess("Your Academic Mate profile has been created.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -224,7 +223,6 @@ export default function AcademicMatePage() {
       if (!response.ok) throw new Error(data?.error || "Unable to save your Academic Mate profile.");
       if (!data?.academicMate) throw new Error("The server returned an invalid response.");
       fillForm(data.academicMate); // show what the server actually stored
-      setJustCreated(false);
       setSuccess("Your Academic Mate profile has been updated.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save your Academic Mate profile.");
@@ -234,16 +232,27 @@ export default function AcademicMatePage() {
   }
 
   if (loading) {
+    // Same frame as the loaded screen: heading, then the form column beside a narrow side panel on wide screens.
     return (
-      <main className="min-h-screen bg-[#f4f1ed] text-[#241f1c]">
-        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="h-4 w-32 animate-pulse rounded bg-[#e2d9d0]" />
-          <div className="mt-8 space-y-3">
-            <div className="h-8 w-64 animate-pulse rounded-md bg-[#e2d9d0]" />
-            <div className="h-4 w-96 max-w-full animate-pulse rounded bg-[#e2d9d0]" />
+      <main className="min-h-screen bg-[#f4f1ed] antialiased">
+        <SkeletonRegion label="Loading your profile…" className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
+          <div className="mb-6">
+            <Bone className="h-7 w-64 max-w-full rounded-md" />
+            <Bone className="mt-2 h-4 w-80 max-w-full" />
           </div>
-          <div className="mt-8 h-80 animate-pulse rounded-xl bg-white ring-1 ring-[#e6ddd5]" />
-        </div>
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-8">
+            <div className="min-w-0 space-y-4">
+              <Bone className="h-10 w-full rounded-xl" />
+              <div className="space-y-4 rounded-xl bg-white p-5 ring-1 ring-[#e6ddd5]">
+                <Bone className="h-4 w-40" />
+                <Bone className="h-11 w-full rounded-lg" />
+                <Bone className="h-4 w-32" />
+                <Bone className="h-32 w-full rounded-lg" />
+              </div>
+            </div>
+            <div className="mt-6 hidden h-56 rounded-xl bg-white ring-1 ring-[#e6ddd5] lg:mt-0 lg:block" aria-hidden="true" />
+          </div>
+        </SkeletonRegion>
       </main>
     );
   }
@@ -308,26 +317,7 @@ export default function AcademicMatePage() {
           )}
         </div>
 
-        {justCreated && (
-          <section className="mb-4 rounded-xl bg-[#f3ebe6] px-4 py-3.5">
-            <h2 className="text-sm font-semibold text-[#241f1c]">Next steps</h2>
-            <p className="mt-0.5 text-xs text-[#6b625c]">Students can find you once you have a course to offer. Verification builds trust.</p>
-            <ul className="mt-2 divide-y divide-[#e4d8d0]">
-              {[
-                { href: "/student/academic-mate/offerings", title: "Add the courses you teach", text: "Set your rate and session length." },
-                { href: "/student/academic-mate/availability", title: "Set your availability", text: "Choose when students can book you." },
-                { href: "/student/academic-mate/verification", title: "Get verified", text: "Upload your documents for review." },
-              ].map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className="flex items-center justify-between gap-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/30">
-                    <span className="min-w-0"><span className="block font-semibold text-[#241f1c]">{item.title}</span><span className="block text-xs text-[#6b625c]">{item.text}</span></span>
-                    <span aria-hidden="true" className="text-[#7d1f2a]">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {isEditing && <MateSetupSteps className="mb-4" />}
 
         {!isEditing ? <Stepper steps={STEPS} current={step} onJump={goTo} /> : <EditTabs current={step} onSelect={jump} counts={[0, experiences.filter((e) => e.title.trim()).length, qualifications.filter((q) => q.name.trim()).length, 0]} />}
 

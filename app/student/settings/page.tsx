@@ -8,6 +8,8 @@ import PasswordSection from "@/components/student/settings/password-section";
 import PersonalInfoSection from "@/components/student/settings/personal-info-section";
 import PrivacySection from "@/components/student/settings/privacy-section";
 import ProfilePhotoSection from "@/components/student/settings/profile-photo-section";
+import StatusSection from "@/components/student/settings/status-section";
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { PHONE_FORMAT_MESSAGE, PHONE_TAKEN_MESSAGE, splitPhone } from "@/lib/phone";
 import { requestJson } from "@/components/student/settings/settings-api";
 import { isSettingsSectionId, SETTINGS_SECTIONS, type SettingsSectionId } from "@/components/student/settings/settings-config";
@@ -167,15 +169,29 @@ export default function StudentSettingsPage() {
 
   const page = "min-h-screen bg-[#f4f1ed] text-[#282321]";
   const pad = "mx-auto max-w-6xl px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:px-12 lg:pb-14 lg:pt-10";
-  const pulse = "animate-pulse rounded-2xl bg-white";
 
   if (loading) {
+    // Same two-column shape as the loaded screen: the menu rows on the left, the first screen on the right.
     return (
       <main className={page}>
         <div className={pad}>
-          <div className="h-8 w-40 animate-pulse rounded bg-[#e8e0d8]" />
-          <div className="mt-2 h-4 w-64 max-w-full animate-pulse rounded bg-[#eee7df]" />
-          <div className={`mt-6 h-[26rem] ${pulse}`} />
+          <SkeletonRegion label="Loading your settings…" className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-0">
+            <div className="lg:pr-10">
+              <ScreenHeading title="Settings" subtitle="Manage your account, profile and preferences." />
+              <ul className="mt-4 space-y-2 lg:space-y-1">
+                {SETTINGS_SECTIONS.map((item) => (
+                  <li key={item.id} className="flex items-center gap-3 rounded-xl bg-white px-3 py-3 shadow-sm lg:bg-transparent lg:shadow-none">
+                    <Bone className="h-10 w-10 shrink-0 rounded-lg" />
+                    <div className="min-w-0 flex-1"><Bone className="h-3.5 w-28" /><Bone className="mt-1.5 h-3 w-44 max-w-full" /></div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="hidden min-w-0 max-w-2xl lg:block lg:pl-12">
+              <ScreenHeading title={SETTINGS_SECTIONS[0].label} subtitle={SETTINGS_SECTIONS[0].intro} />
+              <div className="mt-5 h-72 animate-pulse rounded-2xl bg-white motion-reduce:animate-none" aria-hidden="true" />
+            </div>
+          </SkeletonRegion>
         </div>
       </main>
     );
@@ -233,6 +249,8 @@ export default function StudentSettingsPage() {
         );
       case "account":
         return <AccountSection studentProfile={studentProfile} />;
+      case "status":
+        return <StatusSection />;
       case "email":
         return <EmailSection email={user.email} />;
       case "security":
@@ -262,7 +280,7 @@ export default function StudentSettingsPage() {
                 title="Back to settings"
                 className={`-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-[#7d1f2a] transition hover:bg-[#7d1f2a]/10 ${FOCUS}`}
               >
-                <Icon name="chevronLeft" className="h-6 w-6" />
+                <Icon name="arrowLeft" className="h-5 w-5" />
               </button>
             </div>
             <ScreenHeading title={active.label} subtitle={active.intro} />

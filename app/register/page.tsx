@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import GoogleButton, { startGoogleAuth } from "@/components/auth/google-button";
 import VerificationPending from "@/components/auth/verification-pending";
 import PasswordRules from "@/components/auth/password-rules";
 import { authClient } from "@/lib/auth-client";
@@ -19,6 +21,15 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogle() {
+    if (loading || googleLoading) return;
+    setError("");
+    setGoogleLoading(true);
+    const problem = await startGoogleAuth();
+    if (problem) { setError(problem); setGoogleLoading(false); }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +89,8 @@ export default function RegisterPage() {
         {/* Brand Header */}
         <div className="mb-8 text-center">
 
-          <div className="mb-1 text-xl font-bold tracking-tight text-[#4d0014]">
+          <Image src="/icons/logo-mark.png" alt="" width={360} height={312} priority className="mx-auto h-auto w-24" />
+          <div className="mb-3 mt-2 font-display text-4xl font-normal leading-none text-[#4d0014]">
             TXMate
           </div>
 
@@ -385,7 +397,7 @@ export default function RegisterPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-[#4d0014] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-[#4d0014]/15 transition duration-150 hover:bg-[#6b1728] focus:outline-none focus:ring-4 focus:ring-[#6b1728]/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
@@ -431,6 +443,17 @@ export default function RegisterPage() {
               )}
             </button>
           </form>
+          )}
+
+          {!sentTo && (
+            <div className="mt-5">
+              <div className="mb-4 flex items-center gap-3 text-xs text-gray-400">
+                <span className="h-px flex-1 bg-gray-200" />
+                or
+                <span className="h-px flex-1 bg-gray-200" />
+              </div>
+              <GoogleButton loading={googleLoading} disabled={loading || googleLoading} onClick={handleGoogle} />
+            </div>
           )}
 
           {/* Footer Link */}

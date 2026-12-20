@@ -6,6 +6,7 @@ import type { CourseImportSummary, CourseRename } from "@/lib/admin/course-impor
 import { COURSE_EXAMPLE, COURSE_TEMPLATE, validateCourseImport } from "@/lib/admin/course-import-rules";
 import { GhostButton, PrimaryButton } from "./admin-controls";
 import { FOCUS } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 type Preview = { summary: CourseImportSummary; renames: CourseRename[] };
 
@@ -38,7 +39,7 @@ export default function CourseImportPanel({ universityId, universityName, onImpo
     setBusy(true); setMessage(null); setProblems([]);
     try {
       const response = await fetch(`/api/admin/universities/${encodeURIComponent(universityId)}/course-import`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ csv, dryRun }) });
-      if (response.status === 401) { window.location.assign("/admin/login?expired=1"); return; }
+      if (response.status === 401) { redirectToAdminSignIn(); return; }
       const data = (await response.json().catch(() => ({}))) as { error?: string; problems?: ImportProblem[]; summary?: CourseImportSummary; renames?: CourseRename[] };
       if (!response.ok || !data.summary) { setProblems(data.problems ?? []); setPreview(null); return setMessage({ ok: false, text: data.error || "The import failed." }); }
       if (dryRun) setPreview({ summary: data.summary, renames: data.renames ?? [] });

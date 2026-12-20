@@ -24,9 +24,11 @@ export async function GET(request: Request) {
     // Same access rule as GET /api/student/messages, so every hit maps to a
     // conversation the inbox already shows. This is the security boundary:
     // never take a user id or conversation id from the client.
+    // A message matches when it contains every word of the search, in any order.
+    const words = q.toLocaleLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
     const messages = await prisma.message.findMany({
       where: {
-        body: { contains: q, mode: "insensitive" },
+        AND: words.map((word) => ({ body: { contains: word, mode: "insensitive" as const } })),
         conversation: {
           request: {
             OR: [

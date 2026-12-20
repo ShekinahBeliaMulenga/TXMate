@@ -1,11 +1,16 @@
 "use client";
 
+import { AvatarStatusDot } from "@/components/ui/status-dot";
+import { mateStatusTone } from "@/lib/status-dot";
 import Sheet from "@/components/student/sheet";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import SessionRequestDialog from "@/components/student/session-request-dialog";
 import { priceBasisText, priceText } from "@/lib/offering-price";
+import { graduateLabel, graduateTitle } from "@/lib/graduate-rules";
+import { VerificationBadge } from "@/components/ui/verification-badge";
+import SelectSheet from "@/components/student/select-sheet";
 
 type Course = { id: string; code: string; name: string };
 
@@ -30,6 +35,8 @@ type AcademicMateOffering = {
     verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
     user: { id: string; name: string; image: string | null };
     studentProfile: {
+      status?: string;
+      graduationYear?: number | null;
       programme: {
         department: { id: string; code: string; name: string } | null;
       } | null;
@@ -362,15 +369,16 @@ function OfferingRow({
         style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="mc-ring mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
-            <Avatar name={mate.user.name} image={mate.user.image} className="h-10 w-10 ring-2 ring-white" />
+          <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
+            <Avatar name={mate.user.name} image={mate.user.image} className="h-12 w-12 ring-2 ring-white" />
+            <AvatarStatusDot tone={mateStatusTone("ACTIVE", mate.studentProfile?.status)} compact />
           </span>
   
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <h2 className="text-sm font-semibold text-[#282321]">
+                  <h2 className="font-display text-[17px] font-normal leading-tight text-[#282321]">
                     <Link
                       href={profileHref(mate.id)}
                       aria-label={`View ${mate.user.name}'s profile, ${offering.course.code}`}
@@ -385,14 +393,10 @@ function OfferingRow({
                       {mate.rating.average.toFixed(1)}<span className="font-normal text-[#8a7f7a]">({mate.rating.count})</span>
                     </span>
                   )}
-                  {mate.verificationStatus === "VERIFIED" && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                      <svg aria-hidden="true" className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="mc-tick" />
-                      </svg>
-                      Verified
-                    </span>
+                  {graduateLabel(mate.studentProfile?.status) && (
+                    <span title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(mate.studentProfile?.status)}</span>
                   )}
+                  {mate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="sm" studentStatus={mate.studentProfile?.status} />}
                 </div>
                 {mate.studentProfile?.programme?.department && (
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
@@ -790,13 +794,7 @@ export default function FindAcademicMatePage() {
       </fieldset>
       <div>
         <label htmlFor={`${id}-duration`} className="text-[11px] font-semibold text-[#6d6260]">Session length</label>
-        <select id={`${id}-duration`} value={durationFilter} onChange={(event) => setDurationFilter(event.target.value)} className={`${fieldClass} mt-1.5`}>
-          <option value="ALL">Any length</option>
-          <option value="UP_TO_30">30 minutes or less</option>
-          <option value="31_TO_60">31 to 60 minutes</option>
-          <option value="61_TO_90">61 to 90 minutes</option>
-          <option value="OVER_90">Over 90 minutes</option>
-        </select>
+        <SelectSheet id={`${id}-duration`} label="Session length" value={durationFilter} onChange={setDurationFilter} options={[{ value: "ALL", label: "Any length" }, { value: "UP_TO_30", label: "30 minutes or less" }, { value: "31_TO_60", label: "31 to 60 minutes" }, { value: "61_TO_90", label: "61 to 90 minutes" }, { value: "OVER_90", label: "Over 90 minutes" }]} className={`${fieldClass} mt-1.5`} />
       </div>
     </div>
   );
@@ -984,23 +982,24 @@ export default function FindAcademicMatePage() {
         aria-labelledby="details-dialog-title"
         onClose={handleDetailsDialogClose}
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-[#e4dbd3] bg-white p-0 text-[#282321] shadow-xl backdrop:bg-black/50"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-[#e4dbd3] bg-white p-0 text-[#282321] shadow-xl backdrop:bg-[#1f1715]/45 backdrop:backdrop-blur-sm"
       >
         {detailsOffering && (
           <>
             <div className="flex items-start justify-between gap-3 border-b border-[#efe8e1] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-start gap-3">
-                <Avatar name={detailsOffering.academicMate.user.name} image={detailsOffering.academicMate.user.image} className="h-10 w-10" />
+                <span className="relative block shrink-0">
+                  <Avatar name={detailsOffering.academicMate.user.name} image={detailsOffering.academicMate.user.image} className="h-12 w-12" />
+                  <AvatarStatusDot tone={mateStatusTone("ACTIVE", detailsOffering.academicMate.studentProfile?.status)} compact />
+                </span>
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                <h2 id="details-dialog-title" className="text-base font-semibold tracking-tight text-[#282321]">
+                <h2 id="details-dialog-title" className="font-display text-[22px] font-normal leading-tight text-[#282321]">
                     {detailsOffering.academicMate.user.name}
                 </h2>
-                {detailsOffering.academicMate.verificationStatus === "VERIFIED" && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                    <Icon name="check" className="h-3 w-3" />
-                    Verified
-                    </span>
+                {detailsOffering.academicMate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="md" studentStatus={detailsOffering.academicMate.studentProfile?.status} />}
+                {graduateLabel(detailsOffering.academicMate.studentProfile?.status) && (
+                  <span title={graduateTitle(detailsOffering.academicMate.studentProfile?.status, detailsOffering.academicMate.studentProfile?.graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-2 py-px text-[11px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(detailsOffering.academicMate.studentProfile?.status)}</span>
                 )}
                 </div>
                   {detailsOffering.academicMate.headline && <p className="mt-0.5 text-xs leading-5 text-[#7d1f2a]">{detailsOffering.academicMate.headline}</p>}
@@ -1067,7 +1066,7 @@ export default function FindAcademicMatePage() {
                   {detailsRequestSent ? (
                     <>
                       <Icon name="check" className="h-3 w-3" />
-                      {detailsRequest?.status === "ACCEPTED" ? "Request accepted" : "Request sent"}
+                      {detailsRequest?.status === "ACCEPTED" ? "Accepted" : "Request sent"}
                     </>
                   ) : (
                     "Request academic support"
@@ -1108,7 +1107,7 @@ export default function FindAcademicMatePage() {
         aria-labelledby="cancel-dialog-title"
         onClose={() => setCancelTarget(null)}
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-[#e2d9d0] bg-white p-0 text-[#282321] shadow-2xl backdrop:bg-black/50"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-[#e2d9d0] bg-white p-0 text-[#282321] shadow-2xl backdrop:bg-[#1f1715]/45 backdrop:backdrop-blur-sm"
       >
         {cancelTarget && (
           <div className="px-4 py-3">

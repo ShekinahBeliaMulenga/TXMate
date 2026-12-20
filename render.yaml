@@ -1,0 +1,51 @@
+# Render Blueprint for the free plan. See docs/DEPLOY_RENDER_FREE.md for the full steps.
+# Secrets are marked "sync: false": Render asks for them in the dashboard and they never enter the repository.
+services:
+  - type: web
+    name: txmate
+    runtime: node
+    plan: free
+    region: frankfurt
+    # devDependencies (tsx, prisma, typescript) are needed to build and to run server.ts.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # No health check path on purpose: a check that queries the database would keep the free Neon database awake all day.
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=400
+      - key: DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: ADMIN_MFA_ENCRYPTION_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false

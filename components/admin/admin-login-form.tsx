@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { authClient } from "@/lib/auth-client";
@@ -11,7 +10,6 @@ const GENERIC_ERROR = "Incorrect email or password.";
 const INPUT = "w-full rounded-xl border border-[#ded3ca] bg-white px-4 py-3 text-sm text-[#282321] outline-none transition placeholder:text-[#a79b95] focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10";
 
 export default function AdminLoginForm({ expired }: { expired: boolean }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -54,7 +52,7 @@ export default function AdminLoginForm({ expired }: { expired: boolean }) {
 
       // The password was right; the second step (or its first-time setup) comes next.
       const info = (await check.json().catch(() => ({}))) as { twoStep?: string };
-      router.replace(info.twoStep === "done" ? "/admin" : "/admin/two-step");
+      window.location.replace(info.twoStep === "done" ? "/admin" : "/admin/two-step");
     } catch {
       setError("Something went wrong. Check your connection and try again.");
     } finally {

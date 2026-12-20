@@ -25,6 +25,7 @@ export async function removeStaleUnverifiedAccounts(now = new Date()): Promise<{
       tutoringSessionsCancelled: { none: {} },
       disputedSessionCompletions: { none: {} },
       supportCasesAbout: { none: {} },
+      supportCasesReported: { none: {} },
     },
     orderBy: { createdAt: "asc" },
     take: CLEANUP_BATCH_SIZE,

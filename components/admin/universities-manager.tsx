@@ -3,17 +3,19 @@
 import { useRouter } from "next/navigation";
 import { Fragment, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
+import PopupSelect from "@/components/ui/popup-select";
 import type { UniversityRow } from "@/lib/admin/universities";
 import AcademicImportPanel from "./academic-import-panel";
 import CourseImportPanel from "./course-import-panel";
 import { GhostButton, PrimaryButton, TextField } from "./admin-controls";
 import { Badge, EmptyState, FOCUS, Panel, TABLE } from "./admin-ui";
+import { redirectToAdminSignIn } from "./api-client";
 
 async function send(url: string, method: "POST" | "PATCH", body: unknown): Promise<{ ok: boolean; message: string }> {
   try {
     const response = await fetch(url, { method, headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
     if (response.status === 401) {
-      window.location.assign("/admin/login?expired=1");
+      redirectToAdminSignIn();
       return { ok: false, message: "Your session expired." };
     }
     const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
@@ -118,10 +120,10 @@ function EditUniversity({ row, onSaved }: { row: UniversityRow; onSaved: () => v
         <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
         <label className="block">
           <span className="text-[13px] font-medium text-[#3a332f]">Status</span>
-          <select value={status} onChange={(event) => setStatus(event.target.value as "ACTIVE" | "INACTIVE")} className={`mt-1 h-10 w-full rounded-md border border-[#d9d3cc] bg-white px-3 text-sm ${FOCUS}`}>
+          <PopupSelect label="Status" value={status} onChange={(event) => setStatus(event.target.value as "ACTIVE" | "INACTIVE")} className={`mt-1 h-10 w-full rounded-md border border-[#d9d3cc] bg-white px-3 text-sm ${FOCUS}`}>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
-          </select>
+          </PopupSelect>
         </label>
       </div>
       {status === "INACTIVE" && row.status === "ACTIVE" ? (

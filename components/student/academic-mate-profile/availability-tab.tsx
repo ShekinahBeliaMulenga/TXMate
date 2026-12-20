@@ -1,9 +1,13 @@
+import Link from "next/link";
 import { formatTime, weekdayLabel, weekdayOrder } from "./format";
 import { Block, Empty, Surface } from "./profile-ui";
-import type { AvailabilitySlot, Offering, Weekday } from "./types";
+import type { AvailabilitySlot, Weekday } from "./types";
+
+/** Only the course code is shown, so owners and viewers can pass their own offering shape. */
+type OfferingRef = { id: string; course: { code: string } };
 
 /** Weekly tutoring times grouped by day. Every slot is the same size: a fixed-height cell in a grid. */
-export default function AvailabilityTab({ slots, offerings }: { slots: readonly AvailabilitySlot[]; offerings: readonly Offering[] }) {
+export default function AvailabilityTab({ slots, offerings, manage }: { slots: readonly AvailabilitySlot[]; offerings: readonly OfferingRef[]; manage?: { href: string; label: string } }) {
   const offeringById = new Map(offerings.map((offering) => [offering.id, offering]));
   const byDay = new Map<Weekday, AvailabilitySlot[]>();
   for (const slot of [...slots].sort((a, b) => a.startMinute - b.startMinute)) {
@@ -12,7 +16,11 @@ export default function AvailabilityTab({ slots, offerings }: { slots: readonly 
 
   return (
     <Surface>
-      <Block title="Weekly availability" icon="calendar">
+      <Block
+        title="Weekly availability"
+        icon="calendar"
+        aside={manage ? <Link href={manage.href} className="text-xs font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">{manage.label}</Link> : undefined}
+      >
         {byDay.size === 0 ? (
           <Empty text="No availability has been added yet." />
         ) : (

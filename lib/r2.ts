@@ -98,6 +98,24 @@ import {
     );
   }
   
+  /** Reads a stored object back through the server (used where the browser cannot fetch the signed link itself). */
+  export async function getR2ObjectBytes(
+    key: string,
+  ): Promise<{ bytes: Uint8Array; contentType: string | undefined }> {
+    const response = await getR2Client().send(
+      new GetObjectCommand({ Bucket: getR2BucketName(), Key: key }),
+    );
+
+    if (!response.Body) {
+      throw new Error("The stored object has no content.");
+    }
+
+    return {
+      bytes: await response.Body.transformToByteArray(),
+      contentType: response.ContentType,
+    };
+  }
+
   export async function deleteR2Object(key: string): Promise<void> {
     await getR2Client().send(
       new DeleteObjectCommand({

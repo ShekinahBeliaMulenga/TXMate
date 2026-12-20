@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Some tests import packages (for example pdf-lib for the attendance report), so install them first.
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
       - uses: oven-sh/setup-bun@v2
       - run: bun test tests
   typecheck:

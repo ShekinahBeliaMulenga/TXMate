@@ -1,9 +1,11 @@
 "use client";
 
+import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { readJson } from "@/lib/client/read-json";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/icon";
+import SwipeToDelete from "./swipe-to-delete";
 import { CATEGORY_KEYS, NOTIFICATION_CATEGORIES, categoryOfType, type CategoryCounts, type NotificationCategory } from "@/lib/notification-categories";
 import { KIND_STYLES, NOTIFICATIONS_CHANGED_EVENT, ago, dayLabel, noticeKind, type NoticeKind, type NotificationItem } from "./notification-format";
 
@@ -22,6 +24,8 @@ function kindIcon(kind: NoticeKind): IconName {
   return ({ attendance: "check", completion: "complete", review: "star", message: "message", request: "request", session: "calendar", general: "info" } as Record<NoticeKind, IconName>)[kind];
 }
 
+const EXIT_MS = 460; // slide (260 ms) plus the gap closing (240 ms, starting after 200 ms)
+
 function announceChange() {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
 }
@@ -33,9 +37,11 @@ export default function NotificationsCenter() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null); // the row swiped open on a phone
   const [items, setItems] = useState<Item[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
+  const [exitingId, setExitingId] = useState<string | null>(null);
   const [counts, setCounts] = useState<CategoryCounts>(EMPTY_COUNTS);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -92,6 +98,15 @@ export default function NotificationsCenter() {
     void load();
   }, [load]);
 
+  // Being on this page counts as having seen what is there, so the badge on the Notifications tab clears. Items
+  // stay unread until opened. Done again when the person pulls in new ones (incoming), but not on every filter change.
+  const markSeen = useCallback(() => {
+    void fetch("/api/student/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "SEEN" }) })
+      .then((response) => { if (response.ok) announceChange(); })
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => { markSeen(); }, [markSeen]);
+
   async function loadMore() {
     if (!nextCursor || loadingMoreRef.current) return;
     const id = latest.current;
@@ -127,13 +142,16 @@ export default function NotificationsCenter() {
         const response = await fetch("/api/student/notifications?countOnly=1", { cache: "no-store", signal: controller.signal });
         if (!response.ok) return;
         const body = await readJson(response) as { unreadCount?: number };
-        if (typeof body.unreadCount === "number" && body.unreadCount > unreadRef.current) setIncoming(body.unreadCount - unreadRef.current);
+        if (typeof body.unreadCount === "number" && body.unreadCount > unreadRef.current) {
+          setIncoming(body.unreadCount - unreadRef.current);
+          markSeen(); // the person is looking at this page, so the tab badge should not count these
+        }
       } catch { /* The next check will try again. */ }
     }
     const timer = window.setInterval(() => void check(), 30_000);
     document.addEventListener("visibilitychange", check);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
-  }, []);
+  }, [markSeen]);
 
   // Loads the next page shortly before the end of the list scrolls into view. Stops while an error is showing.
   useEffect(() => {
@@ -204,9 +222,18 @@ export default function NotificationsCenter() {
 
   const remove = (item: Item) => act(async () => {
     setMenuFor(null);
-    await send({ ids: [item.id] }, "DELETE");
+    setSwipeOpenId(null);
+    setExitingId(item.id); // the row slides out and the gap closes while the request runs
+    const animation = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : EXIT_MS;
+    try {
+      await Promise.all([send({ ids: [item.id] }, "DELETE"), new Promise<void>(resolve => window.setTimeout(resolve, animation))]);
+    } catch (err) {
+      setExitingId(null); // the delete failed: bring the row back
+      throw err;
+    }
     countAsRead(item);
     setItems(current => current.filter(entry => entry.id !== item.id));
+    setExitingId(null);
   });
 
   const clearAll = () => act(async () => {
@@ -314,7 +341,22 @@ export default function NotificationsCenter() {
           </div>
         )}
 
-        {loading && items.length === 0 && <div role="status" className="space-y-2">{[1, 2, 3].map(key => <div key={key} className="h-[72px] animate-pulse rounded-xl border border-[#ebe4de] bg-white motion-reduce:animate-none" />)}<span className="sr-only">Loading notifications…</span></div>}
+        {loading && items.length === 0 && (
+          <SkeletonRegion label="Loading notifications…" className="overflow-hidden rounded-2xl border border-[#ebe4de] bg-white shadow-[0_1px_2px_rgba(40,25,20,0.04)]">
+            <ul className="divide-y divide-[#efe8e3]">
+              {[0, 1, 2, 3].map((key) => (
+                <li key={key} className="flex items-start gap-3 py-3 pl-6 pr-3">
+                  <Bone className="mt-0.5 h-10 w-10 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2"><Bone className="h-3.5 w-48 max-w-[70%]" /><Bone className="h-3 w-8" /></div>
+                    <Bone className="mt-2 h-3 w-full max-w-sm" />
+                    <Bone className="mt-1.5 h-3 w-2/3 max-w-xs" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </SkeletonRegion>
+        )}
         {!loading && !error && items.length === 0 && (
           <div className="tx-pop rounded-2xl border border-dashed border-[#ddd3cc] bg-white px-4 py-12 text-center">
             <span aria-hidden="true" className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#f4ebe8] text-[#7d1f2a]"><Icon name={filtered ? "search" : "check"} className="h-5 w-5" /></span>
@@ -331,7 +373,16 @@ export default function NotificationsCenter() {
                 const kind = noticeKind(item);
                 const menuOpen = menuFor === item.id;
                 return (
-                  <li key={item.id} style={{ "--i": Math.min(index, 8) } as CSSProperties} className={`tx-rise group/row relative flex items-start transition-colors ${item.read ? "bg-white hover:bg-[#fbf8f6]" : "bg-[#fbf1ef] hover:bg-[#f9ebe8]"}`}>
+                  <li key={item.id} style={{ "--i": Math.min(index, 8) } as CSSProperties} className="tx-rise group/row relative">
+                    <SwipeToDelete
+                      open={swipeOpenId === item.id}
+                      onOpenChange={(value) => setSwipeOpenId(value ? item.id : null)}
+                      onDelete={() => void remove(item)}
+                      disabled={busy}
+                      exiting={exitingId === item.id}
+                      label={`Delete: ${item.title}`}
+                      surfaceClass={`${item.read ? "bg-white group-hover/row:bg-[#fbf8f6]" : "bg-[#fbf1ef] group-hover/row:bg-[#f9ebe8]"}`}
+                    >
                     {!item.read && <span aria-hidden="true" className="absolute left-2 top-[1.65rem] h-2 w-2 rounded-full bg-[#7d1f2a]" />}
                     <button type="button" onClick={() => openItem(item)} className={`flex min-w-0 flex-1 items-start gap-3 py-3 pl-6 pr-1 text-left ${FOCUS}`}>
                       <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${KIND_STYLES[kind].color}`}><Icon name={kindIcon(kind)} className="h-[18px] w-[18px]" /></span>
@@ -360,6 +411,7 @@ export default function NotificationsCenter() {
                         </div>
                       )}
                     </div>
+                    </SwipeToDelete>
                   </li>
                 );
               })}

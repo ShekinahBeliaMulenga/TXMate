@@ -13,6 +13,7 @@ import {
   VERIFICATION_LINK_TTL_SECONDS,
 } from "./auth-policy";
 import { sendMail } from "./email/mailer";
+import { explainMailFailure } from "./email/mail-failure";
 import { ADMIN_ROLE_LABEL, isAdminRole } from "./admin/permissions";
 import { adminInviteEmail, changeEmailConfirmation, existingAccountNotice, passwordResetEmail, verificationEmail } from "./email/templates";
 import { createSendThrottle } from "./email/throttle";
@@ -70,7 +71,7 @@ export const auth = betterAuth({
         await sendMail(user.email, invited ? adminInviteEmail({ name: user.name, roleLabel: ADMIN_ROLE_LABEL[role], url, expiresInMinutes: 60 }) : passwordResetEmail({ name: user.name, url, expiresInMinutes: 60 }));
       } catch (error) {
         resetThrottle.refund(user.email);
-        console.error("Could not send the password reset email:", error);
+        console.error(`Could not send the password reset email. ${explainMailFailure(error)}`, error);
         throw error;
       }
     },
@@ -95,7 +96,7 @@ export const auth = betterAuth({
         await sendMail(user.email, verificationEmail({ name: user.name, url, expiresInMinutes: EXPIRES_IN_MINUTES }));
       } catch (error) {
         verificationThrottle.refund(user.email);
-        console.error("Could not send the verification email:", error);
+        console.error(`Could not send the verification email. ${explainMailFailure(error)}`, error);
         throw error;
       }
     },

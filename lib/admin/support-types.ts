@@ -24,7 +24,11 @@ export type CaseRow = {
   createdByName: string;
   createdAt: string;
   resolvedAt: string | null;
-  notes: Array<{ id: string; authorName: string; body: string; createdAt: string }>;
+  /** True when a student sent this case in from the Help page, so replies can be sent back to them. */
+  fromStudent: boolean;
+  /** The student's latest message has not been answered. */
+  awaitingReply: boolean;
+  notes: Array<{ id: string; authorName: string; body: string; createdAt: string; visibleToReporter: boolean; fromReporter: boolean }>;
 };
 
 export type CasePage = { items: CaseRow[]; page: number; pageCount: number; total: number };
