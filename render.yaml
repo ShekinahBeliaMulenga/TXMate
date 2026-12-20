@@ -15,6 +15,9 @@ services:
         value: "24"
       - key: NODE_OPTIONS
         value: --max-old-space-size=400
+      # The free instance cannot hold the TypeScript check in memory; CI runs it instead. See next.config.ts.
+      - key: SKIP_TYPECHECK
+        value: "1"
       - key: DATABASE_URL
         sync: false
       - key: BETTER_AUTH_SECRET
