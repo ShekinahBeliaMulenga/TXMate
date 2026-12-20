@@ -15,6 +15,10 @@ export function explainMailFailure(error: unknown): string {
     const problems = Array.isArray(e.problems) ? e.problems.filter((item): item is string => typeof item === "string") : [];
     return `Email settings are incomplete. ${problems.join(" ")}`.trim();
   }
+  const message = typeof e.message === "string" ? e.message : "";
+  if (/unauthori[sz]ed ip/i.test(message)) {
+    return "The mail server accepted the login but blocked this computer's IP address. In Brevo, open Security, then Authorised IPs, and turn off the IP restriction (or add this address). A host such as Render has changing addresses, so turning the restriction off is the usual choice.";
+  }
   if (code === "EAUTH" || responseCode === 535 || responseCode === 534) {
     return "The mail server refused the login. Check SMTP_USER and SMTP_PASS. For Gmail, SMTP_USER is the full address and SMTP_PASS is a 16-character App Password for that same account (turn on 2-Step Verification first). The normal Google password is rejected.";
   }
