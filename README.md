@@ -16,6 +16,7 @@ TXMate is built first for Zambian universities (the University of Zambia and the
 - [Project layout](#project-layout)
 - [Scheduled work](#scheduled-work)
 - [Admin accounts and scripts](#admin-accounts-and-scripts)
+- [Deployment](#deployment)
 - [Security and privacy notes](#security-and-privacy-notes)
 - [Documentation](#documentation)
 - [Continuous integration](#continuous-integration)
@@ -29,7 +30,8 @@ TXMate is built first for Zambian universities (the University of Zambia and the
 - Confirm attendance and completion after each session. Both sides answer, and a disagreement goes to review.
 - Message mates in real time, edit a message for 15 minutes after sending it, get in-app, push and email notifications, and leave reviews.
 - Join a group chat when an Academic Mate starts one for a group session, read their announcements and talk with the others in the group.
-- Download an attendance report as a PDF or a spreadsheet (CSV).
+- Preview and download an attendance report as a PDF, or download it as a spreadsheet (CSV). Each file carries a verification code that anyone can check at `/verify`.
+- Ask Sheks, the built-in help assistant, how a feature works, or have it list Academic Mates for a course the student takes. It runs on fixed rules, not an AI service, and reads only the signed-in student's own data.
 - Install TXMate as an app on a phone or computer.
 
 **For Academic Mates**
@@ -79,7 +81,7 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-The app runs through a custom server (`server.ts`), not `next dev`, because it also serves the real-time messaging socket. Use `npm run dev` and `npm start`, not `next dev` or `next start`.
+The app runs through a custom server (`server.ts`), not `next dev`, because it also serves the real-time messaging socket. The project therefore starts with `npm run dev` and `npm start`; `next dev` and `next start` do not start the socket server.
 
 For a production build:
 
@@ -92,16 +94,16 @@ If TypeScript complains about `LayoutProps` after deleting `.next`, run `npx nex
 
 ### Academic structure data
 
-Students pick their school, department and programme when they sign up, so the database needs them first. Use the admin portal (Universities, then Schools, departments and programmes) to import a CSV.
+Students pick their school, department and programme when they sign up, so the database needs them first. The admin portal (Universities, then Schools, departments and programmes) imports them from a CSV file.
 
 ## Environment variables
 
-Put these in a `.env` file (it is git-ignored). Never commit real values.
+These are read from a `.env` file in the project root. The file is git-ignored, and real values are never committed.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `BETTER_AUTH_SECRET` | Yes | Secret used to sign sessions. Use a long random value |
+| `BETTER_AUTH_SECRET` | Yes | Secret used to sign sessions. A long random value |
 | `BETTER_AUTH_URL` | Yes in production | Public address of the app, for example `https://txmate.example.com` |
 | `NEXT_PUBLIC_APP_URL` | Optional | Used if `BETTER_AUTH_URL` is not set |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | OAuth credentials |
@@ -114,10 +116,11 @@ Put these in a `.env` file (it is git-ignored). Never commit real values.
 | `ADMIN_MFA_ENCRYPTION_KEY` | Recommended in production | 32 random bytes, base64. Encrypts admins' authenticator secrets. If it is not set, a key is derived from `BETTER_AUTH_SECRET` |
 | `PORT`, `HOST` | Optional | Server port (default 3000) and host (default 0.0.0.0) |
 
-To check that email works, run `npx tsx scripts/check-email.ts you@example.com`. It sends a real message and reports exactly what failed. The server log gives the same plain explanation when a reset, verification or invitation email fails. The two common causes:
+To check that email works, run `npx tsx scripts/check-email.ts you@example.com`. It sends a real message and reports exactly what failed. The server log gives the same plain explanation when a reset, verification or invitation email fails. Common causes:
 
 - `535 BadCredentials`: Gmail refused the login. `SMTP_USER` must be the full address and `SMTP_PASS` a 16-character App Password for that account (2-Step Verification must be on). The normal Google password is rejected.
-- `ETIMEDOUT` or `ECONNECTION`: this computer cannot reach the mail server. Many networks block port 587, so try `SMTP_PORT=465` with `SMTP_SECURE=true`, and check any VPN, firewall or antivirus. Google sign-in timeouts (`oauth2.googleapis.com`) have the same cause.
+- `525 5.7.1 Unauthorized IP address` (Brevo): the login is accepted, but the account only allows listed IP addresses. In Brevo, Security, Authorised IPs, deactivate the restriction for SMTP keys. Hosts such as Render do not have a fixed address, so a fixed list does not work there.
+- `ETIMEDOUT` or `ECONNECTION`: the computer cannot reach the mail server. Many networks block port 587, so `SMTP_PORT=465` with `SMTP_SECURE=true` can be used instead, and a VPN, firewall or antivirus may also be blocking it. Google sign-in timeouts (`oauth2.googleapis.com`) have the same cause. Some hosts, Render's free plan among them, block ports 25, 465 and 587 and need an alternative such as port 2525.
 
 ## Commands
 
@@ -132,7 +135,7 @@ To check that email works, run `npx tsx scripts/check-email.ts you@example.com`.
 | `npx prisma migrate deploy` | Apply database migrations |
 | `npx prisma generate` | Regenerate the Prisma client after a schema change |
 
-Before committing a change, run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.
+A change is expected to pass `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` before it is committed.
 
 ## Project layout
 
@@ -164,7 +167,7 @@ Reminders, attendance prompts, expiry of unanswered reschedule proposals, recurr
 - `GET /api/cron/session-reminders` with the header `Authorization: Bearer <CRON_SECRET>`. Point an external scheduler (a cron job, Cloud Scheduler or similar) at it every minute. Each action is claimed in the database, so a retry is safe.
 - The session lifecycle code, which also runs the jobs after ordinary requests while the application is in use. It does not run when the application is idle, so the scheduler is still required.
 
-Identity documents must also be deleted on schedule. Run `npx tsx scripts/purge-verification-evidence.ts` once a day (add `--dry-run` to preview). Until you schedule it, nothing is deleted automatically.
+Identity documents must also be deleted on schedule. Run `npx tsx scripts/purge-verification-evidence.ts` once a day (add `--dry-run` to preview). Until it is scheduled, nothing is deleted automatically.
 
 ## Admin accounts and scripts
 
@@ -187,27 +190,34 @@ Other scripts in `scripts/`:
 | `normalize-phone-numbers.ts` | Convert old phone formats to E.164 (preview first, then `--apply`) |
 | `backfill-conversation-reads.ts` | Backfill message read markers |
 
-Read each script's header comment before you run it against real data.
+Each script's header comment describes its options and should be read before the script is run against real data.
 
 ## Security and privacy notes
 
-- Identity documents go to a private R2 bucket under random keys. Do not give that part of the bucket a public domain. Admins open them through links that expire after 60 seconds, and each one is written to the audit log.
+- Identity documents are stored in a private R2 bucket under random keys. The bucket has no public domain and no public access. Admins open documents through links that expire after 60 seconds, and each access is written to the audit log.
 - Uploaded files are identified by their contents, never by name or declared type.
 - Phone numbers are stored in E.164 format and must be unique.
 - Admin actions are audited, and an admin cannot review their own application.
-- Security headers: `next.config.ts` sets HSTS (one year, without `includeSubDomains` or `preload`, which are hard to undo), `Permissions-Policy` (camera, microphone, location and similar are off), `Cross-Origin-Opener-Policy`, `nosniff`, `X-Frame-Options` and `Referrer-Policy`. `proxy.ts` adds a Content-Security-Policy to every page. The directives that cannot break a page (`frame-ancestors`, `base-uri`, `object-src 'none'`) are enforced. The full policy, with a per-response nonce so only this site's own scripts run, is `Content-Security-Policy-Report-Only`: browsers send reports to `/api/csp-report` (logged as `[csp-report]`) and block nothing. Browse the whole app, including Firebase notifications, the document preview and sign-in, then read the log. When it is clean, send that header as `Content-Security-Policy` instead. The policy lives in `lib/security-headers.ts`.
-- Student ID cards and results are personal data. Have the notices, keep periods and your obligations under Zambia's Data Protection Act reviewed before launch.
+- Security headers: `next.config.ts` sets HSTS (one year, without `includeSubDomains` or `preload`, which are hard to undo), `Permissions-Policy` (camera, microphone, location and similar are off), `Cross-Origin-Opener-Policy`, `nosniff`, `X-Frame-Options` and `Referrer-Policy`. `proxy.ts` adds a Content-Security-Policy to every page. The directives that cannot break a page (`frame-ancestors`, `base-uri`, `object-src 'none'`) are enforced. The full policy, with a per-response nonce so only this site's own scripts run, is `Content-Security-Policy-Report-Only`: browsers send reports to `/api/csp-report` (logged as `[csp-report]`) and block nothing. Once a full pass through the app (Firebase notifications, the document preview and sign-in) leaves the log clean, the same policy can be sent as `Content-Security-Policy`. The policy lives in `lib/security-headers.ts`. The attendance report page additionally permits `blob:` documents in `object-src`, which the PDF preview needs.
+- Student ID cards and results are personal data. The privacy notices, keep periods and obligations under Zambia's Data Protection Act should be reviewed before launch.
+
+## Deployment
+
+TXMate runs as one Node process (`server.ts`) with a PostgreSQL database, an R2 bucket and an SMTP provider. `render.yaml` describes the web service for Render. Migrations are applied separately with `npx prisma migrate deploy`, never with `migrate dev` or `migrate reset`, and the app runs as a single instance because the real-time layer keeps its connections in memory.
+
+- [`DEPLOY_STEP_BY_STEP.md`](docs/DEPLOY_STEP_BY_STEP.md): first deployment on free plans (Render, Neon, Cloudflare R2, Brevo), from GitHub to a working site
+- [`DEPLOY_RENDER_FREE.md`](docs/DEPLOY_RENDER_FREE.md): the same setup in reference form, with the limits of the free plans
 
 ## Documentation
 
 More detail is in [`docs/`](docs/):
 
+- [`ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts fit together
 - [`STUDENT_APP.md`](docs/STUDENT_APP.md): notifications, installing the app
 - [`ADMIN_PORTAL.md`](docs/ADMIN_PORTAL.md): admin roles, permissions and guards
 - [`ACADEMIC_MATE_VERIFICATION.md`](docs/ACADEMIC_MATE_VERIFICATION.md): documents, review and clean-up
 - [`EMAIL_VERIFICATION.md`](docs/EMAIL_VERIFICATION.md): email verification
 - [`SESSION_WORKFLOW_REFINEMENT.md`](docs/SESSION_WORKFLOW_REFINEMENT.md): the session, attendance and completion workflow
-- [`academic-data/`](docs/academic-data/README.md): the University of Zambia programme import file
 
 ## Continuous integration
 
