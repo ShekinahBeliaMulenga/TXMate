@@ -249,7 +249,7 @@ export default function LoginPage() {
       <aside
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className={`relative h-64 shrink-0 overflow-hidden sm:h-72 lg:h-auto lg:min-h-dvh ${busy ? "busy" : ""}`}
+        className={`relative h-44 shrink-0 overflow-hidden min-[400px]:h-52 sm:h-72 lg:h-auto lg:min-h-dvh ${busy ? "busy" : ""}`}
       >
         <div aria-hidden="true" className="grid3 pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#7d1f2a]/50 blur-3xl" />
@@ -266,7 +266,7 @@ export default function LoginPage() {
 
         {/* the 3D stage */}
         <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center lg:-translate-y-10">
-          <div className="scene scale-[.52] sm:scale-[.7] lg:scale-[.62] xl:scale-90 2xl:scale-100">
+          <div className="scene scale-[.4] min-[400px]:scale-[.46] sm:scale-[.7] lg:scale-[.62] xl:scale-90 2xl:scale-100">
             <div ref={sceneRef} className="pointer p3d relative">
               <div className="enter p3d">
                 <div className="sway p3d relative">
@@ -300,7 +300,7 @@ export default function LoginPage() {
       </aside>
 
       {/* ---------- right: form ---------- */}
-      <section className="relative z-10 -mt-7 flex flex-1 flex-col justify-center rounded-t-[28px] bg-[#faf9f6] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 lg:mt-0 lg:rounded-none lg:px-12 lg:pt-8">
+      <section className="relative z-10 -mt-7 flex flex-1 flex-col justify-start rounded-t-[28px] bg-[#faf9f6] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:justify-center lg:mt-0 lg:rounded-none lg:px-12 lg:pt-8">
         <Link
           href="/"
           aria-label="Back to home page"

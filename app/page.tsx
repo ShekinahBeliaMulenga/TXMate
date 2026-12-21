@@ -1,7 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AvatarStatusDot } from "@/components/ui/status-dot";
+import { VerificationBadge } from "@/components/ui/verification-badge";
+import SheksMark from "@/components/student/help/sheks-mark";
 
 /* ---------- hooks ---------- */
 
@@ -272,129 +276,421 @@ function Tick() {
   );
 }
 
+
+/* ---------- problem: a group chat nobody answers ---------- */
+
 function Unanswered() {
   const messages = [
-    ["Can someone explain question 3 from the tutorial?", "Seen by 41"],
-    ["Is the test on chapters 4 to 6, or on all of them?", "Seen by 87"],
-    ["Did anyone here take this course last year?", "Seen by 112"],
+    ["Can someone explain question 3 from the tutorial?", 41],
+    ["Is the test on chapters 4 to 6, or on all of them?", 87],
+    ["Did anyone here take this course last year?", 112],
   ] as const;
   return (
-    <figure className="mx-auto w-full max-w-sm">
-      <div className="rounded-3xl bg-white p-4 shadow-[0_18px_40px_-22px_rgba(125,31,42,0.35)] ring-1 ring-[#e4dbd3] sm:p-5">
-        <div className="flex items-center justify-between border-b border-[#f1ebe5] pb-3 text-xs text-[#8a7f7a]">
-          <span className="font-semibold text-[#514844]">Class group chat</span>
+    <div className="relative mx-auto w-full max-w-sm">
+      <div aria-hidden="true" className="blob absolute -inset-6 rounded-[3rem] bg-[#f5b324]/10 blur-3xl" />
+      <div className="relative rounded-3xl bg-white/[0.06] p-4 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/15 backdrop-blur sm:p-5">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs text-[#cdbfb7]">
+          <span className="flex items-center gap-2 font-semibold text-white">
+            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[10px]">CS</span>
+            Class group chat
+          </span>
           <span>23:40</span>
         </div>
         <div className="space-y-3.5 py-4">
           {messages.map(([text, seen], i) => (
-            <Reveal key={text} delay={250 + i * 450}>
+            <Reveal key={text} delay={300 + i * 600}>
               <div className="flex flex-col items-end">
-                <p className="max-w-[85%] rounded-2xl rounded-br-md bg-[#f3ece7] px-3.5 py-2.5 text-sm leading-5 text-[#282321]">{text}</p>
-                <span className="mt-1 text-[11px] text-[#9a8f89]">{seen}</span>
+                <p className="max-w-[88%] rounded-2xl rounded-br-md bg-[#f3ece7] px-3.5 py-2.5 text-sm leading-5 text-[#282321]">{text}</p>
+                <span className="mt-1 text-[11px] text-[#cdbfb7]">Seen by <Count to={seen} /></span>
               </div>
             </Reveal>
           ))}
         </div>
-        <p className="border-t border-[#f1ebe5] pt-3 text-center text-xs font-medium text-[#7d1f2a]">No replies</p>
+        <p className="flex items-center justify-center gap-2 border-t border-white/10 pt-3 text-xs font-medium text-[#f5b324]">
+          <span aria-hidden="true" className="avail !bg-[#f5b324]" />
+          No replies
+        </p>
       </div>
-      <figcaption className="mt-2 text-center text-[11px] text-[#9a8f89]">Illustration</figcaption>
-    </figure>
+    </div>
   );
 }
 
+/* ---------- agitation: the gap between the course and you ---------- */
+
 function GapChart() {
-  const assumed = "30,150 86,138 170,100 255,62 340,30";
-  const follow = "30,150 86,138 170,132 255,128 340,124";
+  const weeks = Array.from({ length: 12 }, (_, i) => 36 + i * 28);
+  const assumed = "M36 196 C90 188 130 150 190 112 S290 52 364 28";
+  const follow = "M36 196 C70 192 90 178 120 174 S200 170 280 168 364 166";
   return (
-    <figure>
-      <svg viewBox="0 0 360 214" className="w-full" role="img" aria-label="A line chart over twelve weeks. What the course assumes rises steadily. What you follow stops rising after week three, and the gap between them keeps growing until the test.">
-        <polygon points="86,138 170,100 255,62 340,30 340,124 255,128 170,132 86,138" fill="#7d1f2a" opacity=".12" />
-        <line x1="30" x2="340" y1="170" y2="170" stroke="#d8cec5" />
-        <polyline points={assumed} fill="none" stroke="#7d1f2a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <polyline points={follow} fill="none" stroke="#f5b324" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 4" />
-        <line x1="86" x2="86" y1="22" y2="170" stroke="#b9aea6" strokeDasharray="2 3" />
-        <circle cx="86" cy="138" r="4" fill="#fff" stroke="#7d1f2a" strokeWidth="1.8" />
-        <text x="90" y="30" fontSize="9" fill="#6d6260">Week 3: a topic is missed</text>
-        <line x1="312" x2="312" y1="22" y2="170" stroke="#7d1f2a" strokeWidth="1.4" />
-        <text x="308" y="16" fontSize="9" fill="#7d1f2a" textAnchor="end">Test</text>
-        <text x="30" y="186" fontSize="9" fill="#8a7f7a">Week 1</text>
-        <text x="340" y="186" fontSize="9" fill="#8a7f7a" textAnchor="end">Week 12</text>
-        <text x="250" y="52" fontSize="9" fill="#7d1f2a" textAnchor="end">What the course assumes</text>
-        <text x="250" y="146" fontSize="9" fill="#a7791a" textAnchor="end">What you follow</text>
+    <div className="rounded-3xl bg-white p-4 shadow-[0_24px_50px_-28px_rgba(125,31,42,0.4)] ring-1 ring-[#e4dbd3] sm:p-6">
+      <svg viewBox="0 0 400 252" className="w-full" role="img" aria-label="A chart over twelve weeks. What the course assumes you know keeps rising. What you follow stops rising after week three, so the gap between the two keeps widening up to the test in week nine.">
+        <defs>
+          <linearGradient id="gapfill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#7d1f2a" stopOpacity=".28" />
+            <stop offset="1" stopColor="#7d1f2a" stopOpacity=".03" />
+          </linearGradient>
+        </defs>
+        {[60, 100, 140, 180].map((y) => <line key={y} x1="36" x2="364" y1={y} y2={y} stroke="#efe8e1" />)}
+        <line x1="36" x2="364" y1="212" y2="212" stroke="#d8cec5" />
+        {weeks.map((x, i) => (
+          <g key={x}>
+            <line x1={x} x2={x} y1="212" y2="216" stroke="#cbbfb7" />
+            {(i === 0 || i === 2 || i === 5 || i === 8 || i === 11) && <text x={x} y="230" fontSize="9" fill="#8a7f7a" textAnchor="middle">Week {i + 1}</text>}
+          </g>
+        ))}
+        {/* The widening gap. */}
+        <path className="garea" d={`${assumed} L364 166 C280 168 200 170 120 174 S70 192 36 196 Z`} fill="url(#gapfill)" />
+        {/* Week 3: the missed topic. */}
+        <line x1="92" x2="92" y1="36" y2="212" stroke="#b9aea6" strokeDasharray="2 3" />
+        {/* Test in week 9. */}
+        <line x1="260" x2="260" y1="36" y2="212" stroke="#7d1f2a" strokeWidth="1.4" />
+        <rect x="236" y="16" width="48" height="18" rx="9" fill="#7d1f2a" />
+        <text x="260" y="28" fontSize="9" fontWeight="600" fill="#fff" textAnchor="middle">Test</text>
+        <path className="gdraw" pathLength={1} d={assumed} fill="none" stroke="#7d1f2a" strokeWidth="2.6" strokeLinecap="round" />
+        <path className="gdraw gslow" pathLength={1} d={follow} fill="none" stroke="#e0a82e" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="1 0" />
+        <g className="gpin">
+          <circle cx="92" cy="176" r="9" fill="#e0a82e" opacity=".25" className="ring" />
+          <circle cx="92" cy="176" r="4.5" fill="#fff" stroke="#b97a12" strokeWidth="2" />
+          <text x="100" y="196" fontSize="9" fontWeight="600" fill="#8a6410">A topic is missed</text>
+        </g>
+        <g className="gpin">
+          <line x1="260" x2="260" y1="112" y2="168" stroke="#7d1f2a" strokeWidth="1.2" />
+          <path d="M255 117 260 111 265 117M255 163 260 169 265 163" fill="none" stroke="#7d1f2a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="268" y="144" fontSize="10" fontWeight="600" fill="#7d1f2a">The gap</text>
+        </g>
+        <text x="150" y="86" fontSize="9" fill="#7d1f2a" transform="rotate(-24 150 86)">What the course assumes you know</text>
+        <text x="296" y="190" fontSize="9" fontWeight="600" fill="#8a6410">What you follow</text>
       </svg>
-      <figcaption className="mt-1 text-center text-[11px] text-[#9a8f89]">Illustration</figcaption>
-    </figure>
+    </div>
+  );
+}
+
+/* ---------- solution: the Academic Mate card, as it appears in the app ---------- */
+
+function MateCard() {
+  const row = (i: number) => ({ "--i": i }) as React.CSSProperties;
+  const icon = "h-3 w-3 shrink-0 text-[#9a8f89]";
+  return (
+    <article className="mcard relative overflow-hidden rounded-xl border border-[#e4dbd3] bg-white p-3 shadow-[0_1px_2px_rgba(40,35,33,0.05),0_10px_24px_-14px_rgba(125,31,42,0.25)]">
+      <span aria-hidden="true" className="spot" />
+      <span aria-hidden="true" className="shine" />
+      <div className="flex items-start gap-2.5">
+        <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">CM</span>
+          <AvatarStatusDot tone="graduate" compact />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="st flex items-start justify-between gap-2" style={row(0)}>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <h3 className="font-display text-[17px] font-normal leading-tight text-[#282321]">Cecilia S. Mulenga</h3>
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
+                  4.8<span className="font-normal text-[#8a7f7a]">(12)</span>
+                </span>
+                <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>
+                <VerificationBadge status="VERIFIED" size="sm" studentStatus="GRADUATED" />
+              </div>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M3 21h18" /></svg>
+                <span>Computer Science</span>
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">K 150</p>
+              <p className="mt-0.5 text-[10px] text-[#8a7f7a]">per session</p>
+            </div>
+          </div>
+
+          <p className="st mt-1.5 text-xs leading-4 text-[#282321]" style={row(1)}>
+            <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">CS 250</span>
+            <span className="text-[#6d6260]"> · Data Structures &amp; Algorithms</span>
+          </p>
+          <p className="st mt-0.5 text-xs font-medium leading-4 text-[#4b423e]" style={row(1)}>Trees, graphs and sorting, step by step</p>
+
+          <div className="st mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-4 text-[#6d6260]" style={row(2)}>
+            <span className="inline-flex items-center gap-1">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              1 hour session
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5" /><path d="m8.5 13.5-1.5 7 5-3 5 3-1.5-7" /></svg>
+              2 yrs exp
+            </span>
+          </div>
+
+          <p className="st mt-1 line-clamp-1 text-xs leading-4 text-[#5c534f]" style={row(3)}>Lists, stacks, queues, trees, graphs, sorting and algorithm analysis</p>
+
+          <ul className="st mt-1.5 flex flex-wrap gap-1" aria-label="Topics covered" style={row(3)}>
+            {["Trees", "Graphs", "Sorting"].map((t) => (
+              <li key={t} className="rounded-full border border-[#eadfd9] bg-[#fbf8f6] px-2 py-0.5 text-[10px] font-medium text-[#6d6260]">{t}</li>
+            ))}
+            <li className="px-1 py-0.5 text-[10px] font-medium text-[#8a7f7a]">+2 more</li>
+          </ul>
+
+          <div className="st mt-2 flex items-center justify-between gap-x-3 border-t border-[#f1ebe5] pt-2" style={row(4)}>
+            <span className="inline-flex min-h-7 items-center text-xs font-semibold text-[#7d1f2a]">Quick details</span>
+            <span className="reqbtn inline-flex min-h-8 items-center justify-center rounded-lg bg-gradient-to-r from-[#7d1f2a] to-[#a52a3a] px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#7d1f2a]/25">Request</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ---------- progression: Sheks walks a student from question to attendance report ---------- */
+
+const STAGES = [
+  { label: "Find", sheks: "Choose your course and I will show you the students who have already taken it." },
+  { label: "Request", sheks: "Say what you are stuck on. Your Academic Mate sees it before replying." },
+  { label: "Session", sheks: "Agree a time and a place in the chat, and the session is set." },
+  { label: "Report", sheks: "Afterwards your attendance report is ready to download." },
+] as const;
+
+const GLASS = "rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
+const ROW_ICON = "h-4 w-4 shrink-0 text-[#f5b324]";
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+function StageBody({ stage }: { stage: number }) {
+  const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
+  if (stage === 0) {
+    const mates = [
+      ["AY", "Ayana", "Mathematics", "active", "K 120"],
+      ["YJ", "Yara J.", "Computer Science", "graduate", "K 150"],
+      ["CM", "Cecilia S. Mulenga", "Computer Science", "active", "K 100"],
+    ] as const;
+    return (
+      <div className={GLASS}>
+        <p className="mb-2 text-xs font-medium text-[#cdbfb7]">CS 250 · verified students who took it</p>
+        <ul className="divide-y divide-white/10">
+          {mates.map(([ini, name, dept, tone, rate], i) => (
+            <li key={name} className="jst flex items-center gap-3 py-2.5" style={st(i)}>
+              <span className="relative shrink-0">
+                <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a]">{ini}</span>
+                <AvatarStatusDot tone={tone} compact />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-display text-base text-white">{name}</span>
+                <span className="block truncate text-[11px] text-[#cdbfb7]">{dept}</span>
+              </span>
+              <span className="text-sm font-bold tabular-nums text-[#f5b324]">{rate}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  if (stage === 1) {
+    return (
+      <div className={GLASS}>
+        <p className="jst text-xs font-medium text-[#cdbfb7]" style={st(0)}>Request to Yara J. · CS 250</p>
+        <p className="jst mt-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm leading-5 text-white" style={st(1)}>I keep losing track of tree traversal, and the test covers it.</p>
+        <ul className="jst mt-2 flex flex-wrap gap-1.5" style={st(2)} aria-label="Topics">
+          {["Trees", "Graphs"].map((t) => <li key={t} className="rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] text-[#e2d6cf]">{t}</li>)}
+        </ul>
+        <p className="jst mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#f5b324] px-3 py-1.5 text-xs font-bold text-[#2a1215]" style={st(3)}><Tick /> Request sent</p>
+      </div>
+    );
+  }
+  if (stage === 2) {
+    const rows = [
+      [<svg key="c" aria-hidden="true" viewBox="0 0 24 24" className={ROW_ICON} {...stroke}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>, "Saturday, 10:00"],
+      [<svg key="p" aria-hidden="true" viewBox="0 0 24 24" className={ROW_ICON} {...stroke}><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>, "MPF"],
+      [<svg key="t" aria-hidden="true" viewBox="0 0 24 24" className={ROW_ICON} {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>, "1 hour session"],
+    ] as const;
+    return (
+      <div className={GLASS}>
+        <p className="jst inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(0)}><Tick /> Session confirmed</p>
+        <ul className="mt-3 space-y-3">
+          {rows.map(([ico, text], i) => (
+            <li key={text} className="jst flex items-center gap-3 text-sm text-white" style={st(i + 1)}>{ico}{text}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className={GLASS}>
+      <div className="jst flex items-start gap-3" style={st(0)}>
+        <span aria-hidden="true" className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-white text-[#7d1f2a]">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" {...stroke}><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" /></svg>
+        </span>
+        <div>
+          <p className="font-display text-lg text-white">Attendance report</p>
+          <p className="text-[11px] text-[#cdbfb7]">CS 250 · 1 hour session</p>
+        </div>
+      </div>
+      <p className="jst mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(1)}><Tick /> Attendance recorded</p>
+      <p className="jst mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#7d1f2a]" style={st(2)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" {...stroke}><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14" /></svg>
+        Download PDF
+      </p>
+    </div>
+  );
+}
+
+function Journey() {
+  const [ref, seen] = useInView();
+  const [stage, setStage] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [still, setStill] = useState(false);
+
+  useEffect(() => {
+    setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
+
+  useEffect(() => {
+    if (!seen || paused || still) return;
+    const t = setInterval(() => setStage((s) => (s + 1) % STAGES.length), 3800);
+    return () => clearInterval(t);
+  }, [seen, paused, still]);
+
+  return (
+    <div
+      ref={ref}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="grid items-start gap-10 lg:grid-cols-[0.85fr_1.15fr]"
+    >
+      {/* Sheks */}
+      <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="relative">
+          <span aria-hidden="true" className="halo !border-[#f5b324]/50" />
+          <span className="bob relative flex h-24 w-24 items-center justify-center rounded-full bg-[#f9f8f6] p-3.5 shadow-[0_0_0_3px_#e0a82e,0_18px_40px_-12px_rgba(0,0,0,0.6)]">
+            <SheksMark />
+          </span>
+        </div>
+        <p className="mt-4 font-display text-2xl text-white">Sheks</p>
+        <p className="text-xs text-[#cdbfb7]">Your help assistant in TXMate</p>
+        <div key={stage} className="jst relative mt-5 max-w-sm rounded-2xl rounded-tl-md bg-white px-4 py-3 text-left text-sm leading-6 text-[#282321] shadow-lg" style={{ "--i": 0 } as React.CSSProperties} aria-live="polite">
+          {STAGES[stage].sheks}
+        </div>
+      </div>
+
+      {/* Progress and the screen for the current stage */}
+      <div>
+        <div className="relative">
+          <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[19px] h-0.5 rounded-full bg-white/15">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#e0a82e] to-[#f5b324] transition-[width] duration-700 ease-out" style={{ width: `${(stage / (STAGES.length - 1)) * 100}%` }} />
+          </div>
+          <ol className="relative grid grid-cols-4">
+            {STAGES.map((s, i) => {
+              const active = i === stage;
+              const done = i < stage;
+              return (
+                <li key={s.label} className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setStage(i)}
+                    aria-current={active ? "step" : undefined}
+                    className="group flex flex-col items-center gap-2 focus:outline-none"
+                  >
+                    <span className={`relative flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition duration-500 group-focus-visible:ring-2 group-focus-visible:ring-[#f5b324]/70 ${active ? "scale-110 bg-[#f5b324] text-[#2a1215] shadow-[0_0_0_6px_rgba(245,179,36,0.18)]" : done ? "bg-[#7d1f2a] text-white ring-1 ring-[#f5b324]/60" : "bg-[#2a1215] text-[#cdbfb7] ring-1 ring-white/20"}`}>
+                      {done ? <Tick /> : i + 1}
+                    </span>
+                    <span className={`text-xs font-semibold transition ${active ? "text-[#f5b324]" : "text-[#cdbfb7]"}`}>{s.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <div key={stage} className="mt-6 min-h-[236px]">
+          <StageBody stage={stage} />
+        </div>
+      </div>
+    </div>
   );
 }
 
 /* ---------- content ---------- */
 
-const STEPS = [
-  { n: "01", title: "Find your Academic Mate", body: "Search verified students from your own university and filter by the course you need." },
-  { n: "02", title: "Send a request", body: "Describe the topics you're stuck on and share when you're free." },
-  { n: "03", title: "Study together", body: "Study with someone who has already taken the course, then repeat whenever you need." },
-];
 const FEATURES = [
-  ["Verified students", "Every Academic Mate is verified, so you know who you're learning from."],
+  ["Verified students", "Every Academic Mate is verified, so you know who you are learning from."],
   ["Matched to your courses", "Results follow your programme, year and semester."],
   ["You control your privacy", "Choose who sees your profile, student ID and phone number."],
   ["Your campus, together", "Built around your university, school and programme."],
 ];
 
+const CREATOR = "https://shekinahbmulenga-portfolio.netlify.app";
+const MAKER_LINKS = [
+  ["Portfolio", CREATOR],
+  ["TXMate case study", `${CREATOR}/case-studies/txmate`],
+  ["Source code on GitHub", "https://github.com/ShekinahBeliaMulenga/TXMate"],
+  ["LinkedIn", "https://www.linkedin.com/in/shekinah-belia-mulenga-7873052a1"],
+  ["WhatsApp", "https://wa.me/260777918434"],
+  ["Curriculum vitae", `${CREATOR}/assets/shekinah-belia-mulenga-cv.pdf`],
+  ["Email", "mailto:shekinahbeliamulenga@gmail.com"],
+] as const;
+
+const STYLES = `
+  .rv{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  .rv:not(.in) *{animation-play-state:paused}
+  @keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-24px)}}
+  @keyframes draw{0%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
+  @keyframes fade{0%,20%{opacity:0}60%,100%{opacity:1}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+  @keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.6);opacity:0}}
+  @keyframes dash{to{stroke-dashoffset:-12}}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes led{0%,100%{opacity:.25}50%{opacity:1}}
+  .led{animation:led 1.4s ease-in-out infinite}
+  .blob{animation:drift 14s ease-in-out infinite}
+  .draw{stroke-dasharray:1;animation:draw 5s ease-in-out infinite}
+  .fade{animation:fade 5s ease-in-out infinite}
+  .pulse,.ring{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-in-out infinite}
+  .ring{animation:ring 2.4s ease-out infinite}
+  .dash{animation:dash 1.2s linear infinite}
+  .caret{display:inline-block;width:6px;height:12px;margin-left:1px;vertical-align:-2px;background:#f5b324;animation:blink 1s step-end infinite}
+  .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+  .rv.in .bar{transform:scaleY(1)}
+  .row{opacity:0;transform:translateX(-12px);transition:.6s ease}
+  .rv.in .row{opacity:1;transform:none}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes shine{0%,55%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+  @keyframes halo{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.7);opacity:0}}
+  @keyframes tick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(125,31,42,.35)}50%{box-shadow:0 0 0 6px rgba(125,31,42,0)}}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+  @keyframes avail{0%{box-shadow:0 0 0 0 rgba(245,179,36,.55)}100%{box-shadow:0 0 0 7px rgba(245,179,36,0)}}
+  .bob{animation:bob 4.2s ease-in-out infinite}
+  .mcard .st,.jst{opacity:0;animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 110ms + 200ms)}
+  .mcard .st{animation-delay:calc(var(--i) * 90ms + 350ms)}
+  .shine{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(245,179,36,.16),transparent);animation:shine 6s ease-in-out infinite;pointer-events:none}
+  .halo{position:absolute;inset:0;border-radius:9999px;border:2px solid #7d1f2a;animation:halo 2.4s ease-out infinite}
+  .tickp{stroke-dasharray:1;animation:tick .7s ease .9s both}
+  .reqbtn{animation:glow 2.6s ease-in-out infinite;transition:transform .2s}
+  .mcard:hover .reqbtn{transform:translateX(2px)}
+  .mc-ring{background:linear-gradient(120deg,#7d1f2a,#f5b324,#7d1f2a)}
+  .tilt{transition:transform .25s ease-out;will-change:transform}
+  .spot{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(245,179,36,.16),transparent 70%)}
+  .tilt:hover .spot{opacity:1}
+  .avail{display:inline-block;width:7px;height:7px;border-radius:9999px;background:#f5b324;animation:avail 1.8s ease-out infinite}
+  .gdraw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.3,.7,.2,1) .3s}
+  .gslow{transition-delay:.9s}
+  .rv.in .gdraw{stroke-dashoffset:0}
+  .garea,.gpin{opacity:0;transition:opacity 1s ease 1.8s}
+  .rv.in .garea,.rv.in .gpin{opacity:1}
+  .tl{opacity:0;transform:translateX(-10px);transition:opacity .5s ease,transform .5s ease}
+  .rv.in .tl{opacity:1;transform:none}
+  .grain{background-image:repeating-linear-gradient(135deg,rgba(245,179,36,.05) 0 1px,transparent 1px 14px)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.bar{transform:none}.row{opacity:1;transform:none}.draw{stroke-dashoffset:0}.tl,.mcard .st,.jst{opacity:1;transform:none}.tickp{stroke-dashoffset:0}.gdraw{stroke-dashoffset:0}.garea,.gpin{opacity:1}}
+`;
+
+const Arrow = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+);
+
+const SUBJECT_CARD = "h-full rounded-2xl border-t-2 border-t-[#e0a82e] bg-white p-6 shadow-sm ring-1 ring-[#e4dbd3]";
+
 export default function Home() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f9f8f6] text-[#282321]">
-      <style>{`
-        .rv{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
-        .rv.in{opacity:1;transform:none}
-        .rv:not(.in) *{animation-play-state:paused}
-        @keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-24px)}}
-        @keyframes draw{0%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
-        @keyframes fade{0%,20%{opacity:0}60%,100%{opacity:1}}
-        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
-        @keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.6);opacity:0}}
-        @keyframes dash{to{stroke-dashoffset:-12}}
-        @keyframes blink{50%{opacity:0}}
-        @keyframes led{0%,100%{opacity:.25}50%{opacity:1}}
-        .led{animation:led 1.4s ease-in-out infinite}
-        .blob{animation:drift 14s ease-in-out infinite}
-        .draw{stroke-dasharray:1;animation:draw 5s ease-in-out infinite}
-        .fade{animation:fade 5s ease-in-out infinite}
-        .pulse,.ring{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-in-out infinite}
-        .ring{animation:ring 2.4s ease-out infinite}
-        .dash{animation:dash 1.2s linear infinite}
-        .caret{display:inline-block;width:6px;height:12px;margin-left:1px;vertical-align:-2px;background:#f5b324;animation:blink 1s step-end infinite}
-        .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
-        .rv.in .bar{transform:scaleY(1)}
-        .row{opacity:0;transform:translateX(-12px);transition:.6s ease}
-        .rv.in .row{opacity:1;transform:none}
-        @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-        @keyframes shine{0%,55%{transform:translateX(-120%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
-        @keyframes halo{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.7);opacity:0}}
-        @keyframes tick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-        @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(125,31,42,.35)}50%{box-shadow:0 0 0 6px rgba(125,31,42,0)}}
-        .mcard .st{opacity:0;animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 90ms + 350ms)}
-        .shine{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(245,179,36,.16),transparent);animation:shine 6s ease-in-out infinite;pointer-events:none}
-        .halo{position:absolute;inset:0;border-radius:9999px;border:2px solid #7d1f2a;animation:halo 2.4s ease-out infinite}
-        .tickp{stroke-dasharray:1;animation:tick .7s ease .9s both}
-        .reqbtn{animation:glow 2.6s ease-in-out infinite;transition:transform .2s}
-        .mcard:hover .reqbtn{transform:translateX(2px)}
-        @keyframes gshift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-        @keyframes avail{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 7px rgba(16,185,129,0)}}
-        .gborder{background:linear-gradient(120deg,#7d1f2a,#f5b324,#7d1f2a,#e4dbd3);background-size:300% 300%;animation:gshift 7s ease infinite}
-        .mc-ring{background:linear-gradient(120deg,#7d1f2a,#f5b324,#7d1f2a)}
-        .tilt{transition:transform .25s ease-out;will-change:transform}
-        .spot{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(245,179,36,.16),transparent 70%)}
-        .tilt:hover .spot{opacity:1}
-        .avail{display:inline-block;width:7px;height:7px;border-radius:9999px;background:#10b981;animation:avail 1.8s ease-out infinite}
-        .arrow{display:inline-block;transition:transform .2s}
-        .tilt:hover .arrow{transform:translateX(3px)}
-        .tl{opacity:0;transform:translateX(-10px);transition:opacity .5s ease,transform .5s ease}
-        .rv.in .tl{opacity:1;transform:none}
-        @media (prefers-reduced-motion:reduce){.tl{opacity:1;transform:none}}
-        @media (prefers-reduced-motion:reduce){.mcard .st{opacity:1}.tickp{stroke-dashoffset:0}}
-        @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.bar{transform:none}.row{opacity:1;transform:none}.draw{stroke-dashoffset:0}}
-      `}</style>
+      <style>{STYLES}</style>
 
       {/* Nav */}
       <header className="sticky top-0 z-30 border-b border-[#efe8e1]/80 bg-[#f9f8f6]/80 backdrop-blur-md">
@@ -409,29 +705,33 @@ export default function Home() {
       </header>
 
       {/* Problem */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
-        <div>
-          <h1 className="font-display text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl">
-            Stuck on a course, with nobody to ask?
-          </h1>
-          <p className="mt-5 max-w-lg text-lg leading-8 text-[#6b625d]">
-            The lecture moved on, the notes stopped making sense and the test date has not changed. Most students deal with that alone.
-          </p>
-          <a href="#problem" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
-            See why it gets worse
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-          </a>
+      <section className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
+        <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28 lg:pt-24">
+          <div>
+            <h1 className="font-display text-5xl font-normal leading-[1.03] tracking-tight sm:text-6xl lg:text-7xl">
+              Stuck on a course, with nobody to ask?
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-8 text-[#e2d6cf]">
+              The lecture moved on, the notes stopped making sense and the test date has not changed. Most students deal with that alone.
+            </p>
+            <a href="#problem" className="mt-9 inline-flex items-center gap-2 rounded-full border border-[#f5b324]/40 px-5 py-2.5 text-sm font-semibold text-[#f5b324] transition hover:bg-[#f5b324]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60">
+              See why it gets worse
+              <Arrow />
+            </a>
+          </div>
+          <Reveal><Unanswered /></Reveal>
         </div>
-        <Reveal><Unanswered /></Reveal>
       </section>
 
       {/* Agitation */}
-      <section id="problem" className="mx-auto max-w-6xl px-5 py-16">
+      <section id="problem" className="mx-auto max-w-6xl px-5 py-20">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div>
               <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">A small gap does not stay small.</h2>
-              <p className="mt-4 max-w-lg text-[#6b625d]">Each topic builds on the one before it. Miss one idea in week three and week eight stops making sense.</p>
+              <p className="mt-4 max-w-lg text-[#6b625d]">Each topic builds on the one before it. Miss one idea in week three and week nine stops making sense.</p>
               <ul className="mt-8 space-y-5">
                 {[
                   ["Questions wait.", "Lecture time is short, and a question in a busy group chat often goes unanswered."],
@@ -439,7 +739,7 @@ export default function Home() {
                   ["The date stays fixed.", "Tests and assignments arrive on schedule, whether or not the topic has been understood."],
                 ].map(([t, b]) => (
                   <li key={t} className="flex gap-3.5">
-                    <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#7d1f2a]" />
+                    <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-[#e0a82e]" />
                     <p className="text-[#514844]"><b className="font-semibold text-[#282321]">{t}</b> {b}</p>
                   </li>
                 ))}
@@ -451,8 +751,9 @@ export default function Home() {
       </section>
 
       {/* Solution */}
-      <section id="solution" className="mx-auto max-w-6xl px-5 py-16">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
+      <section id="solution" className="relative overflow-hidden bg-gradient-to-b from-[#f3ece7] to-[#f9f8f6]">
+        <div aria-hidden="true" className="blob pointer-events-none absolute -right-20 top-10 h-72 w-72 rounded-full bg-[#f5b324]/15 blur-3xl" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
               <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Ask a student who has already passed your course.</h2>
@@ -465,107 +766,45 @@ export default function Home() {
               </div>
             </div>
           </Reveal>
-        <Reveal>
-          <Tilt>
-            {/* Mirrors the real Academic Mate card on the Find page, same layout, sizes and wording. */}
-            <article className="mcard relative overflow-hidden rounded-xl border border-[#e4dbd3] bg-white p-3 shadow-[0_1px_2px_rgba(40,35,33,0.05),0_10px_24px_-14px_rgba(125,31,42,0.25)]">
-              <span aria-hidden="true" className="spot" />
-              <span aria-hidden="true" className="shine" />
-              <div className="flex items-start gap-2.5">
-                <span className="mc-ring mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
-                  <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a] ring-2 ring-white">SM</span>
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="st flex items-start justify-between gap-2" style={{ "--i": 0 } as React.CSSProperties}>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <h2 className="text-sm font-semibold text-[#282321]">Shekinah B Mulenga</h2>
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]">
-                          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
-                          4.8<span className="font-normal text-[#8a7f7a]">(12)</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"><Tick /> Verified</span>
-                      </div>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 shrink-0 text-[#9a8f89]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M3 21h18" /></svg>
-                        <span>Computer Science</span>
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">K 150</p>
-                      <p className="mt-0.5 text-[10px] text-[#8a7f7a]">per session</p>
-                    </div>
-                  </div>
-
-                  <p className="st mt-1.5 text-xs leading-4 text-[#282321]" style={{ "--i": 1 } as React.CSSProperties}>
-                    <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">CS 250</span>
-                    <span className="text-[#6d6260]"> · Data Structures &amp; Algorithms</span>
-                  </p>
-
-                  <div className="st mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-4 text-[#6d6260]" style={{ "--i": 2 } as React.CSSProperties}>
-                    <span className="inline-flex items-center gap-1">
-                      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 text-[#9a8f89]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                      1 hour session
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 text-[#9a8f89]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5" /><path d="m8.5 13.5-1.5 7 5-3 5 3-1.5-7" /></svg>
-                      2 yrs exp
-                    </span>
-                  </div>
-
-                  <p className="st mt-1 line-clamp-1 text-xs leading-4 text-[#5c534f]" style={{ "--i": 3 } as React.CSSProperties}>Lets cover lists, stacks, queues, trees, graphs, sorting and algorithm analysis</p>
-
-                  <ul className="st mt-1.5 flex flex-wrap gap-1" aria-label="Topics covered" style={{ "--i": 3 } as React.CSSProperties}>
-                    {["Trees", "Graphs", "Sorting"].map((t) => (
-                      <li key={t} className="rounded-full border border-[#eadfd9] bg-[#fbf8f6] px-2 py-0.5 text-[10px] font-medium text-[#6d6260]">{t}</li>
-                    ))}
-                    <li className="px-1 py-0.5 text-[10px] font-medium text-[#8a7f7a]">+2 more</li>
-                  </ul>
-
-                  <div className="st mt-2 flex items-center justify-between gap-x-3 border-t border-[#f1ebe5] pt-2" style={{ "--i": 4 } as React.CSSProperties}>
-                    <span className="inline-flex min-h-7 items-center text-xs font-semibold text-[#7d1f2a]">Quick details</span>
-                    <span className="reqbtn inline-flex min-h-8 items-center justify-center rounded-lg bg-gradient-to-r from-[#7d1f2a] to-[#a52a3a] px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#7d1f2a]/25">Request</span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </Tilt>
-        </Reveal>
+          <Reveal delay={120}>
+            <div className="mx-auto w-full max-w-md">
+              <Tilt><MateCard /></Tilt>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Subject showcase */}
-      <section id="subjects" className="mx-auto max-w-6xl px-5 py-12">
+      <section id="subjects" className="mx-auto max-w-6xl px-5 py-16">
         <Reveal>
           <h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Support across your core courses</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate who has already completed the course you&apos;re taking.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           <Reveal>
-            <div className="h-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-              <h3 className="font-bold">Programming</h3>
+            <div className={SUBJECT_CARD}>
+              <h3 className="font-display text-2xl font-normal">Programming</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Get guidance on code, algorithms and projects.</p>
               <CodeWindow code={"def mean(xs):\n  return sum(xs) / len(xs)\n\ngrades = [72, 85, 91, 68]\nprint(mean(grades))"} output="79.0" />
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <div className="h-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-              <h3 className="font-bold">Statistics</h3>
+            <div className={SUBJECT_CARD}>
+              <h3 className="font-display text-2xl font-normal">Statistics</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Z-scores, the normal distribution and probability.</p>
               <NormalCurve />
             </div>
           </Reveal>
           <Reveal>
-            <div className="h-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-              <h3 className="font-bold">Accounting</h3>
+            <div className={SUBJECT_CARD}>
+              <h3 className="font-display text-2xl font-normal">Accounting</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Journals, ledgers and trial balances.</p>
               <Ledger />
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <div className="h-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-              <h3 className="font-bold">Networks</h3>
+            <div className={SUBJECT_CARD}>
+              <h3 className="font-display text-2xl font-normal">Networks</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Topologies, protocols and data transmission.</p>
               <Network className="mx-auto h-44 w-full" />
             </div>
@@ -573,89 +812,87 @@ export default function Home() {
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="about" className="mx-auto max-w-6xl px-5 py-20">
-        <Reveal><h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">How TXMate works</h2></Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <Reveal key={s.n} delay={i * 130}>
-              <div className="h-full rounded-2xl bg-white p-7 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-md">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-extrabold text-[#7d1f2a]">{s.n}</span>
-                <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#6b625d]">{s.body}</p>
-              </div>
-            </Reveal>
-          ))}
+      {/* Progression, with Sheks */}
+      <section id="about" className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
+        <div aria-hidden="true" className="blob pointer-events-none absolute -right-24 -top-16 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
+        <div className="relative mx-auto max-w-6xl px-5 py-20">
+          <Reveal>
+            <h2 className="mx-auto max-w-2xl text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">From a stuck topic to an attendance report</h2>
+          </Reveal>
+          <div className="mt-14"><Journey /></div>
+          <ul className="mt-16 grid gap-x-8 gap-y-6 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map(([t, b], i) => (
+              <li key={t}>
+                <Reveal delay={i * 120}>
+                  <p className="flex items-center gap-2 font-semibold text-white">
+                    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5b324]/15 text-[#f5b324]"><Tick /></span>
+                    {t}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-6 text-[#cdbfb7]">{b}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      {/* Why */}
-      <section className="mx-auto max-w-6xl px-5 pb-16">
-        <Reveal>
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#2a1215] p-6 text-white sm:p-12">
-            <div aria-hidden="true" className="blob pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#7d1f2a]/60 blur-3xl" />
-            <div aria-hidden="true" className="blob pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#f5b324]/10 blur-3xl" />
-            <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-              <div>
-                <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Built for students, by design.</h2>
-                <p className="mt-4 max-w-md text-[#e2d6cf]">Whether you need help or want to give it, TXMate keeps it trusted, relevant and private.</p>
-                <Link href="/register" className="mt-8 inline-flex items-center rounded-full bg-[#f5b324] px-6 py-3 text-sm font-bold text-[#2a1215] transition hover:bg-[#ffc94d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#2a1215]">
-                  Become an Academic Mate
-                </Link>
-              </div>
-
-              <ul className="divide-y divide-white/10 rounded-2xl bg-white/[0.05] px-5 ring-1 ring-white/10 sm:px-6">
-                {FEATURES.map(([t, b], i) => (
-                  <li key={t} className="tl flex gap-3.5 py-4" style={{ transitionDelay: `${300 + i * 200}ms` }}>
-                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f5b324]/15 text-[#f5b324]"><Tick /></span>
-                    <div>
-                      <p className="font-semibold text-white">{t}</p>
-                      <p className="mt-0.5 text-sm leading-6 text-[#cdbfb7]">{b}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </Reveal>
       </section>
 
       {/* CTA */}
-      <section className="mx-auto max-w-3xl px-5 py-20 text-center">
+      <section className="mx-auto max-w-3xl px-5 py-24 text-center">
         <Reveal>
-          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Your next test already has a date.</h2>
-          <p className="mt-3 text-[#6b625d]">Join TXMate and ask someone who has already passed the course.</p>
-          <Link href="/register" className="mt-8 inline-block rounded-full bg-[#7d1f2a] px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/25 transition hover:-translate-y-0.5 hover:bg-[#681923]">Create your account</Link>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-6xl">Your next test already has a date.</h2>
+          <p className="mt-4 text-[#6b625d]">Join TXMate and ask someone who has already passed the course.</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/register" className="rounded-full bg-[#7d1f2a] px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/25 transition hover:-translate-y-0.5 hover:bg-[#681923]">Create your account</Link>
+            <Link href="/login" className="rounded-full border border-[#7d1f2a]/25 px-8 py-3.5 text-sm font-semibold text-[#7d1f2a] transition hover:bg-[#7d1f2a]/5">Log in</Link>
+          </div>
         </Reveal>
       </section>
 
-      <footer className="border-t border-[#efe8e1]">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
+      {/* Footer */}
+      <footer className="grain relative bg-[#1f0c0f] text-[#cdbfb7]">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div>
-            <Link href="/" className="font-display text-[1.65rem] font-normal leading-none">TX<span className="text-[#7d1f2a]">Mate</span></Link>
-            <p className="mt-3 max-w-xs text-sm leading-6 text-[#6d6260]">Peer academic support from verified students at your university.</p>
+            <Link href="/" className="inline-flex items-center gap-2.5 font-display text-[1.75rem] font-normal leading-none text-white">
+              <Image src="/icons/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8" />
+              <span>TX<span className="text-[#f5b324]">Mate</span></span>
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-6">Peer academic support from verified students at your university.</p>
+            <p className="mt-6 text-sm text-white">Made by Shekinah B. Mulenga</p>
+            <p className="text-xs">Computer scientist, Zambia</p>
           </div>
           <nav aria-label="Explore">
-            <p className="text-sm font-semibold text-[#282321]">Explore</p>
-            <ul className="mt-3 space-y-2 text-sm text-[#6d6260]">
-              <li><a href="#subjects" className="hover:text-[#7d1f2a]">Courses</a></li>
-              <li><a href="#about" className="hover:text-[#7d1f2a]">How it works</a></li>
-              <li><Link href="/verify" className="hover:text-[#7d1f2a]">Check an attendance record</Link></li>
+            <p className="text-sm font-semibold text-white">Explore</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li><a href="#subjects" className="transition hover:text-[#f5b324]">Courses</a></li>
+              <li><a href="#about" className="transition hover:text-[#f5b324]">How it works</a></li>
+              <li><Link href="/verify" className="transition hover:text-[#f5b324]">Check an attendance record</Link></li>
             </ul>
           </nav>
           <nav aria-label="Account">
-            <p className="text-sm font-semibold text-[#282321]">Account</p>
-            <ul className="mt-3 space-y-2 text-sm text-[#6d6260]">
-              <li><Link href="/login" className="hover:text-[#7d1f2a]">Log in</Link></li>
-              <li><Link href="/register" className="hover:text-[#7d1f2a]">Create an account</Link></li>
-              <li><Link href="/register" className="hover:text-[#7d1f2a]">Become an Academic Mate</Link></li>
+            <p className="text-sm font-semibold text-white">Account</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li><Link href="/login" className="transition hover:text-[#f5b324]">Log in</Link></li>
+              <li><Link href="/register" className="transition hover:text-[#f5b324]">Create an account</Link></li>
+              <li><Link href="/register" className="transition hover:text-[#f5b324]">Become an Academic Mate</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="The developer">
+            <p className="text-sm font-semibold text-white">The developer</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {MAKER_LINKS.map(([label, href]) => (
+                <li key={label}>
+                  <a href={href} {...(href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="transition hover:text-[#f5b324]">{label}</a>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
-        <div className="border-t border-[#f0ebe5]">
-          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-[#8a7f7a]">
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-[#9a8f89]">
             <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate</span>
-            <span>Made for university students in Zambia</span>
+            <span>Designed and built by Shekinah B. Mulenga</span>
           </div>
         </div>
       </footer>
