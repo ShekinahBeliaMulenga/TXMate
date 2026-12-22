@@ -7,10 +7,15 @@
 export type AccountType = "STUDENT" | "GRADUATE";
 export type GraduateStage = "COMPLETED" | "GRADUATED";
 
-/** The earliest graduation year we accept; anything older is almost certainly a typing mistake. */
-export const EARLIEST_GRADUATION_YEAR = 1990;
+/** How many years back a graduation year can be. The year pickers and the checks use the same limit. */
+export const MAX_YEARS_SINCE_GRADUATION = 15;
 /** How far ahead someone who has finished can expect to graduate. */
 export const MAX_YEARS_UNTIL_GRADUATION = 2;
+
+/** The earliest graduation year accepted in `currentYear`. */
+export function earliestGraduationYear(currentYear: number): number {
+  return currentYear - MAX_YEARS_SINCE_GRADUATION;
+}
 
 export type GraduateInput = { stage: GraduateStage; graduationYear: number };
 
@@ -37,8 +42,9 @@ export function validateGraduateDetails(stage: unknown, graduationYear: unknown,
     return { ok: false, error: parsedStage === "GRADUATED" ? "Enter the year you graduated." : "Enter the year you expect to graduate." };
   }
   if (parsedStage === "GRADUATED") {
-    if (graduationYear < EARLIEST_GRADUATION_YEAR || graduationYear > currentYear) {
-      return { ok: false, error: `The year you graduated must be between ${EARLIEST_GRADUATION_YEAR} and ${currentYear}.` };
+    const earliest = earliestGraduationYear(currentYear);
+    if (graduationYear < earliest || graduationYear > currentYear) {
+      return { ok: false, error: `The year you graduated must be between ${earliest} and ${currentYear}.` };
     }
   } else if (graduationYear < currentYear || graduationYear > currentYear + MAX_YEARS_UNTIL_GRADUATION) {
     return { ok: false, error: `The year you expect to graduate must be between ${currentYear} and ${currentYear + MAX_YEARS_UNTIL_GRADUATION}.` };

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import InstallAppPrompt from "@/components/install-app-prompt";
 import { AvatarStatusDot } from "@/components/ui/status-dot";
 import { VerificationBadge } from "@/components/ui/verification-badge";
 import SheksMark from "@/components/student/help/sheks-mark";
@@ -106,11 +107,14 @@ function CodeWindow({ code, output, className = "" }: { code: string; output?: s
         <i className="h-2 w-2 rounded-full bg-[#ff5f57]" /><i className="h-2 w-2 rounded-full bg-[#febc2e]" /><i className="h-2 w-2 rounded-full bg-[#28c840]" />
         <span className="ml-2 text-[10px] text-[#8a7f7a]">session.py</span>
       </div>
-      <pre className="min-h-[7.5rem] whitespace-pre-wrap px-3 py-2.5">
+      <pre className="min-h-[7.5rem] overflow-x-auto px-3 py-2.5">
         <Code code={typed} />
         <span className="caret" />
-        {output && typed.length === code.length && <span className="mt-1 block text-emerald-400">▶ {output}</span>}
       </pre>
+      {/* The output row is always there, so the answer appearing never moves the page. A longer answer grows this row only. */}
+      <div className="min-h-9 border-t border-white/10 px-3 py-2 text-emerald-400" aria-live="polite">
+        {output && typed.length === code.length && <span className="block break-words">▶ {output}</span>}
+      </div>
     </div>
   );
 }
@@ -157,9 +161,9 @@ function NormalCurve() {
         <line x1={NX(z)} x2={NX(z)} y1={NY(z)} y2="100" stroke="#f5b324" strokeWidth="1.5" strokeDasharray="3 2" />
         <circle cx={NX(z)} cy={NY(z)} r="4.5" fill="#f5b324" stroke="#fff" strokeWidth="1.5" />
       </svg>
-      <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-[#4b423e]">
-        <span>z = {z.toFixed(2)}</span>
-        <span>P(Z ≤ z) = <b className="text-[#7d1f2a]">{cdf(z).toFixed(3)}</b></span>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 font-mono text-[11px] tabular-nums text-[#4b423e] sm:text-xs">
+        <span className="inline-block min-w-[9ch]">z = {z.toFixed(2)}</span>
+        <span className="inline-block min-w-[17ch]">P(Z ≤ z) = <b className="text-[#7d1f2a]">{cdf(z).toFixed(3)}</b></span>
         <span className="text-[#8a7f7a]">μ = 0 · σ = 1</span>
       </div>
     </div>
@@ -277,39 +281,57 @@ function Tick() {
 }
 
 
-/* ---------- problem: a group chat nobody answers ---------- */
+/* ---------- problem: a class group chat where a question gets buried ---------- */
 
-function Unanswered() {
-  const messages = [
-    ["Can someone explain question 3 from the tutorial?", 41],
-    ["Is the test on chapters 4 to 6, or on all of them?", 87],
-    ["Did anyone here take this course last year?", 112],
-  ] as const;
+const CHAT = [
+  { id: "q", who: "You", text: "Can someone explain how to find a z-score in Statistics?", mine: true },
+  { id: "a", who: "Chanda", text: "Anyone with Week Four notes?", tone: "text-[#7dd3c0]" },
+  { id: "b", who: "Mwila", text: "Selling a Casio fx-991 calculator, K150. Message me.", tone: "text-[#ff9aa8]" },
+  { id: "c", who: "Tadala", text: "Is Assignment 2 still due on Friday?", tone: "text-[#9ec5ff]" },
+  { id: "d", who: "Brian", text: "Who has the slides from today's lecture?", tone: "text-[#f5b324]" },
+  { id: "e", who: "Natasha", text: "Is the 14:00 lecture still on?", tone: "text-[#d6b3ff]" },
+  { id: "f", who: "Chanda", text: "Please, does anyone have the Week Four notes?", tone: "text-[#7dd3c0]" },
+] as const;
+
+function GroupChat() {
+  const [ref, seen] = useInView();
+  const [shown, setShown] = useState(1);
+
+  useEffect(() => {
+    if (!seen) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(CHAT.length); // eslint-disable-line react-hooks/set-state-in-effect
+      return;
+    }
+    const t = setInterval(() => setShown((n) => (n < CHAT.length ? n + 1 : n)), 1200);
+    return () => clearInterval(t);
+  }, [seen]);
+
   return (
-    <div className="relative mx-auto w-full max-w-sm">
+    <div ref={ref} className="relative mx-auto w-full max-w-sm">
       <div aria-hidden="true" className="blob absolute -inset-6 rounded-[3rem] bg-[#f5b324]/10 blur-3xl" />
-      <div className="relative rounded-3xl bg-white/[0.06] p-4 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/15 backdrop-blur sm:p-5">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs text-[#cdbfb7]">
-          <span className="flex items-center gap-2 font-semibold text-white">
-            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[10px]">CS</span>
-            Class group chat
+      <div
+        role="img"
+        aria-label="A busy class group chat. A Statistics question is followed by messages about lecture notes, a calculator for sale and assignments, until it is no longer in view."
+        className="relative overflow-hidden rounded-3xl bg-white/[0.06] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/15 backdrop-blur"
+      >
+        <div aria-hidden="true" className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">ST</span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-white">Statistics, Year 2</span>
+            <span className="block truncate text-[11px] text-[#cdbfb7]">Class group</span>
           </span>
-          <span>23:40</span>
         </div>
-        <div className="space-y-3.5 py-4">
-          {messages.map(([text, seen], i) => (
-            <Reveal key={text} delay={300 + i * 600}>
-              <div className="flex flex-col items-end">
-                <p className="max-w-[88%] rounded-2xl rounded-br-md bg-[#f3ece7] px-3.5 py-2.5 text-sm leading-5 text-[#282321]">{text}</p>
-                <span className="mt-1 text-[11px] text-[#cdbfb7]">Seen by <Count to={seen} /></span>
-              </div>
-            </Reveal>
+        <div aria-hidden="true" className="flex h-[22rem] flex-col justify-end gap-2 overflow-hidden px-3 pb-3 pt-12 [mask-image:linear-gradient(to_bottom,transparent,black_30%)]">
+          {CHAT.slice(0, shown).map((m) => (
+            <div key={m.id} className={`msg flex ${"mine" in m ? "justify-end" : "justify-start"}`}>
+              <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-[1.15rem] ${"mine" in m ? "rounded-br-md bg-[#f5b324] text-[#2a1215]" : "rounded-bl-md bg-white/10 text-[#f3ece7]"}`}>
+                {!("mine" in m) && <span className={`mb-0.5 block text-[11px] font-semibold ${m.tone}`}>{m.who}</span>}
+                {m.text}
+              </p>
+            </div>
           ))}
         </div>
-        <p className="flex items-center justify-center gap-2 border-t border-white/10 pt-3 text-xs font-medium text-[#f5b324]">
-          <span aria-hidden="true" className="avail !bg-[#f5b324]" />
-          No replies
-        </p>
       </div>
     </div>
   );
@@ -320,7 +342,7 @@ function Unanswered() {
 function GapChart() {
   const weeks = Array.from({ length: 12 }, (_, i) => 36 + i * 28);
   const assumed = "M36 196 C90 188 130 150 190 112 S290 52 364 28";
-  const follow = "M36 196 C70 192 90 178 120 174 S200 170 280 168 364 166";
+  const follow = "M36 196 C70 192 90 178 120 174 S200 170 280 168 S340 166 364 166";
   return (
     <div className="rounded-3xl bg-white p-4 shadow-[0_24px_50px_-28px_rgba(125,31,42,0.4)] ring-1 ring-[#e4dbd3] sm:p-6">
       <svg viewBox="0 0 400 252" className="w-full" role="img" aria-label="A chart over twelve weeks. What the course assumes you know keeps rising. What you follow stops rising after week three, so the gap between the two keeps widening up to the test in week nine.">
@@ -330,36 +352,41 @@ function GapChart() {
             <stop offset="1" stopColor="#7d1f2a" stopOpacity=".03" />
           </linearGradient>
         </defs>
-        {[60, 100, 140, 180].map((y) => <line key={y} x1="36" x2="364" y1={y} y2={y} stroke="#efe8e1" />)}
+        {[96, 128, 160, 192].map((y) => <line key={y} x1="36" x2="364" y1={y} y2={y} stroke="#efe8e1" />)}
         <line x1="36" x2="364" y1="212" y2="212" stroke="#d8cec5" />
         {weeks.map((x, i) => (
           <g key={x}>
             <line x1={x} x2={x} y1="212" y2="216" stroke="#cbbfb7" />
-            {(i === 0 || i === 2 || i === 5 || i === 8 || i === 11) && <text x={x} y="230" fontSize="9" fill="#8a7f7a" textAnchor="middle">Week {i + 1}</text>}
+            {(i === 0 || i === 2 || i === 5 || i === 8 || i === 11) && <text x={x} y="232" fontSize="11" fill="#8a7f7a" textAnchor="middle">Week {i + 1}</text>}
           </g>
         ))}
+        {/* Key, kept in the empty top-left corner so it never meets the lines or the test marker. */}
+        <g fontSize="11">
+          <line x1="36" x2="54" y1="26" y2="26" stroke="#7d1f2a" strokeWidth="2.6" strokeLinecap="round" />
+          <text x="62" y="30" fill="#7d1f2a">What the course assumes you know</text>
+          <line x1="36" x2="54" y1="46" y2="46" stroke="#e0a82e" strokeWidth="2.6" strokeLinecap="round" />
+          <text x="62" y="50" fill="#8a6410">What you follow</text>
+        </g>
         {/* The widening gap. */}
         <path className="garea" d={`${assumed} L364 166 C280 168 200 170 120 174 S70 192 36 196 Z`} fill="url(#gapfill)" />
         {/* Week 3: the missed topic. */}
-        <line x1="92" x2="92" y1="36" y2="212" stroke="#b9aea6" strokeDasharray="2 3" />
+        <line x1="92" x2="92" y1="60" y2="212" stroke="#b9aea6" strokeDasharray="2 3" />
         {/* Test in week 9. */}
-        <line x1="260" x2="260" y1="36" y2="212" stroke="#7d1f2a" strokeWidth="1.4" />
-        <rect x="236" y="16" width="48" height="18" rx="9" fill="#7d1f2a" />
-        <text x="260" y="28" fontSize="9" fontWeight="600" fill="#fff" textAnchor="middle">Test</text>
+        <line x1="260" x2="260" y1="60" y2="212" stroke="#7d1f2a" strokeWidth="1.4" />
+        <rect x="236" y="182" width="48" height="18" rx="9" fill="#7d1f2a" />
+        <text x="260" y="194.500" fontSize="11" fontWeight="600" fill="#fff" textAnchor="middle">Test</text>
         <path className="gdraw" pathLength={1} d={assumed} fill="none" stroke="#7d1f2a" strokeWidth="2.6" strokeLinecap="round" />
-        <path className="gdraw gslow" pathLength={1} d={follow} fill="none" stroke="#e0a82e" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="1 0" />
+        <path className="gdraw gslow" pathLength={1} d={follow} fill="none" stroke="#e0a82e" strokeWidth="2.6" strokeLinecap="round" />
         <g className="gpin">
           <circle cx="92" cy="176" r="9" fill="#e0a82e" opacity=".25" className="ring" />
           <circle cx="92" cy="176" r="4.5" fill="#fff" stroke="#b97a12" strokeWidth="2" />
-          <text x="100" y="196" fontSize="9" fontWeight="600" fill="#8a6410">A topic is missed</text>
+          <text x="100" y="199" fontSize="11" fontWeight="600" fill="#8a6410">A topic is missed</text>
         </g>
         <g className="gpin">
-          <line x1="260" x2="260" y1="112" y2="168" stroke="#7d1f2a" strokeWidth="1.2" />
-          <path d="M255 117 260 111 265 117M255 163 260 169 265 163" fill="none" stroke="#7d1f2a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="268" y="144" fontSize="10" fontWeight="600" fill="#7d1f2a">The gap</text>
+          <line x1="324" x2="324" y1="62" y2="164" stroke="#7d1f2a" strokeWidth="1.2" />
+          <path d="M319 67 324 61 329 67M319 159 324 165 329 159" fill="none" stroke="#7d1f2a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="318" y="118" fontSize="11" fontWeight="600" fill="#7d1f2a" textAnchor="end">The gap</text>
         </g>
-        <text x="150" y="86" fontSize="9" fill="#7d1f2a" transform="rotate(-24 150 86)">What the course assumes you know</text>
-        <text x="296" y="190" fontSize="9" fontWeight="600" fill="#8a6410">What you follow</text>
       </svg>
     </div>
   );
@@ -376,7 +403,7 @@ function MateCard() {
       <span aria-hidden="true" className="shine" />
       <div className="flex items-start gap-2.5">
         <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
-          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">CM</span>
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">SM</span>
           <AvatarStatusDot tone="graduate" compact />
         </span>
 
@@ -384,13 +411,15 @@ function MateCard() {
           <div className="st flex items-start justify-between gap-2" style={row(0)}>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <h3 className="font-display text-[17px] font-normal leading-tight text-[#282321]">Cecilia S. Mulenga</h3>
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
-                  4.8<span className="font-normal text-[#8a7f7a]">(12)</span>
+                <h3 className="min-w-0 break-words font-display text-base font-normal leading-tight text-[#282321] sm:text-[17px]">Shekinah B Mulenga</h3>
+                <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
+                    4.8<span className="font-normal text-[#8a7f7a]">(12)</span>
+                  </span>
+                  <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>
+                  <VerificationBadge status="VERIFIED" size="sm" studentStatus="GRADUATED" />
                 </span>
-                <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>
-                <VerificationBadge status="VERIFIED" size="sm" studentStatus="GRADUATED" />
               </div>
               <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M3 21h18" /></svg>
@@ -398,8 +427,8 @@ function MateCard() {
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">K 150</p>
-              <p className="mt-0.5 text-[10px] text-[#8a7f7a]">per session</p>
+              <p className="whitespace-nowrap text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">K 150</p>
+              <p className="mt-0.5 whitespace-nowrap text-[10px] text-[#8a7f7a]">per session</p>
             </div>
           </div>
 
@@ -407,7 +436,7 @@ function MateCard() {
             <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">CS 250</span>
             <span className="text-[#6d6260]"> · Data Structures &amp; Algorithms</span>
           </p>
-          <p className="st mt-0.5 text-xs font-medium leading-4 text-[#4b423e]" style={row(1)}>Trees, graphs and sorting, step by step</p>
+          <p className="st mt-0.5 text-pretty text-xs font-medium leading-4 text-[#4b423e]" style={row(1)}>Trees, graphs and sorting, step by step</p>
 
           <div className="st mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-4 text-[#6d6260]" style={row(2)}>
             <span className="inline-flex items-center gap-1">
@@ -448,7 +477,7 @@ const STAGES = [
   { label: "Report", sheks: "Afterwards your attendance report is ready to download." },
 ] as const;
 
-const GLASS = "rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
+const GLASS = "h-full rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
 const ROW_ICON = "h-4 w-4 shrink-0 text-[#f5b324]";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -458,7 +487,7 @@ function StageBody({ stage }: { stage: number }) {
     const mates = [
       ["AY", "Ayana", "Mathematics", "active", "K 120"],
       ["YJ", "Yara J.", "Computer Science", "graduate", "K 150"],
-      ["CM", "Cecilia S. Mulenga", "Computer Science", "active", "K 100"],
+      ["SM", "Shekinah B Mulenga", "Computer Science", "active", "K 100"],
     ] as const;
     return (
       <div className={GLASS}>
@@ -598,7 +627,7 @@ function Journey() {
             })}
           </ol>
         </div>
-        <div key={stage} className="mt-6 min-h-[236px]">
+        <div key={stage} className="mt-6 h-64">
           <StageBody stage={stage} />
         </div>
       </div>
@@ -615,15 +644,79 @@ const FEATURES = [
   ["Your campus, together", "Built around your university, school and programme."],
 ];
 
+/** Outline icon paths on a 24 by 24 grid. Each footer link has its own, so no two rows look alike. */
+const ICON = {
+  courses: "M3 5.5A1.5 1.5 0 0 1 4.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4.5A1.5 1.5 0 0 1 3 15.5zM21 5.5A1.5 1.5 0 0 0 19.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h5.5a1.5 1.5 0 0 0 1.5-1.5z",
+  how: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+  verify: "M12 3 5 6v5.5c0 4.2 2.9 7.6 7 9.5 4.1-1.9 7-5.3 7-9.5V6zM9 12l2.2 2.2L15.5 10",
+  login: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l4 4-4 4M14 12H3",
+  signup: "M15 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6",
+  mate: "M12 5 2.5 9.5 12 14l9.5-4.5zM6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5M21.5 9.5V14",
+  portfolio: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z",
+  study: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",
+  code: "M8 8 4 12l4 4M16 8l4 4-4 4M13.5 5l-3 14",
+  linkedin: "M4 9.5h3V20H4zM5.5 4a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM10 9.5h2.8V11c.6-1 1.8-1.7 3.2-1.7 2.6 0 4 1.6 4 4.7v6h-3v-5.3c0-1.5-.6-2.3-1.8-2.3S13 12.7 13 14.200V20h-3z",
+  whatsapp: "M3 21l1.5-4.8A8.5 8.5 0 1 1 8 19.5zM9 8.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.8-.4-1.600-1.200-2-2l.8-.8-1-2z",
+  cv: "M4 5h16v14H4zM8.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 16c.4-1.6 1.5-2.2 2.5-2.2s2.1.6 2.5 2.2M14 9.500h4M14 13h4",
+  email: "M3 6h18v12H3zM3 7l9 6.500L21 7",
+} as const;
+
+type FooterLink = { label: string; href: string; icon: keyof typeof ICON; external?: boolean };
+
+const EXPLORE_LINKS: FooterLink[] = [
+  { label: "Courses", href: "#subjects", icon: "courses" },
+  { label: "How it works", href: "#about", icon: "how" },
+  { label: "Check an attendance record", href: "/verify", icon: "verify" },
+];
+const ACCOUNT_LINKS: FooterLink[] = [
+  { label: "Log in", href: "/login", icon: "login" },
+  { label: "Create an account", href: "/register", icon: "signup" },
+  { label: "Become an Academic Mate", href: "/register", icon: "mate" },
+];
 const CREATOR = "https://shekinahbmulenga-portfolio.netlify.app";
-const MAKER_LINKS = [
-  ["Portfolio", CREATOR],
-  ["TXMate case study", `${CREATOR}/case-studies/txmate`],
-  ["Source code on GitHub", "https://github.com/ShekinahBeliaMulenga/TXMate"],
-  ["LinkedIn", "https://www.linkedin.com/in/shekinah-belia-mulenga-7873052a1"],
-  ["WhatsApp", "https://wa.me/260777918434"],
-  ["Curriculum vitae", `${CREATOR}/assets/shekinah-belia-mulenga-cv.pdf`],
-  ["Email", "mailto:shekinahbeliamulenga@gmail.com"],
+const MAKER_LINKS: FooterLink[] = [
+  { label: "Portfolio", href: CREATOR, icon: "portfolio", external: true },
+  { label: "TXMate case study", href: `${CREATOR}/case-studies/txmate`, icon: "study", external: true },
+  { label: "Source code on GitHub", href: "https://github.com/ShekinahBeliaMulenga/TXMate", icon: "code", external: true },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/shekinah-belia-mulenga-7873052a1", icon: "linkedin", external: true },
+  { label: "WhatsApp", href: "https://wa.me/260777918434", icon: "whatsapp", external: true },
+  { label: "Curriculum vitae", href: `${CREATOR}/assets/shekinah-belia-mulenga-cv.pdf`, icon: "cv", external: true },
+  { label: "Email", href: "mailto:shekinahbeliamulenga@gmail.com", icon: "email" },
+];
+
+function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
+  const row = "group inline-flex items-center gap-2.5 transition hover:text-[#f5b324] focus:outline-none focus-visible:text-[#f5b324]";
+  const icon = (name: keyof typeof ICON) => (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#f5b324]/70 transition group-hover:text-[#f5b324]" {...stroke}><path d={ICON[name]} /></svg>
+  );
+  return (
+    <nav aria-label={title}>
+      <p className="text-sm font-semibold text-white">{title}</p>
+      <ul className="mt-4 space-y-2.5 text-sm">
+        {links.map((l) => (
+          <li key={l.label}>
+            {l.href.startsWith("/") ? (
+              <Link href={l.href} className={row}>{icon(l.icon)}{l.label}</Link>
+            ) : (
+              <a href={l.href} {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={row}>{icon(l.icon)}{l.label}</a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+const BENEFITS = [
+  ["M12 6.5c-1.500-1.300-3.500-2-6-2v13c2.500 0 4.500.7 6 2 1.500-1.300 3.500-2 6-2v-13c-2.500 0-4.500.7-6 2zM12 6.500v13", "Share what you know and help other students"],
+  ["M12 3l2.400 2.200 3.200-.3.900 3.100 2.700 1.800-1.200 3 1.200 3-2.700 1.800-.9 3.100-3.200-.3L12 21l-2.400-2.200-3.200.3-.9-3.100L2.800 14.200 4 11.200l-1.200-3L5.500 6.400l.9-3.100 3.200.3z M9 12l2 2 4-4", "Offer help in the courses you have completed"],
+  ["M4 7a2 2 0 0 1 2-2h11v3M4 7v10a2 2 0 0 0 2 2h12a1 1 0 0 0 1-1v-3M4 7h13a2 2 0 0 1 2 2v1M19 11h-3a1.500 1.500 0 0 0 0 3h3z", "Earn money through academic support sessions"],
+] as const;
+
+const OFFERED = [
+  ["STAT 210", "Statistics for Social Sciences", "K 120"],
+  ["CS 250", "Data Structures & Algorithms", "K 150"],
+  ["ACC 101", "Introduction to Accounting", "K 100"],
 ] as const;
 
 const STYLES = `
@@ -675,15 +768,12 @@ const STYLES = `
   .rv.in .gdraw{stroke-dashoffset:0}
   .garea,.gpin{opacity:0;transition:opacity 1s ease 1.8s}
   .rv.in .garea,.rv.in .gpin{opacity:1}
+  .msg{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
   .tl{opacity:0;transform:translateX(-10px);transition:opacity .5s ease,transform .5s ease}
   .rv.in .tl{opacity:1;transform:none}
   .grain{background-image:repeating-linear-gradient(135deg,rgba(245,179,36,.05) 0 1px,transparent 1px 14px)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.bar{transform:none}.row{opacity:1;transform:none}.draw{stroke-dashoffset:0}.tl,.mcard .st,.jst{opacity:1;transform:none}.tickp{stroke-dashoffset:0}.gdraw{stroke-dashoffset:0}.garea,.gpin{opacity:1}}
 `;
-
-const Arrow = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-);
 
 const SUBJECT_CARD = "h-full rounded-2xl border-t-2 border-t-[#e0a82e] bg-white p-6 shadow-sm ring-1 ring-[#e4dbd3]";
 
@@ -698,6 +788,7 @@ export default function Home() {
           <Link href="/" className="font-display text-[1.65rem] font-normal leading-none">TX<span className="text-[#7d1f2a]">Mate</span></Link>
           <nav className="flex items-center gap-1 text-sm font-semibold sm:gap-3">
             <a href="#about" className="hidden rounded-full px-4 py-2 text-[#6d6260] hover:text-[#282321] sm:inline-block">About</a>
+            <InstallAppPrompt variant="button" />
             <Link href="/login" className="rounded-full border border-[#7d1f2a]/25 px-4 py-2 text-[#7d1f2a] transition hover:bg-[#7d1f2a]/5">Log in</Link>
             <Link href="/register" className="rounded-full bg-[#7d1f2a] px-5 py-2 text-white shadow-sm transition hover:bg-[#681923]">Get started</Link>
           </nav>
@@ -710,18 +801,22 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28 lg:pt-24">
           <div>
-            <h1 className="font-display text-5xl font-normal leading-[1.03] tracking-tight sm:text-6xl lg:text-7xl">
-              Stuck on a course, with nobody to ask?
+            <h1 className="font-display text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl">
+              Your question gets buried before anyone answers it.
             </h1>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-[#e2d6cf]">
-              The lecture moved on, the notes stopped making sense and the test date has not changed. Most students deal with that alone.
-            </p>
-            <a href="#problem" className="mt-9 inline-flex items-center gap-2 rounded-full border border-[#f5b324]/40 px-5 py-2.5 text-sm font-semibold text-[#f5b324] transition hover:bg-[#f5b324]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60">
-              See why it gets worse
-              <Arrow />
-            </a>
+            <div className="mt-6 max-w-xl space-y-4 text-base leading-7 text-[#e2d6cf] sm:text-lg sm:leading-8">
+              <p>
+                You open a class WhatsApp group to ask about Statistics. By the time you finish typing, there are already messages about assignments, calculators for sale and someone asking, &ldquo;Anyone with Week Four notes?&rdquo;
+              </p>
+              <p>Your question gets pushed further up the conversation, and you still have not found the help you need.</p>
+              <p className="font-semibold text-white">Does this sound familiar?</p>
+              <p>TXMate helps you find an Academic Mate who has successfully completed your course and can help you understand it.</p>
+            </div>
+            <Link href="/register" className="mt-9 inline-flex items-center rounded-full bg-[#f5b324] px-7 py-3.5 text-sm font-bold text-[#2a1215] shadow-lg shadow-black/30 transition hover:-translate-y-0.5 hover:bg-[#ffc94d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1f0c0f]">
+              Find My Academic Mate
+            </Link>
           </div>
-          <Reveal><Unanswered /></Reveal>
+          <Reveal><GroupChat /></Reveal>
         </div>
       </section>
 
@@ -837,6 +932,55 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Become an Academic Mate */}
+      <section id="become-a-mate" className="border-y border-[#ecd9a8] bg-[#fbf3e3]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
+          <Reveal>
+            <div>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight text-[#3b0f15] sm:text-5xl">Good at a course? Put that knowledge to work.</h2>
+              <div className="mt-5 max-w-xl space-y-4 text-[#5c4a3d]">
+                <p>Have you successfully completed courses that other students are currently struggling with?</p>
+                <p>You already have knowledge and experience that could help someone else understand difficult concepts.</p>
+                <p>Join TXMate as an Academic Mate. List the courses you can assist with, connect with students who need your help and earn from sharing what you know.</p>
+              </div>
+              <ul className="mt-7 space-y-3.5">
+                {BENEFITS.map(([icon, text]) => (
+                  <li key={text} className="flex items-center gap-3 text-sm font-medium text-[#3b0f15]">
+                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#ecd9a8]">
+                      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" {...stroke}><path d={icon} /></svg>
+                    </span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/register" className="mt-9 inline-flex items-center rounded-full bg-[#7d1f2a] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/25 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf3e3]">
+                Become an Academic Mate
+              </Link>
+            </div>
+          </Reveal>
+          <Reveal delay={120}>
+            <div className="mx-auto w-full max-w-md rounded-2xl bg-white p-4 shadow-[0_24px_50px_-28px_rgba(125,31,42,0.45)] ring-1 ring-[#ecd9a8] sm:p-5">
+              <p className="font-display text-xl text-[#282321]">Courses you can help with</p>
+              <ul className="mt-3 divide-y divide-[#f1ebe5]">
+                {OFFERED.map(([code, name, rate]) => (
+                  <li key={code} className="flex items-center gap-3 py-3">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"><Tick /></span>
+                    <span className="min-w-0 flex-1 text-xs leading-4 text-[#282321]">
+                      <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">{code}</span>
+                      <span className="mt-1 block text-[#6d6260]">{name}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-bold tabular-nums text-[#7d1f2a]">{rate}</span>
+                      <span className="block text-[10px] text-[#8a7f7a]">per session</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="mx-auto max-w-3xl px-5 py-24 text-center">
         <Reveal>
@@ -862,32 +1006,9 @@ export default function Home() {
             <p className="mt-6 text-sm text-white">Made by Shekinah B. Mulenga</p>
             <p className="text-xs">Computer scientist, Zambia</p>
           </div>
-          <nav aria-label="Explore">
-            <p className="text-sm font-semibold text-white">Explore</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li><a href="#subjects" className="transition hover:text-[#f5b324]">Courses</a></li>
-              <li><a href="#about" className="transition hover:text-[#f5b324]">How it works</a></li>
-              <li><Link href="/verify" className="transition hover:text-[#f5b324]">Check an attendance record</Link></li>
-            </ul>
-          </nav>
-          <nav aria-label="Account">
-            <p className="text-sm font-semibold text-white">Account</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link href="/login" className="transition hover:text-[#f5b324]">Log in</Link></li>
-              <li><Link href="/register" className="transition hover:text-[#f5b324]">Create an account</Link></li>
-              <li><Link href="/register" className="transition hover:text-[#f5b324]">Become an Academic Mate</Link></li>
-            </ul>
-          </nav>
-          <nav aria-label="The developer">
-            <p className="text-sm font-semibold text-white">The developer</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {MAKER_LINKS.map(([label, href]) => (
-                <li key={label}>
-                  <a href={href} {...(href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="transition hover:text-[#f5b324]">{label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <FooterColumn title="Explore" links={EXPLORE_LINKS} />
+          <FooterColumn title="Account" links={ACCOUNT_LINKS} />
+          <FooterColumn title="The developer" links={MAKER_LINKS} />
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-[#9a8f89]">

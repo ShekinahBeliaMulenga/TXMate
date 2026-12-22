@@ -5,7 +5,7 @@ import ConfirmSheet from "@/components/student/confirm-sheet";
 import Sheet from "@/components/student/sheet";
 import { StatusDot } from "@/components/ui/status-dot";
 import { readJsonOrNull } from "@/lib/client/read-json";
-import { EARLIEST_GRADUATION_YEAR, MAX_YEARS_UNTIL_GRADUATION, zambiaYear } from "@/lib/graduate-rules";
+import { MAX_YEARS_SINCE_GRADUATION, MAX_YEARS_UNTIL_GRADUATION, zambiaYear } from "@/lib/graduate-rules";
 import { MAX_STATUS_FILES, STATUS_NOTE_MAX, proofHintFor, proofKindsForTarget, statusChangeSummary, statusTargetLabel, type ChangeTarget } from "@/lib/status-change-rules";
 import { studentStatusTone } from "@/lib/status-dot";
 import { EVIDENCE_LABEL, MAX_FILE_BYTES, type EvidenceKind } from "@/lib/verification-evidence";
@@ -27,7 +27,7 @@ const SENT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 
 function yearsFor(target: ChangeTarget, now: number): number[] {
   if (target === "COMPLETED") return Array.from({ length: MAX_YEARS_UNTIL_GRADUATION + 1 }, (_, i) => now + i);
-  return Array.from({ length: Math.min(40, now - EARLIEST_GRADUATION_YEAR + 1) }, (_, i) => now - i);
+  return Array.from({ length: MAX_YEARS_SINCE_GRADUATION + 1 }, (_, i) => now - i);
 }
 
 /** The "Student status" screen in Settings: shows the current status and sends a change request with proof. */

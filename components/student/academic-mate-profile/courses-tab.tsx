@@ -38,7 +38,6 @@ function OfferingCard({ offering, request, canRequest, busy, onCancel }: {
       {/* Details: icon + plain text, no labels */}
       <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#4e4742]">
         <span className="inline-flex items-center gap-1.5 font-semibold text-[#241f1c]">
-          <svg className="h-3.5 w-3.5 text-[#7d1f2a]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 6v12m5-9H9.5a2.5 2.5 0 100 5h5a2.5 2.5 0 110 5H7" /></svg>
           {offeringPriceLabel(offering)}
         </span>
         <span className="inline-flex items-center gap-1.5"><Icon name="clock" className="h-3.5 w-3.5 text-[#8a817a]" />{offering.sessionDurationMinutes} min session</span>

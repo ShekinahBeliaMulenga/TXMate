@@ -378,7 +378,7 @@ function OfferingRow({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <h2 className="font-display text-[17px] font-normal leading-tight text-[#282321]">
+                  <h2 className="min-w-0 break-words font-display text-base font-normal leading-tight text-[#282321] sm:text-[17px]">
                     <Link
                       href={profileHref(mate.id)}
                       aria-label={`View ${mate.user.name}'s profile, ${offering.course.code}`}
@@ -387,6 +387,7 @@ function OfferingRow({
                       {mate.user.name}
                     </Link>
                   </h2>
+                  <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
                   {mate.rating && mate.rating.count > 0 && mate.rating.average !== null && (
                     <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]" title={`${mate.rating.average} out of 5 from ${mate.rating.count} ${mate.rating.count === 1 ? "review" : "reviews"}`}>
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
@@ -394,9 +395,10 @@ function OfferingRow({
                     </span>
                   )}
                   {graduateLabel(mate.studentProfile?.status) && (
-                    <span title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(mate.studentProfile?.status)}</span>
+                    <span title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} className="whitespace-nowrap rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(mate.studentProfile?.status)}</span>
                   )}
                   {mate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="sm" studentStatus={mate.studentProfile?.status} />}
+                  </span>
                 </div>
                 {mate.studentProfile?.programme?.department && (
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
@@ -407,8 +409,8 @@ function OfferingRow({
               </div>
   
               <div className="shrink-0 text-right">
-                <p className="text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">{formatRate(offering.rate, offering.currency, offering.rateType)}</p>
-                {formatRateType(offering.rateType, offering.rate) && <p className="mt-0.5 text-[10px] text-[#8a7f7a]">{formatRateType(offering.rateType, offering.rate)}</p>}
+                <p className="whitespace-nowrap text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">{formatRate(offering.rate, offering.currency, offering.rateType)}</p>
+                {formatRateType(offering.rateType, offering.rate) && <p className="mt-0.5 whitespace-nowrap text-[10px] text-[#8a7f7a]">{formatRateType(offering.rateType, offering.rate)}</p>}
               </div>
             </div>
   
@@ -417,7 +419,7 @@ function OfferingRow({
               <span className="text-[#6d6260]"> · {offering.course.name}</span>
             </p>
   
-            {offering.title && <p className="mt-0.5 text-xs font-medium leading-4 text-[#4b423e]">{offering.title}</p>}
+            {offering.title && <p className="mt-0.5 text-pretty break-words text-xs font-medium leading-4 text-[#4b423e]">{offering.title}</p>}
   
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-4 text-[#6d6260]">
               <span className="inline-flex items-center gap-1">

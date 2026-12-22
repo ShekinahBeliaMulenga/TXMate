@@ -249,7 +249,7 @@ export default function LoginPage() {
       <aside
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className={`relative h-44 shrink-0 overflow-hidden min-[400px]:h-52 sm:h-72 lg:h-auto lg:min-h-dvh ${busy ? "busy" : ""}`}
+        className={`relative h-48 shrink-0 overflow-hidden min-[400px]:h-56 sm:h-72 lg:h-auto lg:min-h-dvh ${busy ? "busy" : ""}`}
       >
         <div aria-hidden="true" className="grid3 pointer-events-none absolute inset-0" />
         <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#7d1f2a]/50 blur-3xl" />
@@ -300,7 +300,7 @@ export default function LoginPage() {
       </aside>
 
       {/* ---------- right: form ---------- */}
-      <section className="relative z-10 -mt-7 flex flex-1 flex-col justify-start rounded-t-[28px] bg-[#faf9f6] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:justify-center lg:mt-0 lg:rounded-none lg:px-12 lg:pt-8">
+      <section className="relative z-10 -mt-4 flex flex-1 flex-col justify-start rounded-t-[28px] bg-[#faf9f6] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-16 sm:justify-center lg:mt-0 lg:rounded-none lg:px-12 lg:pt-8">
         <Link
           href="/"
           aria-label="Back to home page"

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CancelRequestSheet from "@/components/student/cancel-request-sheet";
+import { graduateLabel } from "@/lib/graduate-rules";
 type Course = { id?: string; code: string; name: string };
 type DashboardResponse = {
   student: {
@@ -310,7 +311,7 @@ function DashboardContent({
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Welcome back, {firstName(student.name)}</h1>
           <p className="mt-1.5 text-sm leading-5 text-[#6d6260]">{headline}</p>
-          <p className="mt-1 text-xs text-[#8a7f7a]">{student.university.code} · Year {student.programmeYear.yearNumber}</p>
+          <p className="mt-1 text-xs text-[#8a7f7a]">{student.university.code} · {graduateLabel(student.status) ?? `Year ${student.programmeYear.yearNumber}`}</p>
         </div>
       </header>
 
@@ -483,7 +484,7 @@ function DashboardContent({
             {student.programme.name}
             {student.programme.department &&
               ` · ${student.programme.department.code} ${student.programme.department.name}`}
-            {` · Year ${student.programmeYear.yearNumber}`}
+            {` · ${graduateLabel(student.status) ?? `Year ${student.programmeYear.yearNumber}`}`}
           </p>
           <ActionLink href="/student/profile">Manage student profile</ActionLink>
         </div>

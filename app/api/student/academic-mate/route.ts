@@ -15,9 +15,14 @@ function isProfileVisibility(value: unknown): value is ProfileVisibility {
   return value === "PUBLIC" || value === "MEMBERS_ONLY" || value === "PRIVATE";
 }
 
+/**
+ * Checks an optional text field. Single-line fields (the headline) reject every control character. Multi-line fields
+ * (bio, teaching experience) accept line breaks and tabs, which a textarea produces whenever someone presses Enter.
+ */
 function isValidOptionalString(
   value: unknown,
-  maxLength: number
+  maxLength: number,
+  multiline = false
 ): value is string | null {
   if (value === null || value === undefined) {
     return true;
@@ -33,7 +38,7 @@ function isValidOptionalString(
     return false;
   }
 
-  if (/\p{Cc}/u.test(trimmed)) {
+  if ((multiline ? /(?![\n\r\t])\p{Cc}/u : /\p{Cc}/u).test(trimmed)) {
     return false;
   }
 
@@ -240,7 +245,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (bio === undefined || !isValidOptionalString(bio, 1000)) {
+    if (bio === undefined || !isValidOptionalString(bio, 1000, true)) {
       return NextResponse.json(
         {
           error: "Bio must be 1,000 characters or fewer.",
@@ -251,7 +256,7 @@ export async function POST(request: Request) {
 
     if (
       teachingExperience === undefined ||
-      !isValidOptionalString(teachingExperience, 1000)
+      !isValidOptionalString(teachingExperience, 1000, true)
     ) {
       return NextResponse.json(
         {
@@ -521,7 +526,7 @@ export async function PATCH(request: Request) {
 
       const bio = typeof data.bio === "string" ? data.bio.trim() : null;
 
-      if (!isValidOptionalString(bio, 1000)) {
+      if (!isValidOptionalString(bio, 1000, true)) {
         return NextResponse.json(
           {
             error: "Bio must be 1,000 characters or fewer.",
@@ -551,7 +556,7 @@ export async function PATCH(request: Request) {
           ? data.teachingExperience.trim()
           : null;
 
-      if (!isValidOptionalString(teachingExperience, 1000)) {
+      if (!isValidOptionalString(teachingExperience, 1000, true)) {
         return NextResponse.json(
           {
             error: "Teaching experience must be 1,000 characters or fewer.",

@@ -1466,7 +1466,6 @@ export default function AcademicMateOfferingsPage() {
                         {/* Details: icon + plain text, no labels */}
                         <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#4e4742]">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-[#241f1c]">
-                            <RateIcon className="h-3.5 w-3.5 text-[#7d1f2a]" />
                             {offering.rateType === "FREE"
                               ? "Free"
                               : `${priceText(offering.rate, offering.currency, offering.rateType)} · ${formatRateType(offering.rateType)}`}

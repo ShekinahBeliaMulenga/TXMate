@@ -12,6 +12,8 @@ describe("graduate rules", () => {
     expect(validateGraduateDetails("GRADUATED", 2024, 2026).ok).toBe(true);
     expect(validateGraduateDetails("GRADUATED", 2026, 2026).ok).toBe(true);
     expect(validateGraduateDetails("GRADUATED", 2027, 2026).ok).toBe(false);
+    expect(validateGraduateDetails("GRADUATED", 2011, 2026).ok).toBe(true);
+    expect(validateGraduateDetails("GRADUATED", 2010, 2026).ok).toBe(false);
     expect(validateGraduateDetails("GRADUATED", 1989, 2026).ok).toBe(false);
   });
 

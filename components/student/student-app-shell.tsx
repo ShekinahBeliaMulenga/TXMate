@@ -111,9 +111,9 @@ const NAVIGATION_GROUPS: {
     title: "Mate profile",
     mode: "MATE",
     items: [
+      { label: "Mate profile", href: "/student/academic-mate/edit", icon: "edit", keywords: "edit bio headline about me" },
       { label: "Profile overview", href: "/student/academic-mate", icon: "academic", keywords: "academic mate profile earnings summary" },
       { label: "Preview profile", href: "/student/academic-mate/profile", icon: "eye", keywords: "public profile ratings reviews see how others see" },
-      { label: "Mate profile", href: "/student/academic-mate/edit", icon: "edit", keywords: "edit bio headline about me" },
       { label: "Verification", href: "/student/academic-mate/verification", icon: "shield", keywords: "verify documents id transcript approval" },
       { label: "Offerings", href: "/student/academic-mate/offerings", icon: "layers", keywords: "courses price teach rates sessions offer" },
       { label: "Availability", href: "/student/academic-mate/availability", icon: "clock", keywords: "hours times slots free calendar" },

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PaperJetIcon } from "@/components/chat/chat-icons";
 import { Avatar } from "@/components/student/session-ui";
 import { replyTo, type HelpReply } from "@/lib/help/match";
 import { loadMatesForCourse, loadMyBrief, type MateHit, type MyBrief } from "@/lib/help/student-data";
 import { errorMessage } from "@/lib/client/api";
+import { isGraduateStatus } from "@/lib/graduate-rules";
 import { studentStatusLabel } from "@/lib/status-dot";
 import { HELP_TOPICS, REPORT_PROBLEM_LINK, type HelpLink, type HelpTopic } from "@/lib/help/topics";
 import { StatusKey } from "./status-key";
@@ -22,7 +23,7 @@ type BotView =
   | { type: "mates"; course: Course; mates: MateHit[] }
   | { type: "brief"; brief: MyBrief }
   | { type: "failed"; message: string }
-  | { type: "try" };
+  | { type: "try"; suggestions: HelpTopic[] };
 
 type Entry = { id: number; from: "you"; text: string } | { id: number; from: "bot"; view: BotView };
 
@@ -34,6 +35,8 @@ const MATES_MAX = 10;
 const STARTER_IDS = ["book-session", "group-chat", "attendance-report"];
 const STARTERS = STARTER_IDS.map((id) => HELP_TOPICS.find((topic) => topic.id === id)).filter((topic): topic is HelpTopic => Boolean(topic));
 const MAX_LENGTH = 200;
+/** How long Sheks "types" before a reply that is already known. */
+const TYPING_MS = 650;
 
 /** Sheks's picture: a maroon graduation cap with a gold tassel. */
 function SheksAvatar({ size }: { size: number }) {
@@ -135,7 +138,7 @@ function BotBubble({ view, onAsk, onPickCourse, onNavigate }: { view: BotView; o
     const { brief } = view;
     return (
       <div className={BOT_BUBBLE}>
-        <p>You are <span className="font-semibold text-[#282321]">{brief.name}</span>, studying {brief.programme} at {brief.university}, in year {brief.yearNumber} of {brief.durationYears}. Your status is {studentStatusLabel(brief.status).toLowerCase()}. This comes from your profile.</p>
+        <p>You are <span className="font-semibold text-[#282321]">{brief.name}</span>, {isGraduateStatus(brief.status) ? `who has finished ${brief.programme} at ${brief.university}` : `studying ${brief.programme} at ${brief.university}, in year ${brief.yearNumber} of ${brief.durationYears}`}. Your status is {studentStatusLabel(brief.status).toLowerCase()}. This comes from your profile.</p>
         {brief.courses.length === 0 ? (
           <p className="mt-2">No courses are listed on your profile at the moment.</p>
         ) : (
@@ -202,11 +205,8 @@ function BotReply({ reply, onAsk, onNavigate }: { reply: HelpReply; onAsk: (topi
     return (
       <div className="space-y-2">
         <div className={BOT_BUBBLE}>
-          I&apos;m not sure I understood that. Try one of these, or ask in different words. If it is something else, report a problem and the TXMate team will help.
+          I&apos;m not sure I understood that. You can ask in different words. If it is something else, report a problem and the TXMate team will help.
           <Links links={[REPORT_PROBLEM_LINK]} onNavigate={onNavigate} />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(reply.suggestions.length > 0 ? reply.suggestions : STARTERS).map((topic) => <button key={topic.id} type="button" onClick={() => onAsk(topic)} className={CHIP_CLASS}>{topic.question}</button>)}
         </div>
       </div>
     );
@@ -222,6 +222,8 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
   const [entries, setEntries] = useState<Entry[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextId = useRef(1);
   const scrollRef = useRef<HTMLDivElement>(null);
   const briefRef = useRef<MyBrief | null>(null);
@@ -229,23 +231,35 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
   useEffect(() => {
     const element = scrollRef.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [entries, busy]);
+  }, [entries, busy, typing]);
+
+  useEffect(() => () => { if (typingTimer.current) clearTimeout(typingTimer.current); }, []);
+
+  /** Shows Sheks typing for a moment before an answer that is already known, so replies arrive like a conversation. */
+  function respond(run: () => void) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      run();
+      return;
+    }
+    setTyping(true);
+    typingTimer.current = setTimeout(() => {
+      setTyping(false);
+      run();
+    }, TYPING_MS);
+  }
 
   /**
-   * Adds entries to the conversation. After a finished answer Sheks follows up with "Try one of these", and only the
-   * latest follow-up is kept, so the chat never fills with repeats. Questions that wait for a choice (the course
-   * picker) and replies that already offer suggestions are not followed up.
+   * Adds entries to the conversation. Sheks follows up with "Try one of these" only when it did not understand the
+   * question. A follow-up is dropped as soon as the person asks something else, so the chat never fills with repeats.
    */
   const push = (...added: ({ from: "you"; text: string } | { from: "bot"; view: BotView })[]) =>
     setEntries((current) => {
       const withIds = added.map((entry) => ({ ...entry, id: nextId.current++ }) as Entry);
       const last = added[added.length - 1];
-      const followUp = last?.from === "bot" && (
-        last.view.type === "brief" || last.view.type === "mates" || last.view.type === "no-courses" || last.view.type === "failed"
-        || (last.view.type === "reply" && last.view.reply.kind === "answer")
-      );
-      const kept = followUp ? current.filter((entry) => !(entry.from === "bot" && entry.view.type === "try")) : current;
-      return [...kept, ...withIds, ...(followUp ? [{ id: nextId.current++, from: "bot", view: { type: "try" } } as Entry] : [])];
+      const notUnderstood = last?.from === "bot" && last.view.type === "reply" && last.view.reply.kind === "none" ? last.view.reply.suggestions : null;
+      const dropOld = notUnderstood !== null || added.some((entry) => entry.from === "you");
+      const kept = dropOld ? current.filter((entry) => !(entry.from === "bot" && entry.view.type === "try")) : current;
+      return [...kept, ...withIds, ...(notUnderstood ? [{ id: nextId.current++, from: "bot", view: { type: "try", suggestions: notUnderstood } } as Entry] : [])];
     });
 
   /** The person's own details, loaded the first time they are needed. */
@@ -293,12 +307,12 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
 
   function ask(message: string) {
     const clean = message.trim().slice(0, MAX_LENGTH);
-    if (!clean || busy) return;
+    if (!clean || busy || typing) return;
     const reply = replyTo(clean);
     push({ from: "you", text: clean });
     if (reply.kind === "find-mate") void startFindMate();
     else if (reply.kind === "my-info") void showBrief();
-    else push({ from: "bot", view: { type: "reply", reply } });
+    else respond(() => push({ from: "bot", view: { type: "reply", reply } }));
   }
 
   function onSubmit(event: FormEvent) {
@@ -309,16 +323,19 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
 
   /** A suggested question has a known answer, so it is shown directly instead of being matched again. */
   function askTopic(topic: HelpTopic) {
-    if (busy) return;
-    push({ from: "you", text: topic.question }, { from: "bot", view: { type: "reply", reply: { kind: "answer", best: topic, related: [] } } });
+    if (busy || typing) return;
+    push({ from: "you", text: topic.question });
+    respond(() => push({ from: "bot", view: { type: "reply", reply: { kind: "answer", best: topic, related: [] } } }));
   }
 
   /** The things people ask most. Shown at the start, and kept within reach after every reply so nobody is left at a dead end. */
+  const locked = busy || typing;
+  const chipStyle = (index: number) => ({ "--i": index }) as CSSProperties;
   const quickChips = (extra: string) => (
     <>
-      <button type="button" disabled={busy} onClick={() => ask("Find me a mate")} className={`${CHIP_CLASS} ${extra} border-[#d9bcb8] font-semibold text-[#7d1f2a] disabled:opacity-50`}>Find me a mate</button>
-      <button type="button" disabled={busy} onClick={() => ask("What are my courses?")} className={`${CHIP_CLASS} ${extra} border-[#d9bcb8] font-semibold text-[#7d1f2a] disabled:opacity-50`}>My courses</button>
-      {STARTERS.map((topic) => <button key={topic.id} type="button" disabled={busy} onClick={() => askTopic(topic)} className={`${CHIP_CLASS} ${extra} disabled:opacity-50`}>{topic.question}</button>)}
+      <button type="button" disabled={locked} style={chipStyle(0)} onClick={() => ask("Find me a mate")} className={`tx-sheks-chip ${CHIP_CLASS} ${extra} border-[#d9bcb8] font-semibold text-[#7d1f2a] disabled:opacity-50`}>Find me a mate</button>
+      <button type="button" disabled={locked} style={chipStyle(1)} onClick={() => ask("What are my courses?")} className={`tx-sheks-chip ${CHIP_CLASS} ${extra} border-[#d9bcb8] font-semibold text-[#7d1f2a] disabled:opacity-50`}>My courses</button>
+      {STARTERS.map((topic, index) => <button key={topic.id} type="button" disabled={locked} style={chipStyle(index + 2)} onClick={() => askTopic(topic)} className={`tx-sheks-chip ${CHIP_CLASS} ${extra} disabled:opacity-50`}>{topic.question}</button>)}
     </>
   );
 
@@ -332,30 +349,39 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
         </div>
       </div>
       <div ref={scrollRef} role="log" aria-live="polite" aria-label="Conversation with Sheks" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 py-4">
-        <div className="flex items-start gap-2">
+        <div className="tx-sheks-in flex items-start gap-2">
           <SheksAvatar size={28} />
           <div className={BOT_BUBBLE}>Hey, I&apos;m Sheks, TXMate&apos;s assistant. I&apos;m here to help you with booking sessions, chats, reports, your profile and anything else about using TXMate. What would you like to know?</div>
         </div>
         {entries.length === 0 && <div className="flex flex-wrap gap-1.5">{quickChips("")}</div>}
         {entries.map((entry) => entry.from === "you" ? (
-          <div key={entry.id} className="flex justify-end">
+          <div key={entry.id} className="tx-sheks-you flex justify-end">
             <p className="max-w-[85%] break-words rounded-2xl rounded-br-md bg-[#7d1f2a] px-3.5 py-2 text-[13px] leading-5 text-white">{entry.text}</p>
           </div>
         ) : entry.view.type === "try" ? (
-          <div key={entry.id} className="ml-9 space-y-2">
+          <div key={entry.id} className="tx-sheks-in ml-9 space-y-2">
             <p className={`${BOT_BUBBLE} w-fit`}>Try one of these.</p>
-            <div className="flex flex-wrap gap-1.5">{quickChips("")}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {entry.view.suggestions.length > 0
+                ? entry.view.suggestions.map((topic, index) => <button key={topic.id} type="button" disabled={locked} style={chipStyle(index)} onClick={() => askTopic(topic)} className={`tx-sheks-chip ${CHIP_CLASS} disabled:opacity-50`}>{topic.question}</button>)
+                : quickChips("")}
+            </div>
           </div>
         ) : (
-          <div key={entry.id} className="flex items-start gap-2">
+          <div key={entry.id} className="tx-sheks-in flex items-start gap-2">
             <SheksAvatar size={28} />
             <div className="min-w-0 flex-1"><BotBubble view={entry.view} onAsk={askTopic} onPickCourse={(course) => void chooseCourse(course)} onNavigate={onNavigate} /></div>
           </div>
         ))}
-        {busy && (
-          <div className="flex items-start gap-2">
-            <SheksAvatar size={28} />
-            <p role="status" className={`${BOT_BUBBLE} w-fit text-[#8a7d74]`}>Looking that up...</p>
+        {locked && (
+          <div className="tx-sheks-in flex items-start gap-2">
+            <span className="tx-sheks-float flex"><SheksAvatar size={28} /></span>
+            <p role="status" className={`${BOT_BUBBLE} flex w-fit items-center gap-1 py-3.5`}>
+              <span className="sr-only">Sheks is typing</span>
+              <span aria-hidden="true" className="tx-sheks-dot" />
+              <span aria-hidden="true" className="tx-sheks-dot" />
+              <span aria-hidden="true" className="tx-sheks-dot" />
+            </p>
           </div>
         )}
       </div>
@@ -371,7 +397,7 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
           enterKeyHint="send"
           className="h-11 min-w-0 flex-1 rounded-full border border-[#e2d9d0] bg-[#faf8f6] px-4 text-base text-[#282321] outline-none placeholder:text-[#9a8f88] focus:border-[#7d1f2a] focus:ring-2 focus:ring-[#7d1f2a]/10 sm:text-sm"
         />
-        <button type="submit" disabled={!text.trim() || busy} aria-label="Send question" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#7d1f2a] text-white transition hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">
+        <button type="submit" disabled={!text.trim() || locked} aria-label="Send question" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#7d1f2a] text-white transition hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">
           <PaperJetIcon />
         </button>
       </form>

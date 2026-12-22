@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import SelectSheet from "@/components/student/select-sheet";
 import Link from "next/link";
 import PhoneField from "@/components/ui/phone-field";
-import { EARLIEST_GRADUATION_YEAR, MAX_YEARS_UNTIL_GRADUATION } from "@/lib/graduate-rules";
+import { earliestGraduationYear, MAX_YEARS_UNTIL_GRADUATION } from "@/lib/graduate-rules";
 import { DEFAULT_PHONE_COUNTRY, PHONE_FORMAT_MESSAGE, parsePhone, type CountryCode } from "@/lib/phone";
 
 type University = {
@@ -352,24 +353,37 @@ function Field({
   );
 }
 
-function Select({
-  children,
-  className = "",
-  ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+/** The words inside an <option>: plain text, numbers, or a mix of both. */
+function optionText(node: React.ReactNode): string {
+  return React.Children.toArray(node).map((part) => (typeof part === "string" || typeof part === "number" ? String(part) : "")).join("").replace(/\s+/g, " ").trim();
+}
+
+/** Reads <option> elements, including ones inside fragments or lists, into the options for the pop-up. */
+function optionsFrom(children: React.ReactNode, found: { value: string; label: string }[] = []) {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    const element = child as React.ReactElement<{ value?: string | number; children?: React.ReactNode }>;
+    if (element.type === React.Fragment) { optionsFrom(element.props.children, found); return; }
+    if (element.type === "option") found.push({ value: String(element.props.value ?? optionText(element.props.children)), label: optionText(element.props.children) });
+  });
+  return found;
+}
+
+/** A choice made in a pop-up. It takes <option> children and an onChange that reads event.target.value, like a <select>. */
+function Select({ children, className = "", value, onChange, disabled, id, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const items = optionsFrom(children);
+  const placeholder = items.find((item) => item.value === "")?.label;
   return (
-    <span className="relative block">
-      <select
-        {...props}
-        className={`h-12 w-full appearance-none rounded-lg border border-stone-300 bg-white pl-3.5 pr-10 text-base text-stone-900 outline-none transition focus:border-[#7d1f2a] focus:ring-4 focus:ring-[#7d1f2a]/10 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400 md:h-11 md:text-sm ${className}`}
-      >
-        {children}
-      </select>
-      <Icon
-        name="chevron"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"
-      />
-    </span>
+    <SelectSheet
+      id={id}
+      label={props["aria-label"] ?? placeholder ?? "Choose an option"}
+      value={String(value ?? "")}
+      options={items.filter((item) => item.value !== "")}
+      placeholder={placeholder}
+      disabled={disabled}
+      onChange={(next) => onChange?.({ target: { value: next }, currentTarget: { value: next } } as unknown as React.ChangeEvent<HTMLSelectElement>)}
+      className={`h-12 w-full rounded-lg border border-stone-300 bg-white px-3.5 text-base text-stone-900 transition focus:border-[#7d1f2a] focus:outline-none focus:ring-4 focus:ring-[#7d1f2a]/10 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400 md:h-11 md:text-sm ${className}`}
+    />
   );
 }
 
@@ -769,7 +783,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
     if (accountStage === "COMPLETED") {
       for (let year = thisYear; year <= thisYear + MAX_YEARS_UNTIL_GRADUATION; year++) years.push(year);
     } else {
-      for (let year = thisYear; year >= EARLIEST_GRADUATION_YEAR; year--) years.push(year);
+      for (let year = thisYear; year >= earliestGraduationYear(thisYear); year--) years.push(year);
     }
     return years;
   }, [accountStage]);

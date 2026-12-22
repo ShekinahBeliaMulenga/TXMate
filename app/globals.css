@@ -214,9 +214,65 @@ body {
   animation: tx-sheks-bubble 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Sheks's conversation: each message slides in, the chips follow one by one, and three dots show he is replying. */
+/* Only the starting point is given, so each element ends in its own style (a disabled chip stays dimmed). */
+@keyframes tx-sheks-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes tx-sheks-dot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+.tx-sheks-in {
+  transform-origin: bottom left;
+  animation: tx-sheks-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tx-sheks-you {
+  transform-origin: bottom right;
+  animation: tx-sheks-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tx-sheks-chip {
+  animation: tx-sheks-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+}
+
+.tx-sheks-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #7d1f2a;
+  animation: tx-sheks-dot 1s ease-in-out infinite;
+}
+
+.tx-sheks-dot:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.tx-sheks-dot:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tx-sheks-float,
-  .tx-sheks-bubble {
+  .tx-sheks-bubble,
+  .tx-sheks-in,
+  .tx-sheks-you,
+  .tx-sheks-chip,
+  .tx-sheks-dot {
     animation: none;
   }
 }

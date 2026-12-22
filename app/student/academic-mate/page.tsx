@@ -3,11 +3,12 @@
 import { readJson } from "@/lib/client/read-json";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AsideCard, FactList, WeekGlance, type FactRow } from "@/components/student/academic-mate-profile/aside-cards";
 import AvailabilityTab from "@/components/student/academic-mate-profile/availability-tab";
 import DesktopHero from "@/components/student/academic-mate-profile/desktop-hero";
 import ProfileSkeleton from "@/components/student/academic-mate-profile/profile-skeleton";
+import ProfileTabs, { tabButtonId, tabPanelId, type TabItem } from "@/components/student/academic-mate-profile/profile-tabs";
 import { AvatarStatusDot } from "@/components/ui/status-dot";
 import { mateStatusTone } from "@/lib/status-dot";
 import MateSetupSteps from "@/components/student/mate-setup-steps";
@@ -53,13 +54,13 @@ type ProfileData = {
 };
 type ApiError = { error?: string };
 
-const TABS = [
+const TABS: readonly TabItem[] = [
   { id: "about", label: "About" },
   { id: "courses", label: "Courses" },
   { id: "reviews", label: "Reviews" },
   { id: "availability", label: "Availability" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+];
+type TabId = TabItem["id"];
 type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
 const MUTED = "text-[#6d6260]";
@@ -148,19 +149,6 @@ export default function AcademicMatePage() {
     { icon: "eye" as const, label: "Profile visibility", value: formatStatus(profile.profileVisibility) },
   ];
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const index = TABS.findIndex((t) => t.id === tab);
-    let next = index;
-    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
-    else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = TABS.length - 1;
-    else return;
-    event.preventDefault();
-    setTab(TABS[next].id);
-    document.getElementById(`tab-${TABS[next].id}`)?.focus();
-  }
-
   return (
     <Shell>
       {/* Phones and tablets: the compact card, then the setup steps and verification. Wide screens: the masthead below. */}
@@ -192,24 +180,10 @@ export default function AcademicMatePage() {
       <div className="mt-3 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-7">
         <div className="min-w-0">
           <div className="overflow-hidden rounded-xl border border-[#ece5de] bg-white lg:rounded-2xl">
-            <div role="tablist" aria-label="Academic Mate profile sections" onKeyDown={onKeyDown} className="grid grid-cols-4 border-b border-[#e2d9d0] lg:flex lg:px-4">
-              {TABS.map((t) => {
-                const selected = t.id === tab;
-                return (
-                  <button
-                    key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={selected} aria-controls={`panel-${t.id}`}
-                    tabIndex={selected ? 0 : -1} onClick={() => setTab(t.id)}
-                    className={`relative px-1 py-2.5 text-[13px] font-semibold transition lg:px-5 lg:py-3.5 lg:text-sm focus-visible:ring-inset ${FOCUS} ${selected ? "text-[#7d1f2a]" : `${MUTED} hover:text-[#282321]`}`}
-                  >
-                    {t.label}
-                    <span aria-hidden="true" className={`absolute inset-x-3 bottom-0 h-0.5 rounded-full lg:inset-x-4 ${selected ? "bg-[#7d1f2a]" : "bg-transparent"}`} />
-                  </button>
-                );
-              })}
-            </div>
+            <ProfileTabs tabs={TABS} active={tab} onChange={setTab} />
           </div>
 
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-3 lg:mt-4">
+          <div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabButtonId(tab)} className="mt-3 lg:mt-4">
             {tab === "about" && <AboutTab profile={profile} userName={data.user.name} experiences={experiences} qualifications={qualifications} />}
             {tab === "courses" && <CoursesTab offerings={offerings} />}
             {tab === "reviews" && <ReviewsTab reviews={reviews} reviewerStats={data.reviewerStats} statistics={data.statistics} />}
@@ -238,7 +212,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 function ProfileHeader({ data }: { data: ProfileData }) {
   const { profile, user, student, offerings, availability, reviews } = data;
-  const programme = [student?.programme?.name, student?.programmeYear?.yearNumber ? `Year ${student.programmeYear.yearNumber}` : null].filter(Boolean).join(", ");
+  const programme = [student?.programme?.name, student?.programmeYear?.yearNumber && !graduateLabel(student.status) ? `Year ${student.programmeYear.yearNumber}` : null].filter(Boolean).join(", ");
   const rating = reviews.length ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1) : "–";
 
   const stats: { label: string; title: string; value: string | number; icon: IconName }[] = [

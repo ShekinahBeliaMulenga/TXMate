@@ -178,9 +178,12 @@ export default function StudentProfilePage() {
   const standing = graduateLabel(studentProfile.status);
   const enrolled = sortedCourses.filter((item) => item.status === "ENROLLED").length;
   const currentTab: Tab = TABS.some((tab) => tab.id === activeTab) ? activeTab : "overview";
-  const meta = [academic.programme.name, `Year ${academic.year.yearNumber} of ${academic.programme.durationYears}`, university.code].join(" · ");
+  // Someone who has finished the programme (awaiting graduation or graduated) is no longer in a year of study.
+  const finished = standing !== null;
+  const yearOfStudy = `Year ${academic.year.yearNumber} of ${academic.programme.durationYears}`;
+  const meta = [academic.programme.name, finished ? null : yearOfStudy, university.code].filter(Boolean).join(" · ");
   const stats = [
-    { label: "Year of study", value: `${academic.year.yearNumber} of ${academic.programme.durationYears}` },
+    standing ? { label: "Status", value: standing } : { label: "Year of study", value: `${academic.year.yearNumber} of ${academic.programme.durationYears}` },
     { label: enrolled === 1 ? "Enrolled course" : "Enrolled courses", value: String(enrolled) },
     { label: "University", value: university.code },
   ];
@@ -236,7 +239,7 @@ export default function StudentProfilePage() {
                       <Fact icon="building" label="Department">{academic.department?.name ?? "Not assigned"}</Fact>
                       <Fact icon="library" label="Programme">{academic.programme.name} ({academic.programme.code})</Fact>
                       <Fact icon="certificate" label="Degree level">{titleCase(academic.programme.level)}</Fact>
-                      <Fact icon="calendar" label="Year of study">Year {academic.year.yearNumber} of {academic.programme.durationYears}</Fact>
+                      {finished ? null : <Fact icon="calendar" label="Year of study">{yearOfStudy}</Fact>}
                       {academic.currentAcademicYear ? <Fact icon="calendarClock" label="Academic year">{academic.currentAcademicYear.name}</Fact> : null}
                       <Fact icon="user-check" label="Status">{studentStatusLabel(studentProfile.status)}</Fact>
                     </dl>
@@ -296,7 +299,7 @@ export default function StudentProfilePage() {
               <h2 className="text-sm font-semibold text-[#282321]">Summary</h2>
               <dl className="mt-3 divide-y divide-[#f3eee8]">
                 <Fact icon="layers" label="Programme">{academic.programme.code} · {academic.programme.name}</Fact>
-                <Fact icon="hourglass" label="Year of study">Year {academic.year.yearNumber} of {academic.programme.durationYears}</Fact>
+                {finished ? null : <Fact icon="hourglass" label="Year of study">{yearOfStudy}</Fact>}
                 <Fact icon="list" label="Enrolled courses">{enrolled}</Fact>
                 <Fact icon="shield" label="Profile visibility">{visibilityLabel[studentProfile.profileVisibility]}</Fact>
               </dl>
