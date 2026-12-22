@@ -48,3 +48,6 @@ next-env.d.ts
 .windsurf/
 # editor and script backups
 *.bak
+
+.env.example
+docs/DEPLOY_STEP_BY_STEP.md

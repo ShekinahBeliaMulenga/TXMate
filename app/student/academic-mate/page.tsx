@@ -17,18 +17,19 @@ import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
 import { graduateLabel } from "@/lib/graduate-rules";
 import { ReviewerList } from "@/components/student/academic-mate-profile/reviews-tab";
 import RatingSummary from "@/components/student/rating-summary";
-import { priceBasisText, priceText } from "@/lib/offering-price";
+import CoursesTab from "@/components/student/academic-mate-profile/courses-tab";
+import type { Offering, RequestsByOffering, Viewer } from "@/components/student/academic-mate-profile/types";
+
+/** Your own overview has nothing to request or cancel; the shared course cards only need these to render. */
+const NO_REQUESTS: RequestsByOffering = {};
+const OWNER_VIEW: Viewer = { signedIn: true, canRequest: false, isOwner: true };
+const ignore = () => {};
 
 type Status = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
 type ProfileVisibility = "PUBLIC" | "MEMBERS_ONLY" | "PRIVATE";
 type Course = { id: string; code: string; name: string };
 
-type Offering = {
-  id: string; course: Course; title: string | null; description: string | null; rate: string; currency: string;
-  sessionDurationMinutes: number; rateType: string; rateDetails: string | null; status: string;
-  verificationStatus: VerificationStatus; isOutsideCurrentCurriculum: boolean;
-};
 type Availability = { id: string; mateOfferingId: string; day: Weekday; startMinute: number; endMinute: number; timezone: string; isActive: boolean };
 type Experience = { id: string; title?: string | null; organisation?: string | null; description?: string | null; startYear?: number | null; endYear?: number | null };
 type Qualification = { id: string; name?: string | null; issuer?: string | null; year?: number | null; credentialUrl?: string | null };
@@ -185,7 +186,7 @@ export default function AcademicMatePage() {
 
           <div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabButtonId(tab)} className="mt-3 lg:mt-4">
             {tab === "about" && <AboutTab profile={profile} userName={data.user.name} experiences={experiences} qualifications={qualifications} />}
-            {tab === "courses" && <CoursesTab offerings={offerings} />}
+            {tab === "courses" && <CoursesTab offerings={offerings} requestsByOffering={NO_REQUESTS} viewer={OWNER_VIEW} busyOfferingId={null} onCancel={ignore} manage={{ href: "/student/academic-mate/offerings", label: "Manage" }} />}
             {tab === "reviews" && <ReviewsTab reviews={reviews} reviewerStats={data.reviewerStats} statistics={data.statistics} />}
             {tab === "availability" && <AvailabilityTab slots={activeSlots} offerings={offerings} manage={{ href: "/student/academic-mate/availability", label: "Manage" }} />}
           </div>
@@ -339,16 +340,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Empty({ icon, text, href, label }: { icon: IconName; text: string; href: string; label: string }) {
-  return (
-    <div className="flex flex-col items-center rounded-lg border border-dashed border-[#d8cec5] bg-[#fbf9f7] px-4 py-4 text-center">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7d1f2a]/10 text-[#7d1f2a]"><Icon name={icon} /></span>
-      <p className={`mt-2 max-w-xs text-xs ${MUTED}`}>{text}</p>
-      <Link href={href} className={`mt-2.5 ${BTN_PRIMARY}`}><Icon name="plus" className="h-3.5 w-3.5" />{label}</Link>
-    </div>
-  );
-}
-
 function AboutTab({ profile, userName, experiences, qualifications }: {
   profile: ProfileData["profile"]; userName: string; experiences: Experience[]; qualifications: Qualification[];
 }) {
@@ -395,43 +386,6 @@ function AboutTab({ profile, userName, experiences, qualifications }: {
             </div>
           ))}
         </div>
-      </Block>
-    </Surface>
-  );
-}
-
-function CoursesTab({ offerings }: { offerings: Offering[] }) {
-  return (
-    <Surface>
-      <Block title="Courses" icon="book" href="/student/academic-mate/offerings" action="Manage">
-        {offerings.length > 0 ? (
-          <ul className="space-y-2">
-            {offerings.slice(0, 5).map((o) => (
-              <li key={o.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#ece5de] p-2.5 transition hover:border-[#d8cec5] hover:bg-[#fbf9f7]">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-8 w-11 shrink-0 items-center justify-center rounded-lg bg-[#7d1f2a]/10 text-[11px] font-bold text-[#7d1f2a]">{o.course.code}</span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold leading-5">{o.course.name}</p>
-                    <p className={`flex flex-wrap items-center gap-x-2.5 text-[11px] leading-4 ${MUTED}`}>
-                      <span className="inline-flex items-center gap-1"><Icon name="clock" className="h-3 w-3" />{o.sessionDurationMinutes} min</span>
-                      {o.status !== "ACTIVE" && <span>{formatStatus(o.status)}</span>}
-                      {o.isOutsideCurrentCurriculum && <span className="text-amber-700">Outside current curriculum</span>}
-                    </p>
-                  </div>
-                </div>
-                <p className="shrink-0 text-right">
-                  <span className="text-[13px] font-bold leading-5">{priceText(o.rate, o.currency, o.rateType)}</span>
-                  {priceBasisText(o.rateType, o.rate) && <span className={`block text-[11px] leading-4 ${MUTED}`}>{formatStatus(o.rateType)}</span>}
-                </p>
-              </li>
-            ))}
-            {offerings.length > 5 && (
-              <li className="pt-0.5"><Link href="/student/academic-mate/offerings" className={LINK}>View all {offerings.length} courses</Link></li>
-            )}
-          </ul>
-        ) : (
-          <Empty icon="book" text="You haven’t added any courses yet." href="/student/academic-mate/offerings" label="Add a course" />
-        )}
       </Block>
     </Surface>
   );

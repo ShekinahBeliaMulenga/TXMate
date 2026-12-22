@@ -283,54 +283,118 @@ function Tick() {
 
 /* ---------- problem: a class group chat where a question gets buried ---------- */
 
-const CHAT = [
-  { id: "q", who: "You", text: "Can someone explain how to find a z-score in Statistics?", mine: true },
-  { id: "a", who: "Chanda", text: "Anyone with Week Four notes?", tone: "text-[#7dd3c0]" },
-  { id: "b", who: "Mwila", text: "Selling a Casio fx-991 calculator, K150. Message me.", tone: "text-[#ff9aa8]" },
-  { id: "c", who: "Tadala", text: "Is Assignment 2 still due on Friday?", tone: "text-[#9ec5ff]" },
-  { id: "d", who: "Brian", text: "Who has the slides from today's lecture?", tone: "text-[#f5b324]" },
-  { id: "e", who: "Natasha", text: "Is the 14:00 lecture still on?", tone: "text-[#d6b3ff]" },
-  { id: "f", who: "Chanda", text: "Please, does anyone have the Week Four notes?", tone: "text-[#7dd3c0]" },
-] as const;
+type ChatMessage = { id: string; who: string; text: string; time: string; mine?: boolean; tone?: string };
 
+const QUESTION = "Hey, do you know someone who can help me understand the F-distribution?";
+const EARLIER: ChatMessage = { id: "n0", who: "Natasha", text: "Is the 14:00 lecture still on?", time: "10:02", tone: "text-[#d6b3ff]" };
+const ASKED: ChatMessage = { id: "q", who: "You", text: QUESTION, time: "10:14", mine: true };
+const REPLIES: ChatMessage[] = [
+  { id: "a", who: "Chanda", text: "Anyone with Week Four notes?", time: "10:14", tone: "text-[#7dd3c0]" },
+  { id: "b", who: "Mwila", text: "Selling a Casio fx-991 calculator, K150. Message me.", time: "10:15", tone: "text-[#ff9aa8]" },
+  { id: "c", who: "Tadala", text: "Is Assignment 2 still due on Friday?", time: "10:15", tone: "text-[#9ec5ff]" },
+  { id: "d", who: "Brian", text: "Who has the slides from today's lecture?", time: "10:16", tone: "text-[#f5b324]" },
+  { id: "e", who: "Chanda", text: "Please, does anyone have the Week Four notes?", time: "10:16", tone: "text-[#7dd3c0]" },
+];
+
+/** A class group chat that plays as a scene on a loop: a question is typed and sent, then buried under unrelated messages. */
 function GroupChat() {
-  const [ref, seen] = useInView();
-  const [shown, setShown] = useState(1);
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([EARLIER]);
+  const [draft, setDraft] = useState("");
+  const [typingName, setTypingName] = useState<string | null>(null);
+  const [fading, setFading] = useState(false);
+
+  // The scene only plays while it is on screen.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.25 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    if (!seen) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(CHAT.length); // eslint-disable-line react-hooks/set-state-in-effect
+      setMessages([EARLIER, ASKED, ...REPLIES]); // eslint-disable-line react-hooks/set-state-in-effect
       return;
     }
-    const t = setInterval(() => setShown((n) => (n < CHAT.length ? n + 1 : n)), 1200);
-    return () => clearInterval(t);
-  }, [seen]);
+    if (!visible) return;
+    let cancelled = false;
+    const pause = (ms: number) => new Promise<boolean>((resolve) => setTimeout(() => resolve(!cancelled), ms));
+    (async () => {
+      while (!cancelled) {
+        setMessages([EARLIER]);
+        setDraft("");
+        setTypingName(null);
+        setFading(false);
+        if (!(await pause(1000))) return;
+        for (let i = 1; i <= QUESTION.length; i++) {
+          setDraft(QUESTION.slice(0, i));
+          if (!(await pause(42))) return;
+        }
+        if (!(await pause(500))) return;
+        setDraft("");
+        setMessages((current) => [...current, ASKED]);
+        if (!(await pause(1000))) return;
+        for (const reply of REPLIES) {
+          setTypingName(reply.who);
+          if (!(await pause(800))) return;
+          setTypingName(null);
+          setMessages((current) => [...current, reply]);
+          if (!(await pause(700))) return;
+        }
+        if (!(await pause(3600))) return;
+        setFading(true);
+        if (!(await pause(600))) return;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible]);
 
   return (
     <div ref={ref} className="relative mx-auto w-full max-w-sm">
       <div aria-hidden="true" className="blob absolute -inset-6 rounded-[3rem] bg-[#f5b324]/10 blur-3xl" />
       <div
         role="img"
-        aria-label="A busy class group chat. A Statistics question is followed by messages about lecture notes, a calculator for sale and assignments, until it is no longer in view."
+        aria-label="A busy class group chat. A student types a question about the F-distribution and sends it. Messages about lecture notes, a calculator for sale and assignments follow until the question is out of view."
         className="relative overflow-hidden rounded-3xl bg-white/[0.06] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/15 backdrop-blur"
       >
         <div aria-hidden="true" className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">ST</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">MA</span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-white">Statistics, Year 2</span>
-            <span className="block truncate text-[11px] text-[#cdbfb7]">Class group</span>
+            <span className="block truncate text-sm font-semibold text-white">MA320 class group</span>
+            <span className={`block h-4 truncate text-[11px] ${typingName ? "text-[#7dd3c0]" : "text-[#cdbfb7]"}`}>{typingName ? `${typingName} is typing…` : "Probability, Statistics and Discrete Structures"}</span>
           </span>
         </div>
-        <div aria-hidden="true" className="flex h-[22rem] flex-col justify-end gap-2 overflow-hidden px-3 pb-3 pt-12 [mask-image:linear-gradient(to_bottom,transparent,black_30%)]">
-          {CHAT.slice(0, shown).map((m) => (
-            <div key={m.id} className={`msg flex ${"mine" in m ? "justify-end" : "justify-start"}`}>
-              <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-[1.15rem] ${"mine" in m ? "rounded-br-md bg-[#f5b324] text-[#2a1215]" : "rounded-bl-md bg-white/10 text-[#f3ece7]"}`}>
-                {!("mine" in m) && <span className={`mb-0.5 block text-[11px] font-semibold ${m.tone}`}>{m.who}</span>}
+        <div
+          aria-hidden="true"
+          className={`flex h-[21rem] flex-col justify-end gap-2 overflow-hidden px-3 pb-3 pt-12 transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,transparent,black_30%)] ${fading ? "opacity-0" : "opacity-100"}`}
+        >
+          {messages.map((m) => (
+            <div key={m.id} className={`msg flex ${m.mine ? "justify-end" : "justify-start"}`}>
+              <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-[1.15rem] ${m.mine ? "rounded-br-md bg-[#f5b324] text-[#2a1215]" : "rounded-bl-md bg-white/10 text-[#f3ece7]"}`}>
+                {!m.mine && <span className={`mb-0.5 block text-[11px] font-semibold ${m.tone}`}>{m.who}</span>}
                 {m.text}
+                <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] opacity-60">
+                  {m.time}
+                  {m.mine && (
+                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m2 13 4 4L14 8M10 15l2 2L21 8" /></svg>
+                  )}
+                </span>
               </p>
             </div>
           ))}
+        </div>
+        <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/10 px-3 py-2.5">
+          <span className="flex h-12 min-w-0 flex-1 items-center overflow-hidden rounded-3xl bg-white/10 px-4 text-[12.5px] leading-4 text-white">
+            {draft ? <span className="line-clamp-2 break-words">{draft}<span className="caret !h-3.5" /></span> : <span className="text-[#9a8f89]">Message</span>}
+          </span>
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${draft ? "bg-[#f5b324] text-[#2a1215]" : "bg-white/10 text-[#9a8f89]"}`}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
+          </span>
         </div>
       </div>
     </div>
@@ -383,8 +447,9 @@ function GapChart() {
           <text x="100" y="199" fontSize="11" fontWeight="600" fill="#8a6410">A topic is missed</text>
         </g>
         <g className="gpin">
-          <line x1="324" x2="324" y1="62" y2="164" stroke="#7d1f2a" strokeWidth="1.2" />
-          <path d="M319 67 324 61 329 67M319 159 324 165 329 159" fill="none" stroke="#7d1f2a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Ends exactly on the two lines at week 11: the course line at y 42 and the gold line at y 167. */}
+          <line x1="324" x2="324" y1="42" y2="167" stroke="#7d1f2a" strokeWidth="1.2" />
+          <path d="M319 48 324 42 329 48M319 161 324 167 329 161" fill="none" stroke="#7d1f2a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
           <text x="318" y="118" fontSize="11" fontWeight="600" fill="#7d1f2a" textAnchor="end">The gap</text>
         </g>
       </svg>
@@ -394,7 +459,35 @@ function GapChart() {
 
 /* ---------- solution: the Academic Mate card, as it appears in the app ---------- */
 
-function MateCard() {
+type MateData = {
+  initials: string;
+  name: string;
+  tone: "active" | "graduate";
+  rating: string;
+  count: number;
+  department: string;
+  rate: string;
+  title: string;
+  exp: string;
+  preview: string;
+  topics: string[];
+  more: number;
+};
+
+/** Sample students for the home page. The course is a real CBU School of ICT course, CS250. */
+const COURSE = { code: "CS250", name: "Data Structures, Algorithms and Programming (C++)" } as const;
+const HOME_MATE: MateData = {
+  initials: "SM", name: "Shekinah B Mulenga", tone: "graduate", rating: "4.8", count: 12,
+  department: "Department of Computer Science", rate: "K 150", title: "Trees, graphs and sorting, step by step", exp: "2 yrs exp",
+  preview: "Lists, stacks, queues, trees, graphs, sorting and algorithm analysis", topics: ["Trees", "Graphs", "Sorting"], more: 2,
+};
+const FIND_MATE: MateData = {
+  initials: "YJ", name: "Yara J.", tone: "active", rating: "4.7", count: 9,
+  department: "Department of Computer Engineering", rate: "K 120", title: "Recursion, pointers and linked lists", exp: "1 yr exp",
+  preview: "Arrays, linked lists, recursion, pointers and memory in C++", topics: ["Recursion", "Linked lists", "Pointers"], more: 1,
+};
+
+function MateCard({ mate }: { mate: MateData }) {
   const row = (i: number) => ({ "--i": i }) as React.CSSProperties;
   const icon = "h-3 w-3 shrink-0 text-[#9a8f89]";
   return (
@@ -403,40 +496,40 @@ function MateCard() {
       <span aria-hidden="true" className="shine" />
       <div className="flex items-start gap-2.5">
         <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
-          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">SM</span>
-          <AvatarStatusDot tone="graduate" compact />
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">{mate.initials}</span>
+          <AvatarStatusDot tone={mate.tone} compact />
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="st flex items-start justify-between gap-2" style={row(0)}>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <h3 className="min-w-0 break-words font-display text-base font-normal leading-tight text-[#282321] sm:text-[17px]">Shekinah B Mulenga</h3>
+                <h3 className="min-w-0 break-words font-display text-base font-normal leading-tight text-[#282321] sm:text-[17px]">{mate.name}</h3>
                 <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#514844]">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
-                    4.8<span className="font-normal text-[#8a7f7a]">(12)</span>
+                    {mate.rating}<span className="font-normal text-[#8a7f7a]">({mate.count})</span>
                   </span>
-                  <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>
-                  <VerificationBadge status="VERIFIED" size="sm" studentStatus="GRADUATED" />
+                  {mate.tone === "graduate" && <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>}
+                  <VerificationBadge status="VERIFIED" size="sm" studentStatus={mate.tone === "graduate" ? "GRADUATED" : "ACTIVE"} />
                 </span>
               </div>
               <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#6d6260]">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M3 21h18" /></svg>
-                <span>Computer Science</span>
+                <span>{mate.department}</span>
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="whitespace-nowrap text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">K 150</p>
+              <p className="whitespace-nowrap text-sm font-bold tabular-nums tracking-tight text-[#7d1f2a]">{mate.rate}</p>
               <p className="mt-0.5 whitespace-nowrap text-[10px] text-[#8a7f7a]">per session</p>
             </div>
           </div>
 
           <p className="st mt-1.5 text-xs leading-4 text-[#282321]" style={row(1)}>
-            <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">CS 250</span>
-            <span className="text-[#6d6260]"> · Data Structures &amp; Algorithms</span>
+            <span className="rounded bg-[#f3ece7] px-1.5 py-0.5 font-semibold text-[#7d1f2a]">{COURSE.code}</span>
+            <span className="text-[#6d6260]"> · {COURSE.name}</span>
           </p>
-          <p className="st mt-0.5 text-pretty text-xs font-medium leading-4 text-[#4b423e]" style={row(1)}>Trees, graphs and sorting, step by step</p>
+          <p className="st mt-0.5 text-pretty text-xs font-medium leading-4 text-[#4b423e]" style={row(1)}>{mate.title}</p>
 
           <div className="st mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] leading-4 text-[#6d6260]" style={row(2)}>
             <span className="inline-flex items-center gap-1">
@@ -445,17 +538,17 @@ function MateCard() {
             </span>
             <span className="inline-flex items-center gap-1">
               <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5" /><path d="m8.5 13.5-1.5 7 5-3 5 3-1.5-7" /></svg>
-              2 yrs exp
+              {mate.exp}
             </span>
           </div>
 
-          <p className="st mt-1 line-clamp-1 text-xs leading-4 text-[#5c534f]" style={row(3)}>Lists, stacks, queues, trees, graphs, sorting and algorithm analysis</p>
+          <p className="st mt-1 line-clamp-1 text-xs leading-4 text-[#5c534f]" style={row(3)}>{mate.preview}</p>
 
           <ul className="st mt-1.5 flex flex-wrap gap-1" aria-label="Topics covered" style={row(3)}>
-            {["Trees", "Graphs", "Sorting"].map((t) => (
+            {mate.topics.map((t) => (
               <li key={t} className="rounded-full border border-[#eadfd9] bg-[#fbf8f6] px-2 py-0.5 text-[10px] font-medium text-[#6d6260]">{t}</li>
             ))}
-            <li className="px-1 py-0.5 text-[10px] font-medium text-[#8a7f7a]">+2 more</li>
+            <li className="px-1 py-0.5 text-[10px] font-medium text-[#8a7f7a]">+{mate.more} more</li>
           </ul>
 
           <div className="st mt-2 flex items-center justify-between gap-x-3 border-t border-[#f1ebe5] pt-2" style={row(4)}>
@@ -484,41 +577,22 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeL
 function StageBody({ stage }: { stage: number }) {
   const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
   if (stage === 0) {
-    const mates = [
-      ["AY", "Ayana", "Mathematics", "active", "K 120"],
-      ["YJ", "Yara J.", "Computer Science", "graduate", "K 150"],
-      ["SM", "Shekinah B Mulenga", "Computer Science", "active", "K 100"],
-    ] as const;
     return (
-      <div className={GLASS}>
-        <p className="mb-2 text-xs font-medium text-[#cdbfb7]">CS 250 · verified students who took it</p>
-        <ul className="divide-y divide-white/10">
-          {mates.map(([ini, name, dept, tone, rate], i) => (
-            <li key={name} className="jst flex items-center gap-3 py-2.5" style={st(i)}>
-              <span className="relative shrink-0">
-                <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a]">{ini}</span>
-                <AvatarStatusDot tone={tone} compact />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-base text-white">{name}</span>
-                <span className="block truncate text-[11px] text-[#cdbfb7]">{dept}</span>
-              </span>
-              <span className="text-sm font-bold tabular-nums text-[#f5b324]">{rate}</span>
-            </li>
-          ))}
-        </ul>
+      <div className={`${GLASS} overflow-hidden`}>
+        <p className="mb-2 text-xs font-medium text-[#cdbfb7]">Students who passed {COURSE.code}</p>
+        <MateCard mate={FIND_MATE} />
       </div>
     );
   }
   if (stage === 1) {
     return (
       <div className={GLASS}>
-        <p className="jst text-xs font-medium text-[#cdbfb7]" style={st(0)}>Request to Yara J. · CS 250</p>
+        <p className="jst text-xs font-medium text-[#cdbfb7]" style={st(0)}>Request to Yara J. · {COURSE.code}</p>
         <p className="jst mt-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm leading-5 text-white" style={st(1)}>I keep losing track of tree traversal, and the test covers it.</p>
         <ul className="jst mt-2 flex flex-wrap gap-1.5" style={st(2)} aria-label="Topics">
           {["Trees", "Graphs"].map((t) => <li key={t} className="rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] text-[#e2d6cf]">{t}</li>)}
         </ul>
-        <p className="jst mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#f5b324] px-3 py-1.5 text-xs font-bold text-[#2a1215]" style={st(3)}><Tick /> Request sent</p>
+        <p className="jst mt-4 flex w-fit items-center gap-1.5 rounded-lg bg-[#f5b324] px-3 py-1.5 text-xs font-bold text-[#2a1215]" style={st(3)}><Tick /> Request sent</p>
       </div>
     );
   }
@@ -530,7 +604,7 @@ function StageBody({ stage }: { stage: number }) {
     ] as const;
     return (
       <div className={GLASS}>
-        <p className="jst inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(0)}><Tick /> Session confirmed</p>
+        <p className="jst flex w-fit items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(0)}><Tick /> Session confirmed</p>
         <ul className="mt-3 space-y-3">
           {rows.map(([ico, text], i) => (
             <li key={text} className="jst flex items-center gap-3 text-sm text-white" style={st(i + 1)}>{ico}{text}</li>
@@ -547,11 +621,11 @@ function StageBody({ stage }: { stage: number }) {
         </span>
         <div>
           <p className="font-display text-lg text-white">Attendance report</p>
-          <p className="text-[11px] text-[#cdbfb7]">CS 250 · 1 hour session</p>
+          <p className="text-[11px] text-[#cdbfb7]">{COURSE.code} · 1 hour session</p>
         </div>
       </div>
-      <p className="jst mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(1)}><Tick /> Attendance recorded</p>
-      <p className="jst mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#7d1f2a]" style={st(2)}>
+      <p className="jst mt-4 flex w-fit items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(1)}><Tick /> Attendance recorded</p>
+      <p className="jst mt-4 flex w-fit items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#7d1f2a]" style={st(2)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" {...stroke}><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14" /></svg>
         Download PDF
       </p>
@@ -627,7 +701,7 @@ function Journey() {
             })}
           </ol>
         </div>
-        <div key={stage} className="mt-6 h-64">
+        <div key={stage} className="mt-6 h-[19.5rem]">
           <StageBody stage={stage} />
         </div>
       </div>
@@ -714,9 +788,9 @@ const BENEFITS = [
 ] as const;
 
 const OFFERED = [
-  ["STAT 210", "Statistics for Social Sciences", "K 120"],
-  ["CS 250", "Data Structures & Algorithms", "K 150"],
-  ["ACC 101", "Introduction to Accounting", "K 100"],
+  ["CS250", "Data Structures, Algorithms and Programming (C++)", "K 150"],
+  ["CS235", "Database Systems", "K 120"],
+  ["MA320", "Probability, Statistics and Discrete Structures", "K 120"],
 ] as const;
 
 const STYLES = `
@@ -863,7 +937,7 @@ export default function Home() {
           </Reveal>
           <Reveal delay={120}>
             <div className="mx-auto w-full max-w-md">
-              <Tilt><MateCard /></Tilt>
+              <Tilt><MateCard mate={HOME_MATE} /></Tilt>
             </div>
           </Reveal>
         </div>
@@ -913,7 +987,7 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
         <div className="relative mx-auto max-w-6xl px-5 py-20">
           <Reveal>
-            <h2 className="mx-auto max-w-2xl text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">From a stuck topic to an attendance report</h2>
+            <h2 className="mx-auto max-w-2xl text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">How a session works</h2>
           </Reveal>
           <div className="mt-14"><Journey /></div>
           <ul className="mt-16 grid gap-x-8 gap-y-6 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -979,18 +1053,6 @@ export default function Home() {
             </div>
           </Reveal>
         </div>
-      </section>
-
-      {/* CTA */}
-      <section className="mx-auto max-w-3xl px-5 py-24 text-center">
-        <Reveal>
-          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-6xl">Your next test already has a date.</h2>
-          <p className="mt-4 text-[#6b625d]">Join TXMate and ask someone who has already passed the course.</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/register" className="rounded-full bg-[#7d1f2a] px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/25 transition hover:-translate-y-0.5 hover:bg-[#681923]">Create your account</Link>
-            <Link href="/login" className="rounded-full border border-[#7d1f2a]/25 px-8 py-3.5 text-sm font-semibold text-[#7d1f2a] transition hover:bg-[#7d1f2a]/5">Log in</Link>
-          </div>
-        </Reveal>
       </section>
 
       {/* Footer */}

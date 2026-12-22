@@ -10,6 +10,8 @@ type Props = {
   viewer: Viewer;
   busyOfferingId: string | null;
   onCancel: (offering: Offering) => void;
+  /** Shown to the owner of the profile: a link to the page where courses are added and changed. */
+  manage?: { href: string; label: string };
 };
 
 function OfferingCard({ offering, request, canRequest, busy, onCancel }: {
@@ -79,16 +81,27 @@ function OfferingCard({ offering, request, canRequest, busy, onCancel }: {
 }
 
 /** Every course the Academic Mate supports, with price and duration. Requesting happens from the profile's "Request support" button; a card only shows an open request and lets the student cancel it. */
-export default function CoursesTab({ offerings, requestsByOffering, viewer, busyOfferingId, onCancel }: Props) {
+export default function CoursesTab({ offerings, requestsByOffering, viewer, busyOfferingId, onCancel, manage }: Props) {
+  const manageLink = manage ? (
+    <Link href={manage.href} className="text-xs font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">{manage.label}</Link>
+  ) : null;
   if (offerings.length === 0) {
-    return <Surface><p className="text-sm text-[#7a6f6a]">No courses have been added yet.</p></Surface>;
+    return (
+      <Surface>
+        <p className="text-sm text-[#7a6f6a]">{manage ? "You haven\u2019t added any courses yet." : "No courses have been added yet."}</p>
+        {manage ? <Link href={manage.href} className="mt-2 inline-block text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">Add a course</Link> : null}
+      </Surface>
+    );
   }
   return (
     <div>
-      <h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[#282321]">
-        <Icon name="book" className="h-4 w-4 text-[#7d1f2a]" />
-        Courses offered
-      </h2>
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#282321]">
+          <Icon name="book" className="h-4 w-4 text-[#7d1f2a]" />
+          Courses offered
+        </h2>
+        {manageLink}
+      </div>
       <ul className="space-y-3">
         {offerings.map((offering) => (
           <OfferingCard

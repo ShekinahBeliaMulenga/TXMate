@@ -218,6 +218,7 @@ More detail is in [`docs/`](docs/):
 - [`ACADEMIC_MATE_VERIFICATION.md`](docs/ACADEMIC_MATE_VERIFICATION.md): documents, review and clean-up
 - [`EMAIL_VERIFICATION.md`](docs/EMAIL_VERIFICATION.md): email verification
 - [`SESSION_WORKFLOW_REFINEMENT.md`](docs/SESSION_WORKFLOW_REFINEMENT.md): the session, attendance and completion workflow
+- [`academic-data/`](docs/academic-data/README.md): the University of Zambia programme import file
 
 ## Continuous integration
 
