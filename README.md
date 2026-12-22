@@ -205,7 +205,6 @@ Each script's header comment describes its options and should be read before the
 
 TXMate runs as one Node process (`server.ts`) with a PostgreSQL database, an R2 bucket and an SMTP provider. `render.yaml` describes the web service for Render. Migrations are applied separately with `npx prisma migrate deploy`, never with `migrate dev` or `migrate reset`, and the app runs as a single instance because the real-time layer keeps its connections in memory.
 
-- [`DEPLOY_STEP_BY_STEP.md`](docs/DEPLOY_STEP_BY_STEP.md): first deployment on free plans (Render, Neon, Cloudflare R2, Brevo), from GitHub to a working site
 - [`DEPLOY_RENDER_FREE.md`](docs/DEPLOY_RENDER_FREE.md): the same setup in reference form, with the limits of the free plans
 
 ## Documentation
