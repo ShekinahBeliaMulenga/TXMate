@@ -591,7 +591,7 @@ function StepScreen({ title, footer, children }: { title: string; footer: React.
   );
 }
 
-const FOOTER_PILL = "inline-flex min-h-8 w-fit items-center gap-1.5 rounded-full bg-[#f5b324] px-3.5 text-xs font-bold text-[#2a1215]";
+const FOOTER_PILL = "inline-flex min-h-8 w-fit items-center gap-1.5 rounded-full bg-[#7d1f2a] px-3.5 text-xs font-bold text-white";
 
 function StageBody({ stage }: { stage: number }) {
   const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
