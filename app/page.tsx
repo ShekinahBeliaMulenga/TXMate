@@ -566,7 +566,7 @@ function MateCard({ mate }: { mate: MateData }) {
 const STAGES = [
   { label: "Find", sheks: "Choose your course and I will show you the students who have already taken it." },
   { label: "Request", sheks: "Say what you are stuck on. Your Academic Mate sees it before replying." },
-  { label: "Session", sheks: "Agree a time and a place in the chat, and the session is set." },
+  { label: "Session", sheks: "Agree on a time and a place in the chat, and the session is set." },
   { label: "Report", sheks: "Afterwards your attendance report is ready to download." },
 ] as const;
 
@@ -1001,7 +1001,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-5 py-20">
           <Reveal>
             <h2 className="mx-auto max-w-2xl text-center font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">How a session works</h2>
-            <p className="mx-auto mt-4 max-w-xl text-center text-[#cdbfb7]">Find an Academic Mate who has completed your course, explain what you need help with, agree on a suitable session and keep a record of your attendance.</p>
+            <p className="mx-auto mt-4 max-w-xl text-center text-[#cdbfb7]">Find an approved Academic Mate for your course, explain what you need help with, and agree on a suitable learning arrangement, whether it is a one-time session or ongoing support. TXMate helps you keep track of your sessions and attendance.</p>
           </Reveal>
           <div className="mt-14"><Journey /></div>
           <ul className="mt-16 grid gap-x-8 gap-y-6 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
