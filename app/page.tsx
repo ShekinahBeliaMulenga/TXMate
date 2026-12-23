@@ -1089,7 +1089,6 @@ export default function Home() {
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-5 text-xs text-[#9a8f89]">
             <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate</span>
-            <span>Designed and built by Shekinah B. Mulenga</span>
           </div>
         </div>
       </footer>

@@ -125,8 +125,10 @@ export default function HomeNav() {
         </div>
       </div>
 
-      {/* Mobile menu. `inert` keeps its links out of the tab order and away from screen readers while it is closed. */}
-      <div id="home-menu" inert={!open} className={`grid transition-[grid-template-rows] duration-200 md:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+      {/* Mobile menu. It floats over the page below the bar instead of pushing the page down: a tall header would shift
+          every section when the menu closes after a tap, and the link would land in the wrong place.
+          `inert` keeps its links out of the tab order and away from screen readers while it is closed. */}
+      <div id="home-menu" inert={!open} className={`absolute inset-x-0 top-full grid bg-[#f9f8f6] shadow-lg shadow-black/5 transition-[grid-template-rows] duration-200 md:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
         <div className="overflow-hidden">
           <nav aria-label="Menu" className="border-t border-[#efe8e1] px-5 pb-5 pt-2">
             <ul>
