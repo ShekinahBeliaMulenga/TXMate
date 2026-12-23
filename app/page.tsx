@@ -495,7 +495,7 @@ function MateCard({ mate }: { mate: MateData }) {
       <span aria-hidden="true" className="spot" />
       <span aria-hidden="true" className="shine" />
       <div className="flex items-start gap-2.5">
-        <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
+        <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm" title={mate.tone === "graduate" ? "Graduate" : undefined}>
           <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">{mate.initials}</span>
           <AvatarStatusDot tone={mate.tone} compact />
         </span>
@@ -510,7 +510,6 @@ function MateCard({ mate }: { mate: MateData }) {
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
                     {mate.rating}<span className="font-normal text-[#8a7f7a]">({mate.count})</span>
                   </span>
-                  {mate.tone === "graduate" && <span className="rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">Graduate</span>}
                   <VerificationBadge status="VERIFIED" size="sm" studentStatus={mate.tone === "graduate" ? "GRADUATED" : "ACTIVE"} />
                 </span>
               </div>

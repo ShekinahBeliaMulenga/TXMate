@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import SessionRequestDialog from "@/components/student/session-request-dialog";
 import { priceBasisText, priceText } from "@/lib/offering-price";
-import { graduateLabel, graduateTitle } from "@/lib/graduate-rules";
+import { graduateTitle } from "@/lib/graduate-rules";
 import { VerificationBadge } from "@/components/ui/verification-badge";
 import SelectSheet from "@/components/student/select-sheet";
 
@@ -369,9 +369,9 @@ function OfferingRow({
         style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm">
+          <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm" title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined}>
             <Avatar name={mate.user.name} image={mate.user.image} className="h-12 w-12 ring-2 ring-white" />
-            <AvatarStatusDot tone={mateStatusTone("ACTIVE", mate.studentProfile?.status)} compact />
+            <AvatarStatusDot tone={mateStatusTone("ACTIVE", mate.studentProfile?.status)} label={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} compact />
           </span>
   
           <div className="min-w-0 flex-1">
@@ -393,9 +393,6 @@ function OfferingRow({
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-amber-400 text-amber-500" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8L12 3.2Z" /></svg>
                       {mate.rating.average.toFixed(1)}<span className="font-normal text-[#8a7f7a]">({mate.rating.count})</span>
                     </span>
-                  )}
-                  {graduateLabel(mate.studentProfile?.status) && (
-                    <span title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} className="whitespace-nowrap rounded-full bg-[#fbf3e3] px-1.5 py-px text-[10px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(mate.studentProfile?.status)}</span>
                   )}
                   {mate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="sm" studentStatus={mate.studentProfile?.status} />}
                   </span>
@@ -990,9 +987,9 @@ export default function FindAcademicMatePage() {
           <>
             <div className="flex items-start justify-between gap-3 border-b border-[#efe8e1] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="relative block shrink-0">
+                <span className="relative block shrink-0" title={graduateTitle(detailsOffering.academicMate.studentProfile?.status, detailsOffering.academicMate.studentProfile?.graduationYear) ?? undefined}>
                   <Avatar name={detailsOffering.academicMate.user.name} image={detailsOffering.academicMate.user.image} className="h-12 w-12" />
-                  <AvatarStatusDot tone={mateStatusTone("ACTIVE", detailsOffering.academicMate.studentProfile?.status)} compact />
+                  <AvatarStatusDot tone={mateStatusTone("ACTIVE", detailsOffering.academicMate.studentProfile?.status)} label={graduateTitle(detailsOffering.academicMate.studentProfile?.status, detailsOffering.academicMate.studentProfile?.graduationYear) ?? undefined} compact />
                 </span>
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1000,9 +997,6 @@ export default function FindAcademicMatePage() {
                     {detailsOffering.academicMate.user.name}
                 </h2>
                 {detailsOffering.academicMate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="md" studentStatus={detailsOffering.academicMate.studentProfile?.status} />}
-                {graduateLabel(detailsOffering.academicMate.studentProfile?.status) && (
-                  <span title={graduateTitle(detailsOffering.academicMate.studentProfile?.status, detailsOffering.academicMate.studentProfile?.graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-2 py-px text-[11px] font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduateLabel(detailsOffering.academicMate.studentProfile?.status)}</span>
-                )}
                 </div>
                   {detailsOffering.academicMate.headline && <p className="mt-0.5 text-xs leading-5 text-[#7d1f2a]">{detailsOffering.academicMate.headline}</p>}
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6d6260]">
