@@ -481,13 +481,6 @@ const HOME_MATE: MateData = {
   department: "Department of Computer Science", rate: "K 150", title: "Trees, graphs and sorting, step by step", exp: "2 yrs exp",
   preview: "Lists, stacks, queues, trees, graphs, sorting and algorithm analysis", topics: ["Trees", "Graphs", "Sorting"], more: 2,
 };
-/** What Sheks lists when a student asks for a mate: best rated first, one line each, as in the app's assistant. */
-const SHEKS_MATES = [
-  { initials: "SM", name: "Shekinah B Mulenga", reviews: "4.8 from 12 reviews", price: "K 150 per session", headline: "Trees, graphs and sorting, step by step" },
-  { initials: "YJ", name: "Yara J.", reviews: "4.7 from 9 reviews", price: "K 120 per session", headline: "Recursion, pointers and linked lists" },
-] as const;
-const SHEKS_TOTAL = 3;
-
 function MateCard({ mate }: { mate: MateData }) {
   const row = (i: number) => ({ "--i": i }) as React.CSSProperties;
   const icon = "h-3 w-3 shrink-0 text-[#9a8f89]";
@@ -570,50 +563,67 @@ const STAGES = [
   { label: "Report", sheks: "Afterwards your attendance report is ready to download." },
 ] as const;
 
-const GLASS = "rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
-const ROW_ICON = "h-4 w-4 shrink-0 text-[#f5b324]";
+
+const ROW_ICON = "h-4 w-4 shrink-0 text-[#7d1f2a]";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** What the step is called, what the student does in it, and the one outcome shown at the bottom. */
+const SHEKS_MATES = [
+  { initials: "SM", name: "Shekinah B Mulenga", reviews: "4.8 from 12 reviews", price: "K 150 per session", headline: "Trees, graphs and sorting, step by step" },
+  { initials: "YJ", name: "Yara J.", reviews: "4.7 from 9 reviews", price: "K 120 per session", headline: "Recursion, pointers and linked lists" },
+] as const;
+const SHEKS_TOTAL = 3;
+
+/**
+ * Every step is the same kind of screen: a title and the course on top, the content, and one result at the bottom.
+ * The four screens are the same size and shape, so the eye stays on what changes from step to step.
+ */
+function StepScreen({ title, footer, children }: { title: string; footer: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white text-[#282321] shadow-lg ring-1 ring-[#eee5de]">
+      <div className="flex items-center justify-between gap-3 border-b border-[#f0e9e3] px-4 py-3">
+        <p className="text-sm font-bold text-[#282321]">{title}</p>
+        <span className="rounded-md bg-[#f9ecee] px-2 py-0.5 text-[11px] font-bold text-[#7d1f2a]">{COURSE.code}</span>
+      </div>
+      <div className="flex-1 px-4 py-3 text-[13px] leading-5 text-[#3f3734]">{children}</div>
+      <div className="border-t border-[#f0e9e3] bg-[#fbf8f5] px-4 py-3">{footer}</div>
+    </div>
+  );
+}
+
+const FOOTER_PILL = "inline-flex min-h-8 w-fit items-center gap-1.5 rounded-full bg-[#f5b324] px-3.5 text-xs font-bold text-[#2a1215]";
 
 function StageBody({ stage }: { stage: number }) {
   const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
   if (stage === 0) {
     return (
-      <div className={`${GLASS} space-y-2.5`}>
-        <p className="jst ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#7d1f2a] px-3.5 py-2 text-[13px] leading-5 text-white" style={st(0)}>Find me a mate for {COURSE.code}</p>
-        <div className="jst max-w-[92%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#3f3734] shadow-sm ring-1 ring-[#eee5de]" style={st(1)}>
-          <p>{SHEKS_TOTAL} Academic Mates offer <span className="font-semibold text-[#282321]">{COURSE.code} {COURSE.name}</span>, best rated first. Open a profile to see their details and request support.</p>
-          <ul className="mt-2 divide-y divide-[#f0e9e3]">
-            {SHEKS_MATES.map((m) => (
-              <li key={m.name} className="flex items-center gap-2.5 py-2">
-                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a]">{m.initials}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold text-[#282321]">{m.name}</span>
-                  <span className="block truncate text-xs text-[#6d6260]">{m.reviews} · {m.price}</span>
-                  <span className="block truncate text-xs text-[#8a7d74]">{m.headline}</span>
-                </span>
-                <span className="shrink-0 text-xs font-semibold text-[#7d1f2a]">View</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[11px] text-[#8a7d74]">Showing {SHEKS_MATES.length} of {SHEKS_TOTAL}.</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#e4dbd3] bg-white px-3 text-xs font-semibold text-[#7d1f2a]">Show 1 more</span>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#e4dbd3] bg-white px-3 text-xs font-semibold text-[#7d1f2a]">See all {SHEKS_TOTAL} in Find a Mate</span>
-          </div>
-        </div>
-      </div>
+      <StepScreen title="Find an Academic Mate" footer={<span className={FOOTER_PILL}>See all {SHEKS_TOTAL} in Find a Mate</span>}>
+        <p className="jst" style={st(0)}>{SHEKS_TOTAL} Academic Mates offer <span className="font-semibold text-[#282321]">{COURSE.name}</span>, best rated first.</p>
+        <ul className="mt-1 divide-y divide-[#f0e9e3]">
+          {SHEKS_MATES.map((m, i) => (
+            <li key={m.name} className="jst flex items-center gap-2.5 py-2" style={st(i + 1)}>
+              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a]">{m.initials}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-[#282321]">{m.name}</span>
+                <span className="block truncate text-xs text-[#6d6260]">{m.reviews} · {m.price}</span>
+                <span className="block truncate text-xs text-[#8a7d74]">{m.headline}</span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-[#7d1f2a]">View</span>
+            </li>
+          ))}
+        </ul>
+        <p className="jst text-[11px] text-[#8a7d74]" style={st(3)}>Showing {SHEKS_MATES.length} of {SHEKS_TOTAL}.</p>
+      </StepScreen>
     );
   }
   if (stage === 1) {
     return (
-      <div className={GLASS}>
-        <p className="jst text-xs font-medium text-[#cdbfb7]" style={st(0)}>Request to Yara J. · {COURSE.code}</p>
-        <p className="jst mt-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm leading-5 text-white" style={st(1)}>I keep losing track of tree traversal, and the test covers it.</p>
-        <ul className="jst mt-2 flex flex-wrap gap-1.5" style={st(2)} aria-label="Topics">
-          {["Trees", "Graphs"].map((t) => <li key={t} className="rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] text-[#e2d6cf]">{t}</li>)}
+      <StepScreen title="Request to Yara J." footer={<span className={FOOTER_PILL}><Tick /> Request sent</span>}>
+        <p className="jst rounded-xl bg-[#f6f1ed] px-3 py-2.5 text-sm leading-5 text-[#282321]" style={st(0)}>I keep losing track of tree traversal, and the test covers it.</p>
+        <ul className="jst mt-3 flex flex-wrap gap-1.5" style={st(1)} aria-label="Topics">
+          {["Trees", "Graphs"].map((t) => <li key={t} className="rounded-full border border-[#e4dbd3] px-2.5 py-0.5 text-[11px] text-[#6d6260]">{t}</li>)}
         </ul>
-        <p className="jst mt-4 flex w-fit items-center gap-1.5 rounded-lg bg-[#f5b324] px-3 py-1.5 text-xs font-bold text-[#2a1215]" style={st(3)}><Tick /> Request sent</p>
-      </div>
+      </StepScreen>
     );
   }
   if (stage === 2) {
@@ -623,33 +633,36 @@ function StageBody({ stage }: { stage: number }) {
       [<svg key="t" aria-hidden="true" viewBox="0 0 24 24" className={ROW_ICON} {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>, "1 hour session"],
     ] as const;
     return (
-      <div className={GLASS}>
-        <p className="jst flex w-fit items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(0)}><Tick /> Session confirmed</p>
-        <ul className="mt-3 space-y-3">
+      <StepScreen title="Session with Yara J." footer={<span className={FOOTER_PILL}><Tick /> Session confirmed</span>}>
+        <ul className="space-y-3 pt-1">
           {rows.map(([ico, text], i) => (
-            <li key={text} className="jst flex items-center gap-3 text-sm text-white" style={st(i + 1)}>{ico}{text}</li>
+            <li key={text} className="jst flex items-center gap-3 text-sm text-[#282321]" style={st(i)}>{ico}{text}</li>
           ))}
         </ul>
-      </div>
+      </StepScreen>
     );
   }
   return (
-    <div className={GLASS}>
-      <div className="jst flex items-start gap-3" style={st(0)}>
-        <span aria-hidden="true" className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-white text-[#7d1f2a]">
+    <StepScreen
+      title="Attendance report"
+      footer={
+        <span className={FOOTER_PILL}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" {...stroke}><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14" /></svg>
+          Download PDF
+        </span>
+      }
+    >
+      <div className="jst flex items-center gap-3" style={st(0)}>
+        <span aria-hidden="true" className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-[#f9ecee] text-[#7d1f2a]">
           <svg viewBox="0 0 24 24" className="h-5 w-5" {...stroke}><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" /></svg>
         </span>
         <div>
-          <p className="font-display text-lg text-white">Attendance report</p>
-          <p className="text-[11px] text-[#cdbfb7]">{COURSE.code} · 1 hour session</p>
+          <p className="text-sm font-semibold text-[#282321]">{COURSE.code} · 1 hour session</p>
+          <p className="text-xs text-[#6d6260]">With Yara J.</p>
         </div>
       </div>
-      <p className="jst mt-4 flex w-fit items-center gap-1.5 text-xs font-semibold text-[#f5b324]" style={st(1)}><Tick /> Attendance recorded</p>
-      <p className="jst mt-4 flex w-fit items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#7d1f2a]" style={st(2)}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" {...stroke}><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14" /></svg>
-        Download PDF
-      </p>
-    </div>
+      <p className="jst mt-3 flex w-fit items-center gap-1.5 text-xs font-semibold text-[#7d1f2a]" style={st(1)}><Tick /> Attendance recorded</p>
+    </StepScreen>
   );
 }
 
@@ -724,7 +737,7 @@ function Journey() {
         {/* The first step is the tallest. It is laid out invisibly in the same cell, so the area keeps one height as the steps change and the page below never moves. */}
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)]">
           <div aria-hidden="true" inert className="invisible [grid-area:1/1]"><StageBody stage={0} /></div>
-          <div key={stage} className="[grid-area:1/1]">
+          <div key={stage} className="grid [grid-area:1/1]">
             <StageBody stage={stage} />
           </div>
         </div>
