@@ -864,8 +864,8 @@ export default function Home() {
         <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-5 pb-14 pt-16 lg:pb-16 lg:pt-24">
           <div className="max-w-3xl">
-            <h1 className="font-display text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl">
-              You don&apos;t have to figure out every course on your own.
+            <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] sm:text-5xl lg:text-[3.25rem]">
+              You don&rsquo;t have to figure out every course on your own.
             </h1>
             <div className="mt-6 max-w-xl space-y-4 text-base leading-7 text-[#e2d6cf] sm:text-lg sm:leading-8">
               <p>
@@ -887,7 +887,7 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-6 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28">
           <div>
-            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">
+            <h2 className="font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
               Your question gets buried before anyone answers it.
             </h2>
             <div className="mt-6 max-w-xl space-y-4 text-base leading-7 text-[#e2d6cf] sm:text-lg sm:leading-8">
@@ -907,7 +907,7 @@ export default function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">One misunderstood topic can make the next one even harder.</h2>
+              <h2 className="font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">One misunderstood topic can make the next one even harder.</h2>
               <div className="mt-4 max-w-lg space-y-3 text-[#6b625d]">
                 <p>University courses are structured to build on previously taught concepts. When you struggle to understand one topic, the next topic may become even more difficult to follow.</p>
                 <p>What begins as a small gap in understanding can gradually affect your confidence, preparation and performance as the semester progresses.</p>
@@ -936,7 +936,7 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Struggling with a course? Find someone who has already completed it.</h2>
+              <h2 className="font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Struggling with a course? Find someone who has already completed it.</h2>
               <div className="mt-4 max-w-lg space-y-3 text-[#6b625d]">
                 <p>TXMate makes it easier to find verified students from your university who have successfully completed the courses you are currently taking. Unlike a general tutoring advert, every Academic Mate is verified and listed course by course.</p>
                 <p>Whether you need help understanding difficult concepts, working through challenging topics or preparing for an assessment, you can connect with an Academic Mate who has relevant experience with your course.</p>
@@ -959,34 +959,34 @@ export default function Home() {
       {/* Subject showcase */}
       <section id="subjects" className="scroll-mt-16 mx-auto max-w-6xl px-5 py-16">
         <Reveal>
-          <h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Support across your core courses</h2>
+          <h2 className="text-center font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Support across your core courses</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           <Reveal>
             <div className={SUBJECT_CARD}>
-              <h3 className="font-display text-2xl font-normal">Programming</h3>
+              <h3 className="font-heading text-xl font-bold tracking-[-0.01em]">Programming</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Get guidance on code, algorithms and projects.</p>
               <CodeWindow code={"def mean(xs):\n  return sum(xs) / len(xs)\n\ngrades = [72, 85, 91, 68]\nprint(mean(grades))"} output="79.0" />
             </div>
           </Reveal>
           <Reveal delay={120}>
             <div className={SUBJECT_CARD}>
-              <h3 className="font-display text-2xl font-normal">Statistics</h3>
+              <h3 className="font-heading text-xl font-bold tracking-[-0.01em]">Statistics</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Z-scores, the normal distribution and probability.</p>
               <NormalCurve />
             </div>
           </Reveal>
           <Reveal>
             <div className={SUBJECT_CARD}>
-              <h3 className="font-display text-2xl font-normal">Accounting</h3>
+              <h3 className="font-heading text-xl font-bold tracking-[-0.01em]">Accounting</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Journals, ledgers and trial balances.</p>
               <Ledger />
             </div>
           </Reveal>
           <Reveal delay={120}>
             <div className={SUBJECT_CARD}>
-              <h3 className="font-display text-2xl font-normal">Networks</h3>
+              <h3 className="font-heading text-xl font-bold tracking-[-0.01em]">Networks</h3>
               <p className="mb-4 mt-1 text-sm text-[#6d6260]">Topologies, protocols and data transmission.</p>
               <Network className="mx-auto h-44 w-full" />
             </div>
@@ -1000,7 +1000,7 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
         <div className="relative mx-auto max-w-6xl px-5 py-20">
           <Reveal>
-            <h2 className="mx-auto max-w-2xl text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">How a session works</h2>
+            <h2 className="mx-auto max-w-2xl text-center font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">How a session works</h2>
             <p className="mx-auto mt-4 max-w-xl text-center text-[#cdbfb7]">Find an Academic Mate who has completed your course, explain what you need help with, agree on a suitable session and keep a record of your attendance.</p>
           </Reveal>
           <div className="mt-14"><Journey /></div>
@@ -1025,7 +1025,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight text-[#3b0f15] sm:text-5xl">You&apos;ve completed the course. Now help someone else understand it.</h2>
+              <h2 className="font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#3b0f15] sm:text-4xl">You&rsquo;ve completed the course. Now help someone else understand it.</h2>
               <div className="mt-5 max-w-xl space-y-4 text-[#5c4a3d]">
                 <p>Remember the courses you once struggled to understand? There are students taking those same courses today who could benefit from what you have learned.</p>
                 <p>If you have successfully completed a course, you can join TXMate as an Academic Mate, list the courses you can assist with and connect with students looking for academic support.</p>
@@ -1048,7 +1048,7 @@ export default function Home() {
           </Reveal>
           <Reveal delay={120}>
             <div className="mx-auto w-full max-w-md rounded-2xl bg-white p-4 shadow-[0_24px_50px_-28px_rgba(125,31,42,0.45)] ring-1 ring-[#ecd9a8] sm:p-5">
-              <p className="font-display text-xl text-[#282321]">Courses you can help with</p>
+              <p className="font-heading text-lg font-bold tracking-[-0.01em] text-[#282321]">Courses you can help with</p>
               <ul className="mt-3 divide-y divide-[#f1ebe5]">
                 {OFFERED.map(([code, name, rate]) => (
                   <li key={code} className="flex items-center gap-3 py-3">

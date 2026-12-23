@@ -27,6 +27,17 @@ const instrumentSerif = localFont({
   display: "swap",
 });
 
+// Plus Jakarta Sans is for the headings on the public home page. Instrument Serif stays for the logo.
+const jakarta = localFont({
+  src: [
+    { path: "./fonts/PlusJakartaSans-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "TXMate",
   description: "TXMate is a platform that connects students with verified academic mates for personalized tutoring and academic support.",
@@ -43,7 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${inter.variable} ${instrumentSerif.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SplashScreen />
