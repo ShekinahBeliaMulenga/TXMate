@@ -570,7 +570,7 @@ const STAGES = [
   { label: "Report", sheks: "Afterwards your attendance report is ready to download." },
 ] as const;
 
-const GLASS = "h-full rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
+const GLASS = "rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10";
 const ROW_ICON = "h-4 w-4 shrink-0 text-[#f5b324]";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -578,7 +578,7 @@ function StageBody({ stage }: { stage: number }) {
   const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
   if (stage === 0) {
     return (
-      <div className="h-full space-y-2.5 overflow-hidden">
+      <div className={`${GLASS} space-y-2.5`}>
         <p className="jst ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#7d1f2a] px-3.5 py-2 text-[13px] leading-5 text-white" style={st(0)}>Find me a mate for {COURSE.code}</p>
         <div className="jst max-w-[92%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#3f3734] shadow-sm ring-1 ring-[#eee5de]" style={st(1)}>
           <p>{SHEKS_TOTAL} Academic Mates offer <span className="font-semibold text-[#282321]">{COURSE.code} {COURSE.name}</span>, best rated first. Open a profile to see their details and request support.</p>
@@ -721,8 +721,12 @@ function Journey() {
             })}
           </ol>
         </div>
-        <div key={stage} className="mt-6 h-[24rem] sm:h-[21rem]">
-          <StageBody stage={stage} />
+        {/* The first step is the tallest. It is laid out invisibly in the same cell, so the area keeps one height as the steps change and the page below never moves. */}
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)]">
+          <div aria-hidden="true" inert className="invisible [grid-area:1/1]"><StageBody stage={0} /></div>
+          <div key={stage} className="[grid-area:1/1]">
+            <StageBody stage={stage} />
+          </div>
         </div>
       </div>
     </div>
