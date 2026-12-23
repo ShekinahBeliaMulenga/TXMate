@@ -849,7 +849,7 @@ const STYLES = `
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.bar{transform:none}.row{opacity:1;transform:none}.draw{stroke-dashoffset:0}.tl,.mcard .st,.jst{opacity:1;transform:none}.tickp{stroke-dashoffset:0}.gdraw{stroke-dashoffset:0}.garea,.gpin{opacity:1}}
 `;
 
-const SUBJECT_CARD = "h-full rounded-2xl border-t-2 border-t-[#e0a82e] bg-white p-6 shadow-sm ring-1 ring-[#e4dbd3]";
+const SUBJECT_CARD = "h-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e4dbd3]";
 
 export default function Home() {
   return (
@@ -861,7 +861,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
           <Link href="/" className="font-display text-[1.65rem] font-normal leading-none">TX<span className="text-[#7d1f2a]">Mate</span></Link>
           <nav className="flex items-center gap-1 text-sm font-semibold sm:gap-3">
-            <a href="#about" className="hidden rounded-full px-4 py-2 text-[#6d6260] hover:text-[#282321] sm:inline-block">About</a>
+            <a href="#about" className="hidden rounded-full px-4 py-2 text-[#6d6260] hover:text-[#282321] sm:inline-block">How it works</a>
             <InstallAppPrompt variant="button" />
             <Link href="/login" className="rounded-full border border-[#7d1f2a]/25 px-4 py-2 text-[#7d1f2a] transition hover:bg-[#7d1f2a]/5">Log in</Link>
             <Link href="/register" className="rounded-full bg-[#7d1f2a] px-5 py-2 text-white shadow-sm transition hover:bg-[#681923]">Get started</Link>
@@ -869,26 +869,44 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Problem */}
+      {/* Hero */}
       <section className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
         <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28 lg:pt-24">
-          <div>
+        <div className="relative mx-auto max-w-6xl px-5 pb-14 pt-16 lg:pb-16 lg:pt-24">
+          <div className="max-w-3xl">
             <h1 className="font-display text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl">
-              Your question gets buried before anyone answers it.
+              You don&apos;t have to figure out every course on your own.
             </h1>
             <div className="mt-6 max-w-xl space-y-4 text-base leading-7 text-[#e2d6cf] sm:text-lg sm:leading-8">
               <p>
-                You open a class WhatsApp group to ask about Statistics. By the time you finish typing, there are already messages about assignments, calculators for sale and someone asking, &ldquo;Anyone with Week Four notes?&rdquo;
+                University can be challenging, especially when difficult concepts, demanding assignments and approaching assessments start piling up. Sometimes, all you need is someone who has already been through the course to help you understand it.
               </p>
-              <p>Your question gets pushed further up the conversation, and you still have not found the help you need.</p>
-              <p className="font-semibold text-white">Does this sound familiar?</p>
-              <p>TXMate helps you find an Academic Mate who has successfully completed your course and can help you understand it.</p>
+              <p>
+                TXMate connects you with verified Academic Mates who have successfully completed the courses you&apos;re currently taking, giving you access to relevant academic support from students who understand what those courses demand.
+              </p>
             </div>
             <Link href="/register" className="mt-9 inline-flex items-center rounded-full bg-[#f5b324] px-7 py-3.5 text-sm font-bold text-[#2a1215] shadow-lg shadow-black/30 transition hover:-translate-y-0.5 hover:bg-[#ffc94d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b324]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1f0c0f]">
               Find My Academic Mate
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Problem */}
+      <section className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-6 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28">
+          <div>
+            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">
+              Your question gets buried before anyone answers it.
+            </h2>
+            <div className="mt-6 max-w-xl space-y-4 text-base leading-7 text-[#e2d6cf] sm:text-lg sm:leading-8">
+              <p>
+                You open your class WhatsApp group to ask about a topic you have been struggling with. Before anyone responds, the conversation is already filled with assignment updates, lecture notes, unrelated questions and messages about other things.
+              </p>
+              <p>Your question gets pushed further up the conversation. The explanation you need never comes, and you are still trying to figure things out on your own.</p>
+              <p className="font-semibold text-white">Academic support should not depend on whether someone happens to notice your message in a busy group chat.</p>
+            </div>
           </div>
           <Reveal><GroupChat /></Reveal>
         </div>
@@ -899,13 +917,16 @@ export default function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">A small gap does not stay small.</h2>
-              <p className="mt-4 max-w-lg text-[#6b625d]">Each topic builds on the one before it. Miss one idea in week three and week nine stops making sense.</p>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">One misunderstood topic can make the next one even harder.</h2>
+              <div className="mt-4 max-w-lg space-y-3 text-[#6b625d]">
+                <p>University courses are structured to build on previously taught concepts. When you struggle to understand one topic, the next topic may become even more difficult to follow.</p>
+                <p>What begins as a small gap in understanding can gradually affect your confidence, preparation and performance as the semester progresses.</p>
+              </div>
               <ul className="mt-8 space-y-5">
                 {[
-                  ["Questions wait.", "Lecture time is short, and a question in a busy group chat often goes unanswered."],
-                  ["Tutors are hard to judge.", "It is difficult to tell whether someone ever took your course, or passed it."],
-                  ["The date stays fixed.", "Tests and assignments arrive on schedule, whether or not the topic has been understood."],
+                  ["Questions go unanswered.", "Lecture time is limited, and questions posted in busy group chats can easily be overlooked."],
+                  ["Finding the right person is difficult.", "You need someone who understands the course and has successfully completed it, not just someone willing to offer an explanation."],
+                  ["Academic deadlines do not wait.", "Tests, assignments and examinations continue approaching, even when you are still struggling with earlier topics."],
                 ].map(([t, b]) => (
                   <li key={t} className="flex gap-3.5">
                     <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-[#e0a82e]" />
@@ -925,10 +946,12 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Ask a student who has already passed your course.</h2>
-              <p className="mt-4 max-w-lg text-[#6b625d]">
-                TXMate lists verified Academic Mates from your own university, course by course. Send a request, agree a time and a place, and study together.
-              </p>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Struggling with a course? Find someone who has already completed it.</h2>
+              <div className="mt-4 max-w-lg space-y-3 text-[#6b625d]">
+                <p>TXMate makes it easier to find verified students from your university who have successfully completed the courses you are currently taking. Unlike a general tutoring advert, every Academic Mate is verified and listed course by course.</p>
+                <p>Whether you need help understanding difficult concepts, working through challenging topics or preparing for an assessment, you can connect with an Academic Mate who has relevant experience with your course.</p>
+                <p>Find someone who knows the course, discuss what you need help with, arrange a session and work towards understanding it better.</p>
+              </div>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/register" className="rounded-full bg-[#7d1f2a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2">Find an Academic Mate</Link>
                 <a href="#about" className="rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">See how it works</a>
@@ -947,7 +970,7 @@ export default function Home() {
       <section id="subjects" className="mx-auto max-w-6xl px-5 py-16">
         <Reveal>
           <h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Support across your core courses</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate who has already completed the course you&apos;re taking.</p>
+          <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           <Reveal>
@@ -988,6 +1011,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-5 py-20">
           <Reveal>
             <h2 className="mx-auto max-w-2xl text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">How a session works</h2>
+            <p className="mx-auto mt-4 max-w-xl text-center text-[#cdbfb7]">Find an Academic Mate who has completed your course, explain what you need help with, agree on a suitable session and keep a record of your attendance.</p>
           </Reveal>
           <div className="mt-14"><Journey /></div>
           <ul className="mt-16 grid gap-x-8 gap-y-6 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -1011,11 +1035,11 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
-              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight text-[#3b0f15] sm:text-5xl">Good at a course? Put that knowledge to work.</h2>
+              <h2 className="font-display text-4xl font-normal leading-tight tracking-tight text-[#3b0f15] sm:text-5xl">You&apos;ve completed the course. Now help someone else understand it.</h2>
               <div className="mt-5 max-w-xl space-y-4 text-[#5c4a3d]">
-                <p>Have you successfully completed courses that other students are currently struggling with?</p>
-                <p>You already have knowledge and experience that could help someone else understand difficult concepts.</p>
-                <p>Join TXMate as an Academic Mate. List the courses you can assist with, connect with students who need your help and earn from sharing what you know.</p>
+                <p>Remember the courses you once struggled to understand? There are students taking those same courses today who could benefit from what you have learned.</p>
+                <p>If you have successfully completed a course, you can join TXMate as an Academic Mate, list the courses you can assist with and connect with students looking for academic support.</p>
+                <p>Share your knowledge, help others make academic progress and earn from the sessions you provide.</p>
               </div>
               <ul className="mt-7 space-y-3.5">
                 {BENEFITS.map(([icon, text]) => (
