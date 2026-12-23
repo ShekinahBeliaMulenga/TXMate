@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import InstallAppPrompt from "@/components/install-app-prompt";
+import HomeNav from "@/components/home-nav";
 import { AvatarStatusDot } from "@/components/ui/status-dot";
 import { VerificationBadge } from "@/components/ui/verification-badge";
 import SheksMark from "@/components/student/help/sheks-mark";
@@ -739,7 +739,7 @@ type FooterLink = { label: string; href: string; icon: keyof typeof ICON; extern
 
 const EXPLORE_LINKS: FooterLink[] = [
   { label: "Courses", href: "#subjects", icon: "courses" },
-  { label: "How it works", href: "#about", icon: "how" },
+  { label: "How it works", href: "#how-it-works", icon: "how" },
   { label: "Check an attendance record", href: "/verify", icon: "verify" },
 ];
 const ACCOUNT_LINKS: FooterLink[] = [
@@ -794,6 +794,7 @@ const OFFERED = [
 ] as const;
 
 const STYLES = `
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
   .rv{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
   .rv.in{opacity:1;transform:none}
   .rv:not(.in) *{animation-play-state:paused}
@@ -856,21 +857,10 @@ export default function Home() {
     <div className="min-h-screen overflow-x-hidden bg-[#f9f8f6] text-[#282321]">
       <style>{STYLES}</style>
 
-      {/* Nav */}
-      <header className="sticky top-0 z-30 border-b border-[#efe8e1]/80 bg-[#f9f8f6]/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
-          <Link href="/" className="font-display text-[1.65rem] font-normal leading-none">TX<span className="text-[#7d1f2a]">Mate</span></Link>
-          <nav className="flex items-center gap-1 text-sm font-semibold sm:gap-3">
-            <a href="#about" className="hidden rounded-full px-4 py-2 text-[#6d6260] hover:text-[#282321] sm:inline-block">How it works</a>
-            <InstallAppPrompt variant="button" />
-            <Link href="/login" className="rounded-full border border-[#7d1f2a]/25 px-4 py-2 text-[#7d1f2a] transition hover:bg-[#7d1f2a]/5">Log in</Link>
-            <Link href="/register" className="rounded-full bg-[#7d1f2a] px-5 py-2 text-white shadow-sm transition hover:bg-[#681923]">Get started</Link>
-          </nav>
-        </div>
-      </header>
+      <HomeNav />
 
       {/* Hero */}
-      <section className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
+      <section id="top" className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
         <div aria-hidden="true" className="blob pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-5 pb-14 pt-16 lg:pb-16 lg:pt-24">
           <div className="max-w-3xl">
@@ -913,7 +903,7 @@ export default function Home() {
       </section>
 
       {/* Agitation */}
-      <section id="problem" className="mx-auto max-w-6xl px-5 py-20">
+      <section id="problem" className="scroll-mt-16 mx-auto max-w-6xl px-5 py-20">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div>
@@ -941,7 +931,7 @@ export default function Home() {
       </section>
 
       {/* Solution */}
-      <section id="solution" className="relative overflow-hidden bg-gradient-to-b from-[#f3ece7] to-[#f9f8f6]">
+      <section id="solution" className="scroll-mt-16 relative overflow-hidden bg-gradient-to-b from-[#f3ece7] to-[#f9f8f6]">
         <div aria-hidden="true" className="blob pointer-events-none absolute -right-20 top-10 h-72 w-72 rounded-full bg-[#f5b324]/15 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 lg:grid-cols-2">
           <Reveal>
@@ -954,7 +944,7 @@ export default function Home() {
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/register" className="rounded-full bg-[#7d1f2a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2">Find an Academic Mate</Link>
-                <a href="#about" className="rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">See how it works</a>
+                <a href="#how-it-works" className="rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">See how it works</a>
               </div>
             </div>
           </Reveal>
@@ -967,7 +957,7 @@ export default function Home() {
       </section>
 
       {/* Subject showcase */}
-      <section id="subjects" className="mx-auto max-w-6xl px-5 py-16">
+      <section id="subjects" className="scroll-mt-16 mx-auto max-w-6xl px-5 py-16">
         <Reveal>
           <h2 className="text-center font-display text-4xl font-normal leading-tight tracking-tight sm:text-5xl">Support across your core courses</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-[#6d6260]">Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
@@ -1005,7 +995,7 @@ export default function Home() {
       </section>
 
       {/* Progression, with Sheks */}
-      <section id="about" className="grain relative overflow-hidden bg-[#1f0c0f] text-white">
+      <section id="how-it-works" className="scroll-mt-16 grain relative overflow-hidden bg-[#1f0c0f] text-white">
         <div aria-hidden="true" className="blob pointer-events-none absolute -right-24 -top-16 h-80 w-80 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f5b324]/60 to-transparent" />
         <div className="relative mx-auto max-w-6xl px-5 py-20">
@@ -1031,7 +1021,7 @@ export default function Home() {
       </section>
 
       {/* Become an Academic Mate */}
-      <section id="become-a-mate" className="border-y border-[#ecd9a8] bg-[#fbf3e3]">
+      <section id="become-a-mate" className="scroll-mt-16 border-y border-[#ecd9a8] bg-[#fbf3e3]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
           <Reveal>
             <div>
