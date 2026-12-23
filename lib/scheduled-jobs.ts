@@ -9,7 +9,17 @@ const REMINDER_WINDOW_MS = 5 * 60 * 1000;
 const MAX_LATE_MS = 2 * 60 * 1000;
 const MAX_SESSIONS_PER_RUN = 100;
 
-export async function runScheduledJobs(now = new Date(), options: { includeHeavy?: boolean } = {}) {
+export async function runScheduledJobs(
+  now = new Date(),
+  options: {
+    includeHeavy?: boolean;
+    /**
+     * Time (ms since epoch) after which no further reminder is started. Reminders not reached are left unclaimed and
+     * the next run picks them up, so stopping early loses nothing. Work already under way is not interrupted.
+     */
+    deadlineAt?: number;
+  } = {},
+) {
   // Reminders and prompts are time-critical; the broader scans below need not run every few seconds.
   const includeHeavy = options.includeHeavy ?? true;
   let rescheduleProposalExpiry = {
@@ -101,6 +111,7 @@ export async function runScheduledJobs(now = new Date(), options: { includeHeavy
     let remindersSent = 0;
     let skipped = 0;
     let failed = 0;
+    let deferred = 0;
 
     // Group before reminding, so the Academic Mate gets one reminder per slot and the link
     // opens the right sheet even if a session was just rescheduled.
@@ -112,6 +123,10 @@ export async function runScheduledJobs(now = new Date(), options: { includeHeavy
     }
 
     for (const session of sessions) {
+      if (options.deadlineAt !== undefined && Date.now() >= options.deadlineAt) {
+        deferred++;
+        continue;
+      }
       if (session.request.status !== "ACCEPTED" || session.request.arrangementStatus !== "ACTIVE") {
         skipped++;
         continue;
@@ -257,6 +272,7 @@ export async function runScheduledJobs(now = new Date(), options: { includeHeavy
       remindersSent,
       skipped,
       failed,
+      deferred,
       recurringGeneration,
       rescheduleProposalExpiry,
       sessionLifecycle,
