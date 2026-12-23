@@ -481,11 +481,12 @@ const HOME_MATE: MateData = {
   department: "Department of Computer Science", rate: "K 150", title: "Trees, graphs and sorting, step by step", exp: "2 yrs exp",
   preview: "Lists, stacks, queues, trees, graphs, sorting and algorithm analysis", topics: ["Trees", "Graphs", "Sorting"], more: 2,
 };
-const FIND_MATE: MateData = {
-  initials: "YJ", name: "Yara J.", tone: "active", rating: "4.7", count: 9,
-  department: "Department of Computer Engineering", rate: "K 120", title: "Recursion, pointers and linked lists", exp: "1 yr exp",
-  preview: "Arrays, linked lists, recursion, pointers and memory in C++", topics: ["Recursion", "Linked lists", "Pointers"], more: 1,
-};
+/** What Sheks lists when a student asks for a mate: best rated first, one line each, as in the app's assistant. */
+const SHEKS_MATES = [
+  { initials: "SM", name: "Shekinah B Mulenga", reviews: "4.8 from 12 reviews", price: "K 150 per session", headline: "Trees, graphs and sorting, step by step" },
+  { initials: "YJ", name: "Yara J.", reviews: "4.7 from 9 reviews", price: "K 120 per session", headline: "Recursion, pointers and linked lists" },
+] as const;
+const SHEKS_TOTAL = 3;
 
 function MateCard({ mate }: { mate: MateData }) {
   const row = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -577,9 +578,29 @@ function StageBody({ stage }: { stage: number }) {
   const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
   if (stage === 0) {
     return (
-      <div className={`${GLASS} overflow-hidden`}>
-        <p className="mb-2 text-xs font-medium text-[#cdbfb7]">Students who passed {COURSE.code}</p>
-        <MateCard mate={FIND_MATE} />
+      <div className="h-full space-y-2.5 overflow-hidden">
+        <p className="jst ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#7d1f2a] px-3.5 py-2 text-[13px] leading-5 text-white" style={st(0)}>Find me a mate for {COURSE.code}</p>
+        <div className="jst max-w-[92%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#3f3734] shadow-sm ring-1 ring-[#eee5de]" style={st(1)}>
+          <p>{SHEKS_TOTAL} Academic Mates offer <span className="font-semibold text-[#282321]">{COURSE.code} {COURSE.name}</span>, best rated first. Open a profile to see their details and request support.</p>
+          <ul className="mt-2 divide-y divide-[#f0e9e3]">
+            {SHEKS_MATES.map((m) => (
+              <li key={m.name} className="flex items-center gap-2.5 py-2">
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f3ece7] text-xs font-semibold text-[#7d1f2a]">{m.initials}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-[#282321]">{m.name}</span>
+                  <span className="block truncate text-xs text-[#6d6260]">{m.reviews} · {m.price}</span>
+                  <span className="block truncate text-xs text-[#8a7d74]">{m.headline}</span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-[#7d1f2a]">View</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-[#8a7d74]">Showing {SHEKS_MATES.length} of {SHEKS_TOTAL}.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-[#e4dbd3] bg-white px-3 text-xs font-semibold text-[#7d1f2a]">Show 1 more</span>
+            <span className="inline-flex min-h-8 items-center rounded-full border border-[#e4dbd3] bg-white px-3 text-xs font-semibold text-[#7d1f2a]">See all {SHEKS_TOTAL} in Find a Mate</span>
+          </div>
+        </div>
       </div>
     );
   }
@@ -700,7 +721,7 @@ function Journey() {
             })}
           </ol>
         </div>
-        <div key={stage} className="mt-6 h-[19.5rem]">
+        <div key={stage} className="mt-6 h-[24rem] sm:h-[21rem]">
           <StageBody stage={stage} />
         </div>
       </div>
