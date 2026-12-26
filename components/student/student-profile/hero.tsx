@@ -16,8 +16,10 @@ type Props = {
   tone: StatusTone;
   /** Short line under the name on phones: programme, year and university. */
   meta: string;
-  /** The recorded status, for example "Active". */
+  /** The recorded status, for example "Active". Empty when the status is shown only as the coloured dot. */
   statusLabel: string;
+  /** Wording for hovering over the dot, when it carries the status on its own. */
+  statusHint?: string;
   /** Optional extra mark beside the name, such as "Graduate". */
   badge?: ReactNode;
   facts: readonly HeroFact[];
@@ -66,7 +68,7 @@ function Banner({ className, onBack, backClass }: { className: string; onBack?: 
  * The header of a student's profile: a compact card on phones and tablets, a full masthead on wide screens.
  * Both the student's own profile and the profile an Academic Mate opens use it, so the two always look alike.
  */
-export default function StudentProfileHero({ name, image, tone, meta, statusLabel, badge, facts, stats, action, onBack }: Props) {
+export default function StudentProfileHero({ name, image, tone, meta, statusLabel, statusHint, badge, facts, stats, action, onBack }: Props) {
   return (
     <>
       <section className="overflow-hidden rounded-2xl border border-[#e2d9d0] bg-white shadow-sm lg:hidden">
@@ -75,7 +77,7 @@ export default function StudentProfileHero({ name, image, tone, meta, statusLabe
           <div className="flex items-start justify-between gap-3">
             <div className="relative -mt-10 shrink-0 sm:-mt-12">
               <Portrait name={name} image={image} className="h-20 w-20 rounded-full ring-4 ring-white sm:h-24 sm:w-24" initialsClass="text-2xl font-semibold sm:text-3xl" />
-              <AvatarStatusDot tone={tone} />
+              <AvatarStatusDot tone={tone} label={statusHint} />
             </div>
             <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f6e7e9] px-2.5 py-1 text-[11px] font-semibold text-[#7d1f2a]">
               <Icon name="academic" className="h-3.5 w-3.5" />
@@ -83,10 +85,12 @@ export default function StudentProfileHero({ name, image, tone, meta, statusLabe
             </span>
           </div>
           <h1 className="mt-2 break-words font-display text-[22px] font-normal leading-tight text-[#282321]">{name}</h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#4e4742]">
-            <span>{statusLabel}</span>
-            {badge}
-          </div>
+          {statusLabel || badge ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#4e4742]">
+              {statusLabel ? <span>{statusLabel}</span> : null}
+              {badge}
+            </div>
+          ) : null}
           <p className="mt-1.5 text-xs text-[#6d6260]">{meta}</p>
           <dl className="mt-3 grid grid-cols-3 divide-x divide-[#eee6df] border-y border-[#eee6df] py-1.5 text-center">
             {stats.map((stat) => (
@@ -106,14 +110,14 @@ export default function StudentProfileHero({ name, image, tone, meta, statusLabe
           <div className="flex items-start gap-8">
             <div className="relative -mt-[4.5rem] shrink-0">
               <Portrait name={name} image={image} className="h-36 w-36 rounded-full shadow-md ring-[6px] ring-white" initialsClass="font-display text-5xl" />
-              <AvatarStatusDot tone={tone} />
+              <AvatarStatusDot tone={tone} label={statusHint} />
             </div>
             <div className="min-w-0 flex-1 pt-5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h1 className="break-words font-display text-[38px] font-normal leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
                 {badge}
               </div>
-              <p className="mt-2 text-sm text-[#6d6260]">{statusLabel}</p>
+              {statusLabel ? <p className="mt-2 text-sm text-[#6d6260]">{statusLabel}</p> : null}
               {facts.length > 0 ? (
                 <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px] text-[#4e4742]">
                   {facts.map((fact) => (

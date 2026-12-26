@@ -170,9 +170,6 @@ export default function StudentMateProfilePage() {
     { label: "University", value: university.code },
   ];
   const goBack = () => router.back();
-  const standingChip = standing ? (
-    <span title={standingHint} className="inline-flex items-center rounded-full bg-[#fbf3e3] px-2.5 py-0.5 text-xs font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{standing}</span>
-  ) : null;
 
   return (
     <main className="min-h-screen bg-[#f4f1ed] px-3 py-3 pb-8 sm:px-6 sm:py-4 lg:px-10 lg:py-8">
@@ -182,8 +179,8 @@ export default function StudentMateProfilePage() {
           image={user.image}
           tone={studentStatusTone(studentProfile.status)}
           meta={meta}
-          statusLabel={studentStatusLabel(studentProfile.status)}
-          badge={standingChip}
+          statusLabel={standing ? "" : studentStatusLabel(studentProfile.status)}
+          statusHint={standingHint}
           facts={[
             { icon: "presentation", text: programme.name },
             { icon: "landmark", text: university.name },

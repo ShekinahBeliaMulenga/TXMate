@@ -183,7 +183,7 @@ export default function StudentProfilePage() {
   const yearOfStudy = `Year ${academic.year.yearNumber} of ${academic.programme.durationYears}`;
   const meta = [academic.programme.name, finished ? null : yearOfStudy, university.code].filter(Boolean).join(" · ");
   const stats = [
-    standing ? { label: "Status", value: standing } : { label: "Year of study", value: `${academic.year.yearNumber} of ${academic.programme.durationYears}` },
+    standing ? { label: "Programme length", value: `${academic.programme.durationYears} years` } : { label: "Year of study", value: `${academic.year.yearNumber} of ${academic.programme.durationYears}` },
     { label: enrolled === 1 ? "Enrolled course" : "Enrolled courses", value: String(enrolled) },
     { label: "University", value: university.code },
   ];
@@ -203,8 +203,8 @@ export default function StudentProfilePage() {
           image={user.image}
           tone={studentStatusTone(studentProfile.status)}
           meta={meta}
-          statusLabel={studentStatusLabel(studentProfile.status)}
-          badge={standing ? <span title={graduateTitle(studentProfile.status, null) ?? undefined} className="inline-flex items-center rounded-full bg-[#fbf3e3] px-2.5 py-0.5 text-xs font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{standing}</span> : null}
+          statusLabel={standing ? "" : studentStatusLabel(studentProfile.status)}
+          statusHint={graduateTitle(studentProfile.status, null) ?? undefined}
           facts={[
             { icon: "presentation", text: academic.programme.name },
             { icon: "landmark", text: university.name },
