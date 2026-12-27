@@ -187,7 +187,7 @@ function SessionsView() {
       <div className="mx-auto max-w-2xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">{mode === "MATE" ? "Sessions you teach" : "Sessions as a student"}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">{mode === "MATE" ? "Sessions you teach" : "Sessions as a student"}</h1>
             <p className="mt-1 text-sm text-[#756a63]">{mode === "MATE" ? "Sessions with your students, and anything waiting on your answer." : "Your tutoring sessions, and anything waiting on your answer."}</p>
             {otherSideCount > 0 && !loading && (
               <button type="button" onClick={() => writeMode(mode === "MATE" ? "STUDENT" : "MATE")} className="mt-1 text-xs font-semibold text-[#7d1f2a] underline-offset-2 hover:underline">

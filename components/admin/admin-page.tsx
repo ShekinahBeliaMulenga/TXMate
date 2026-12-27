@@ -23,7 +23,7 @@ export default function AdminPage({ title, description, actions, children, crumb
           ) : null}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h1 className="break-words text-xl font-semibold tracking-tight text-[#1f1a17] sm:text-2xl">{title}</h1>
+              <h1 className="break-words text-lg font-semibold tracking-tight text-[#1f1a17] sm:text-xl">{title}</h1>
               {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-[#6b635d]">{description}</p> : null}
             </div>
             {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

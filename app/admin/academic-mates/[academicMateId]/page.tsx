@@ -1108,7 +1108,7 @@ export default function AcademicMateVerificationDetailPage() {
 
                 <div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <h1 className="text-2xl font-semibold">{user.name}</h1>
+                    <h1 className="text-xl font-semibold">{user.name}</h1>
 
                     <StatusBadge status={profile.verificationStatus} onDark />
                   </div>

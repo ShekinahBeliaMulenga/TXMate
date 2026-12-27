@@ -146,7 +146,7 @@ export default function AttendanceReportPage() {
           </Link>
         </div>
         <header>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Attendance report</h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Attendance report</h1>
           <p className="mt-1 text-sm text-[#756a63]">Your sessions, attendance and hours. Download it as a PDF or a spreadsheet.</p>
         </header>
 

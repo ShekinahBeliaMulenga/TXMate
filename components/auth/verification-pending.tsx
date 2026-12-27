@@ -56,7 +56,7 @@ export default function VerificationPending({ email, lead, callbackURL, backLabe
   return (
     <div className="space-y-5" role="status" aria-live="polite">
       <div>
-        <h2 className="text-xl font-extrabold tracking-tight text-[#282321]">Check your email</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-[#282321]">Check your email</h2>
         {lead ? <p className="mt-1.5 text-sm text-gray-600">{lead}</p> : null}
         <p className="mt-1.5 break-words text-sm text-gray-600">
           We sent a verification link to <span className="font-semibold text-gray-900">{email}</span>. Open it to continue. The link works once and expires in 1 hour.

@@ -94,7 +94,7 @@ export default function RegisterPage() {
             TXMate
           </div>
 
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+          <h1 className="text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl">
             Create your account
           </h1>
 

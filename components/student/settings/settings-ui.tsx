@@ -27,7 +27,7 @@ export function IconTile({ name }: { name: IconName }) {
 export function ScreenHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <header>
-      <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">{title}</h1>
+      <h1 className="text-lg font-semibold tracking-tight text-[#282321] sm:text-xl">{title}</h1>
       <p className="mt-1 text-[13px] leading-5 text-[#6d6260]">{subtitle}</p>
     </header>
   );

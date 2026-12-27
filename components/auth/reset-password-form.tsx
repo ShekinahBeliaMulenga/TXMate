@@ -49,19 +49,19 @@ export default function ResetPasswordForm({ variant }: { variant: "reset" | "inv
     <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-xl shadow-gray-200/50 sm:p-8">
       {done ? (
         <div role="status" aria-live="polite" className="space-y-4">
-          <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">{invite ? "Your account is ready" : "Password changed"}</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-[#282321]">{invite ? "Your account is ready" : "Password changed"}</h1>
           <p className="text-sm text-gray-600">{invite ? "Your password is set and your email is confirmed. Sign in to the admin portal." : "You’ve been signed out on your other devices. Sign in with your new password."}</p>
           <Link href={invite ? "/admin/login" : "/login"} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#4d0014] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6b1728]">{invite ? "Go to admin sign in" : "Go to sign in"}</Link>
         </div>
       ) : linkProblem ? (
         <div role="alert" className="space-y-4">
-          <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">We couldn’t use that link</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-[#282321]">We couldn’t use that link</h1>
           <p className="text-sm text-gray-600">{linkProblem}</p>
           {invite ? <p className="text-sm text-gray-600">Ask the person who invited you to send a new invitation.</p> : <Link href="/forgot-password" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#4d0014] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6b1728]">Ask for a new link</Link>}
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
-          <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">{invite ? "Choose your password" : "Choose a new password"}</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-[#282321]">{invite ? "Choose your password" : "Choose a new password"}</h1>
           <div>
             <label htmlFor="reset-new" className="mb-1.5 block text-sm font-medium text-gray-800">New password</label>
             <input id="reset-new" type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} disabled={busy} className={INPUT} />

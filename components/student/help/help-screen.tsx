@@ -66,7 +66,7 @@ export function HelpScreen({ initialTab = "answers" }: { initialTab?: HelpTabId 
     <main className="min-h-[calc(100dvh-3.5rem)] bg-[#f9f8f6] px-3 pb-10 pt-4 text-[#282321] sm:px-5 lg:pt-6">
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Help</h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Help</h1>
           <p className="mt-1 text-sm text-[#756b65]">Find a quick answer, or tell the TXMate team about a problem.</p>
         </header>
         <div role="tablist" aria-label="Help sections" onKeyDown={onTabKeyDown} className="grid grid-cols-3 rounded-xl bg-[#e2d9d0]/40 p-1">

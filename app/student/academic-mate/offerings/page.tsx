@@ -793,7 +793,7 @@ export default function AcademicMateOfferingsPage() {
         <div className="mb-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">
+              <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">
                 Your Course offers
               </h1>
 

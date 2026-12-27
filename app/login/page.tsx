@@ -315,7 +315,7 @@ export default function LoginPage() {
 
         <div className="mx-auto w-full max-w-md">
           <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#282321]">Welcome back</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#282321]">Welcome back</h1>
             <p className="mt-1.5 text-sm text-gray-600">Sign in to find your Academic Mate, or pick up where you left off.</p>
           </div>
 

@@ -260,7 +260,7 @@ export default function NotificationsCenter() {
   return (
     <div className="mx-auto w-full max-w-3xl overflow-x-clip px-4 py-4 sm:px-6 sm:py-6">
       <header>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Notifications</h1>{unread > 0 && <span className="tx-pop inline-flex items-center gap-1.5 rounded-full bg-[#f7e9e6] px-2.5 py-1 text-xs font-semibold text-[#7d1f2a]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#7d1f2a]" />{unread} unread</span>}</div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Notifications</h1>{unread > 0 && <span className="tx-pop inline-flex items-center gap-1.5 rounded-full bg-[#f7e9e6] px-2.5 py-1 text-xs font-semibold text-[#7d1f2a]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#7d1f2a]" />{unread} unread</span>}</div>
         <p className="mt-1 text-sm text-[#756b65]">Stay updated on your sessions, requests and account activity.</p>
       </header>
 

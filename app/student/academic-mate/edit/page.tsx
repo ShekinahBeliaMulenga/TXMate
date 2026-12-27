@@ -262,7 +262,7 @@ export default function AcademicMatePage() {
       <main className="min-h-screen bg-[#f4f1ed] antialiased">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
           <div role="alert" className="rounded-2xl border border-red-200 bg-white px-6 py-10 text-center shadow-sm">
-            <h1 className="text-lg font-bold text-[#241f1c]">We couldn&apos;t load your profile</h1>
+            <h1 className="text-lg font-semibold text-[#241f1c]">We couldn&apos;t load your profile</h1>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#625b55]">{error}</p>
             <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-5 rounded-xl bg-[#7d1f2a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#681923] focus:outline-none focus:ring-2 focus:ring-[#7d1f2a]/40">Try again</button>
           </div>
@@ -285,7 +285,7 @@ export default function AcademicMatePage() {
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#241f1c] sm:text-2xl">{isEditing ? "Academic Mate profile" : "Become an Academic Mate"}</h1>
+            <h1 className="text-lg font-semibold tracking-tight text-[#241f1c] sm:text-xl">{isEditing ? "Academic Mate profile" : "Become an Academic Mate"}</h1>
             <p className="mt-0.5 text-sm text-[#756b65]">
               {isEditing ? "What students see when they look at your academic support." : "Offer academic support to other students through TXMate."}
             </p>

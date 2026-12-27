@@ -47,7 +47,7 @@ export default async function VerifyCodePage({ params }: { params: Promise<{ cod
       ) : (
         <article className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-semibold text-emerald-700">Issued by TXMate</p>
-          <h2 className="mt-1 font-heading font-bold text-2xl text-[#282321]">{result.holderName}</h2>
+          <h2 className="mt-1 font-heading font-semibold text-xl text-[#282321]">{result.holderName}</h2>
           <p className="mt-0.5 text-sm text-[#6d6260]">{certificateTitle(result.role)}</p>
           <dl className="mt-4 divide-y divide-[#efe8e1] border-y border-[#efe8e1] text-sm">
             <div className="flex justify-between gap-4 py-2"><dt className="text-[#8a7f7a]">Period</dt><dd className="text-right text-[#282321]">{result.periodLabel}</dd></div>

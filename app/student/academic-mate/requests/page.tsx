@@ -475,7 +475,7 @@ export default function AcademicMateRequestsPage() {
         {/* Title */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">
               Incoming requests
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-[#756b65]">
@@ -847,7 +847,7 @@ export default function AcademicMateRequestsPage() {
                 <StudentProfileAvatar item={selectedRequest} className="h-12 w-12 text-base" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#877a72]">Request details</p>
-                  <h2 id="request-details-title" className="mt-1 truncate text-xl font-semibold tracking-tight">{selectedRequest.student.name}</h2>
+                  <h2 id="request-details-title" className="mt-1 truncate text-lg font-semibold tracking-tight">{selectedRequest.student.name}</h2>
                   <p className="mt-1 text-sm text-[#756b65]">{selectedRequest.student.programme.name}, Year {selectedRequest.student.yearNumber}</p>
                 </div>
               </div>

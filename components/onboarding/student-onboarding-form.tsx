@@ -1149,7 +1149,7 @@ export default function StudentOnboardingForm({ userName }: Props) {
             <p className="text-xs font-semibold uppercase tracking-wider text-[#7d1f2a]">
               Profile completed
             </p>
-            <h2 className="mt-1 text-xl font-semibold text-stone-900">
+            <h2 className="mt-1 text-lg font-semibold text-stone-900">
               You&apos;re ready to use TXMate, {userName.split(" ")[0]}.
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-stone-600">

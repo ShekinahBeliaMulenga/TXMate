@@ -130,7 +130,7 @@ export default function StudentMateProfilePage() {
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f6eaec] text-[#7d1f2a]">
             <Icon name="academic" className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#282321]">Student Profile Unavailable</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-[#282321]">Student Profile Unavailable</h1>
           <p role="alert" className="mt-2 text-[13px] leading-6 text-[#6d6260]">{error || "This student profile is not available."}</p>
           <button
             type="button"

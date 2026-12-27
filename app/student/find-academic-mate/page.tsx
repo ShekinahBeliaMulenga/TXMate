@@ -821,7 +821,7 @@ export default function FindAcademicMatePage() {
 
       <div className="mx-auto max-w-6xl">
         <header className="mb-3">
-          <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Find an Academic Mate</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Find an Academic Mate</h1>
           <p className="mt-0.5 hidden max-w-2xl text-xs leading-4 text-[#6d6260] sm:block">
             Compare course offerings, experience and rates. Tap a card to see the full profile.
           </p>
@@ -993,7 +993,7 @@ export default function FindAcademicMatePage() {
                 </span>
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                <h2 id="details-dialog-title" className="font-heading font-bold text-[22px] leading-tight text-[#282321]">
+                <h2 id="details-dialog-title" className="font-heading font-semibold text-[19px] leading-tight text-[#282321]">
                     {detailsOffering.academicMate.user.name}
                 </h2>
                 {detailsOffering.academicMate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="md" studentStatus={detailsOffering.academicMate.studentProfile?.status} />}

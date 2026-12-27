@@ -363,7 +363,7 @@ export default function AcademicMateVerificationPage() {
       <main className="min-h-screen bg-[#f4f1ed] antialiased">
         <SkeletonRegion label="Loading your verification…" className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
           <div className="mb-6 mt-5">
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Verification</h1>
+            <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Verification</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625b55] sm:text-base">
               Verification helps students identify Academic Mates whose academic identity and profile have been reviewed by TXMate.
             </p>
@@ -390,7 +390,7 @@ export default function AcademicMateVerificationPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-700">
             <Icon name="alert" className="h-6 w-6" />
           </div>
-          <h1 className="mt-5 text-xl font-semibold text-[#282321]">
+          <h1 className="mt-5 text-lg font-semibold text-[#282321]">
             Unable to load verification
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#6d6260]">{error}</p>
@@ -424,7 +424,7 @@ export default function AcademicMateVerificationPage() {
               <Icon name="shield" className="h-3.5 w-3.5" />
               Academic Mate
             </span>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">
+            <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">
               Verification
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625b55] sm:text-base">
@@ -494,7 +494,7 @@ export default function AcademicMateVerificationPage() {
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
                           Current status
                         </p>
-                        <h2 className="mt-2 text-2xl font-semibold">
+                        <h2 className="mt-2 text-xl font-semibold">
                           {statusLabel[profile.verificationStatus]}
                         </h2>
                         <p className="mt-2 max-w-xl text-sm leading-6 text-white/80">

@@ -448,7 +448,7 @@ export default function MessagesPage() {
       <div className="mx-auto max-w-3xl">
         <header className="mb-5 flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Messages</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Messages</h1>
             <p className="mt-1 text-sm text-[#756a63]">Chat with your students and academic mates.</p>
           </div>
           {!loading && !error && conversations.length > 0 && (

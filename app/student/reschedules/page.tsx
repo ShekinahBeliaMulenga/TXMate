@@ -51,7 +51,7 @@ export default function ReschedulesPage() {
       <header className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Reschedules</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Reschedules</h1>
             <p className="mt-1.5 hidden text-sm leading-5 text-[#6d6260] sm:block">Answer time changes for your sessions, and see the ones you are waiting on.</p>
           </div>
           <button type="button" onClick={refresh} disabled={busy} aria-label="Refresh reschedules" title="Refresh" className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-[#625954] transition hover:bg-[#f8f5f2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 disabled:opacity-50">

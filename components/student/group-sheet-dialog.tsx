@@ -150,7 +150,7 @@ export default function GroupSheetDialog({ groupId, initialTab, initialAction, o
       <Sheet label="Attendance submitted" onClose={onClose}>
         <div className="flex flex-col items-center px-6 pb-8 pt-16 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 animate-in zoom-in-50 duration-300"><CheckIcon className="h-8 w-8" /></span>
-          <h2 className="mt-4 text-xl font-semibold">Attendance submitted</h2>
+          <h2 className="mt-4 text-lg font-semibold">Attendance submitted</h2>
           <p className="mt-1.5 max-w-xs text-sm leading-5 text-[#756b65]">{submitted}</p>
           <PrimaryButton onClick={onClose} className="mt-6 min-w-32"><CheckIcon />Done</PrimaryButton>
         </div>
@@ -174,7 +174,7 @@ export default function GroupSheetDialog({ groupId, initialTab, initialAction, o
     <Sheet label="Group session" onClose={onClose} footer={footer}>
       <div className="px-4 pb-4 pt-5 sm:px-6">
         <div className="pr-12">
-          <h2 className="text-lg font-semibold leading-6 sm:text-xl">{sheet.course.name}</h2>
+          <h2 className="text-lg font-semibold leading-6 sm:text-lg">{sheet.course.name}</h2>
           <p className="mt-0.5 text-xs text-[#756b65]">{sheet.course.code} · {formatDateShort(sheet.scheduledStart)} · <span className="tabular-nums">{formatRange(sheet.scheduledStart, sheet.scheduledEnd)}</span></p>
           <GroupVenue sheet={sheet} busy={busy} onSend={sendVenue} startEditing={initialAction === "venue"} />
         </div>

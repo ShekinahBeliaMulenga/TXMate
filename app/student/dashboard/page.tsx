@@ -220,7 +220,7 @@ function Metric({ label, value, description, icon, attention = false }: { label:
         <p className="truncate text-[11px] font-medium text-[#756b65] sm:text-xs">{label}</p>
         <Icon name={icon} className="h-4 w-4 shrink-0 text-[#b3a79f]" />
       </div>
-      <p className="mt-1.5 flex items-center gap-2 font-heading font-bold text-2xl leading-none tabular-nums text-[#282321] sm:text-[28px]">
+      <p className="mt-1.5 flex items-center gap-2 font-heading font-semibold text-xl leading-none tabular-nums text-[#282321] sm:text-[28px]">
         {shown}
         {attention && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
       </p>
@@ -309,7 +309,7 @@ function DashboardContent({
 
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Welcome back, {firstName(student.name)}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Welcome back, {firstName(student.name)}</h1>
           <p className="mt-1.5 text-sm leading-5 text-[#6d6260]">{headline}</p>
           <p className="mt-1 text-xs text-[#8a7f7a]">{student.university.code} · {graduateLabel(student.status) ?? `Year ${student.programmeYear.yearNumber}`}</p>
         </div>
@@ -320,7 +320,7 @@ function DashboardContent({
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
             <div aria-hidden="true" className="flex w-16 shrink-0 flex-col items-center rounded-lg bg-white/10 py-2.5 sm:w-18">
               <span className="text-xs font-medium text-white/75">{nextDay.month}</span>
-              <span className="font-heading font-bold text-4xl leading-8 tabular-nums">{nextDay.day}</span>
+              <span className="font-heading font-semibold text-3xl leading-8 tabular-nums">{nextDay.day}</span>
             </div>
 
             <div className="min-w-0 flex-1">
@@ -328,7 +328,7 @@ function DashboardContent({
                 Next session
                 {nextRelative && <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium text-white">{nextRelative}</span>}
               </p>
-              <h2 className="mt-1.5 wrap-break-word text-lg font-semibold leading-6 sm:text-xl">{nextCourse.name}</h2>
+              <h2 className="mt-1.5 wrap-break-word text-lg font-semibold leading-6 sm:text-lg">{nextCourse.name}</h2>
               <p className="mt-0.5 text-sm text-white/80">{nextCourse.code}, with {nextMateHref ? <Link href={nextMateHref} className="underline-offset-2 hover:underline focus:outline-none focus-visible:underline">{nextMate.name}</Link> : nextMate.name}</p>
               <div className="mt-3 flex flex-col gap-1.5 text-sm text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-5">
                 <p className="flex min-w-0 items-start gap-1.5">
@@ -610,7 +610,7 @@ export default function StudentDashboardPage() {
     return (
       <main className="mx-auto max-w-lg px-4 py-10 sm:px-6 sm:py-12">
         <section className="rounded-lg border border-[#e6ded6] bg-white p-5 shadow-[0_1px_2px_rgba(40,35,33,0.04)] sm:p-6">
-          <h1 className="text-xl font-semibold tracking-tight text-[#282321]">
+          <h1 className="text-lg font-semibold tracking-tight text-[#282321]">
             Dashboard unavailable
           </h1>
 

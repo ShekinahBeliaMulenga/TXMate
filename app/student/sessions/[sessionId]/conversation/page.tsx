@@ -851,7 +851,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
           ) : counterpartAvatar}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-stone-900 sm:text-[22px]">{conversation?.otherUserProfileHref ? <Link href={conversation.otherUserProfileHref} title="View profile" className="hover:underline focus-visible:underline focus-visible:outline-none">{displayName}</Link> : displayName}</h1>
+            <h1 className="truncate text-lg font-semibold tracking-tight text-stone-900 sm:text-[19px]">{conversation?.otherUserProfileHref ? <Link href={conversation.otherUserProfileHref} title="View profile" className="hover:underline focus-visible:underline focus-visible:outline-none">{displayName}</Link> : displayName}</h1>
             <p className="truncate text-xs font-medium text-stone-500 sm:text-[13px]">
               {conversation?.courseName || "TXMate conversation"}
               {conversation && <span className="hidden text-stone-400 min-[400px]:inline"> · {conversation.arrangementType === "RECURRING" ? "Recurring arrangement" : "One-time arrangement"} · {messagingPaused ? "Messaging paused" : "Messaging available"}</span>}

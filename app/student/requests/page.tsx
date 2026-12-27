@@ -429,7 +429,7 @@ export default function StudentRequestsPage() {
       <div className="mx-auto max-w-4xl">
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">My Requests</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">My Requests</h1>
             <p className="mt-0.5 text-[13px] text-[#756b65]">Track responses and manage your Academic Mate requests.</p>
           </div>
         </header>

@@ -23,7 +23,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
           <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#7a6f6a]">Administration</p>
         </div>
         <div className="mt-6 rounded-2xl border border-[#e2d9d0] bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-semibold text-[#282321]">Admin sign in</h1>
+          <h1 className="text-lg font-semibold text-[#282321]">Admin sign in</h1>
           <p className="mt-1 text-sm text-[#6d6260]">Authorised TXMate staff only. Sign-ins are recorded.</p>
           <div className="mt-5">
             <AdminLoginForm expired={expired === "1"} />

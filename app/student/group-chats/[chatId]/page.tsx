@@ -316,7 +316,7 @@ export default function GroupChatPage() {
           <button type="button" disabled={!data} onClick={() => setShowPeople(true)} aria-label="Show people in this chat" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[#7d1f2a]">
             <GroupAvatar size={48} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-heading font-bold text-lg leading-tight text-stone-900 sm:text-xl">{data ? `${data.chat.course.name} group` : "Group chat"}</span>
+              <span className="block truncate font-heading font-semibold text-lg leading-tight text-stone-900 sm:text-lg">{data ? `${data.chat.course.name} group` : "Group chat"}</span>
               <span className="block truncate text-xs font-medium text-stone-500 sm:text-[13px]">{data ? `${data.chat.course.code} · ${people.length} people · ${data.chat.open ? "Chat open" : "Chat closed"}` : "Loading"}</span>
             </span>
           </button>

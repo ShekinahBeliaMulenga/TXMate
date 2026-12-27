@@ -203,7 +203,7 @@ export default function StudentSettingsPage() {
       <main className={page}>
         <div className={pad}>
           <div role="alert" className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center shadow-sm">
-            <h1 className="text-xl font-semibold text-[#282321]">Couldn’t load your settings</h1>
+            <h1 className="text-lg font-semibold text-[#282321]">Couldn’t load your settings</h1>
             <p className="mt-3 text-sm leading-6 text-[#6d6260]">{error}</p>
             <button type="button" onClick={() => void loadProfile()} className={`mt-6 rounded-xl bg-[#7d1f2a] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#681923] ${FOCUS}`}>
               Try again

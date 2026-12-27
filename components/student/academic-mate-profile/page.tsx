@@ -134,7 +134,7 @@ export default function PublicAcademicMateProfilePage() {
     return (
       <main className="min-h-screen bg-[#f4f1ed] px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-[#e2d9d0] bg-white p-10 text-center shadow-sm">
-          <h1 className="text-xl font-semibold text-[#282321]">Couldn’t load this Academic Mate profile</h1>
+          <h1 className="text-lg font-semibold text-[#282321]">Couldn’t load this Academic Mate profile</h1>
           <p className="mt-3 text-sm leading-6 text-[#6d6260]">{error ?? "This Academic Mate profile could not be loaded."}</p>
           <button type="button" onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-[#7d1f2a] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2">Try again</button>
           <div><Link href="/student/find-academic-mate" className="mt-4 inline-block text-sm font-semibold text-[#7d1f2a] hover:underline">Back to Find Academic Mate</Link></div>

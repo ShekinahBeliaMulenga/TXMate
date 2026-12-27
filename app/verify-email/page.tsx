@@ -62,13 +62,13 @@ function VerifyEmailContent() {
           {!errorCode ? (
             destinationError ? (
               <div className="space-y-4" role="alert">
-                <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">Email verified</h1>
+                <h1 className="text-lg font-semibold tracking-tight text-[#282321]">Email verified</h1>
                 <p className="text-sm text-gray-600">{destinationError}</p>
                 <Link href="/login" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#4d0014] px-4 py-3 text-sm font-semibold text-white">Go to sign in</Link>
               </div>
             ) : (
               <div role="status" aria-live="polite">
-                <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">Email verified</h1>
+                <h1 className="text-lg font-semibold tracking-tight text-[#282321]">Email verified</h1>
                 <p className="mt-1.5 text-sm text-gray-600">Taking you to your account…</p>
               </div>
             )
@@ -77,7 +77,7 @@ function VerifyEmailContent() {
           ) : (
             <div className="space-y-5">
               <div role="alert">
-                <h1 className="text-xl font-extrabold tracking-tight text-[#282321]">We couldn’t verify that link</h1>
+                <h1 className="text-lg font-semibold tracking-tight text-[#282321]">We couldn’t verify that link</h1>
                 <p className="mt-1.5 text-sm text-gray-600">{message}</p>
               </div>
               <form

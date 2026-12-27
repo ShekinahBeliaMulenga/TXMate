@@ -37,7 +37,7 @@ export function SessionsPageSkeleton() {
       <div className="mx-auto max-w-2xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Sessions</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Sessions</h1>
             <p className="mt-1 text-sm text-[#756a63]">Your tutoring sessions, and anything waiting on your answer.</p>
           </div>
           <Bone className="mt-0.5 h-10 w-10 shrink-0 rounded-xl" />

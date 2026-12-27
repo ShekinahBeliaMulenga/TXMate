@@ -379,7 +379,7 @@ export default function AcademicMateAvailabilityPage() {
       <main className="min-h-screen bg-[#f4f1ed] text-[#282321]">
         <SkeletonRegion label="Loading your availability…" className="mx-auto max-w-6xl px-6 py-2 sm:px-6 lg:px-8">
           <header>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Availability</h1>
+            <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Availability</h1>
             <p className="mt-1 text-sm text-[#6d6260]">Set the weekly times students can book sessions with you.</p>
             <Bone className="mt-3 h-4 w-56 max-w-full" />
           </header>
@@ -414,7 +414,7 @@ export default function AcademicMateAvailabilityPage() {
     <main className="min-h-screen bg-[#f4f1ed] text-[#282321]">
       <div className="mx-auto max-w-6xl px-6 py-2 sm:px-6 lg:px-8">
         <header>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#282321] sm:text-3xl">Availability</h1>
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">Availability</h1>
           <p className="mt-1 text-sm text-[#6d6260]">Set the weekly times students can book sessions with you.</p>
 
           {availability.length > 0 && (

@@ -30,7 +30,7 @@ export default async function StudentOnboardingPage() {
           <p className="font-display text-2xl font-normal leading-none text-[#7d1f2a]">
             TXMate
           </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight">
             Your academic profile is already set up.
           </h1>
           <p className="mt-3 text-[#6d6260]">
@@ -68,7 +68,7 @@ export default async function StudentOnboardingPage() {
     <main className="min-h-screen bg-[#f7f4ef] px-6 py-10 text-[#2d1b1b]">
       <div className="mx-auto w-full max-w-4xl">
         <div className="mb-8">
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             Complete your student profile
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-[#6d6260]">

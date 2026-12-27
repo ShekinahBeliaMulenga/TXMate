@@ -115,7 +115,7 @@ function Setup({ email }: { email: string }) {
   if (codes) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold text-[#282321]">Save your backup codes</h1>
+        <h1 className="text-lg font-semibold text-[#282321]">Save your backup codes</h1>
         <p className="text-sm text-[#6d6260]">Two-step sign-in is on. If you lose your phone, each of these codes lets you sign in once. They are shown only now, so keep them somewhere safe and private, such as a password manager.</p>
         <ul className="grid grid-cols-2 gap-2 rounded-xl bg-[#f7f4f1] p-4 font-mono text-sm text-[#282321]">
           {codes.map((value) => <li key={value} className="break-all">{value}</li>)}
@@ -136,7 +136,7 @@ function Setup({ email }: { email: string }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-[#282321]">Set up two-step sign-in</h1>
+      <h1 className="text-lg font-semibold text-[#282321]">Set up two-step sign-in</h1>
       <p className="text-sm text-[#6d6260]">Admin accounts need a second step, so a stolen password alone cannot open the portal. It takes about two minutes.</p>
       <ol className="space-y-4 text-sm text-[#3a332f]">
         <li>
@@ -209,7 +209,7 @@ function Verify() {
   if (notice) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold text-[#282321]">You are signed in</h1>
+        <h1 className="text-lg font-semibold text-[#282321]">You are signed in</h1>
         <p role="status" className="text-sm text-[#6d6260]">{notice}</p>
         <button type="button" onClick={() => router.replace("/admin")} className={BUTTON}>Continue to the admin portal</button>
       </div>
@@ -218,7 +218,7 @@ function Verify() {
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
-      <h1 className="text-xl font-semibold text-[#282321]">Two-step verification</h1>
+      <h1 className="text-lg font-semibold text-[#282321]">Two-step verification</h1>
       <p className="text-sm text-[#6d6260]">Open your authenticator app and enter the 6-digit code for TXMate. Lost your phone? Enter one of your backup codes instead.</p>
       <div>
         <label htmlFor="verify-code" className="block text-sm font-semibold">Code</label>
