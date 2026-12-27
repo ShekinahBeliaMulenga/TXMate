@@ -53,11 +53,36 @@ const EXPLORE = [
   ["/courses", "courses", "Courses", "The kind of help available, from programming to accounting."],
   ["/sessions", "sessions", "Sessions", "From finding an Academic Mate to your attendance record."],
   ["/become-an-academic-mate", "mate", "Become an Academic Mate", "Completed a course? Help others with it and earn."],
+  ["/contact", "email", "Contact", "Reach the developer by email, WhatsApp or LinkedIn."],
+] as const;
+
+/** The same pages as icons, for phones, where the menu is hidden behind a button. */
+const SHORTCUTS = [
+  ["/about", "about", "About"],
+  ["/courses", "courses", "Courses"],
+  ["/sessions", "sessions", "Sessions"],
+  ["/become-an-academic-mate", "mate", "Become a Mate"],
+  ["/contact", "email", "Contact"],
 ] as const;
 
 export function HomeView() {
   return (
     <>
+      <nav aria-label="Pages" className="border-b border-[#e4d0bb] lg:hidden">
+        <ul className="mx-auto grid max-w-6xl grid-cols-5 gap-1 px-3 py-3">
+          {SHORTCUTS.map(([href, icon, label]) => (
+            <li key={href}>
+              <Link href={href} className="group flex flex-col items-center gap-1.5 rounded-xl px-1 py-1.5 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
+                <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb] transition group-active:scale-95">
+                  <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" {...stroke}><path d={ICON[icon]} /></svg>
+                </span>
+                <span className="text-[11px] font-semibold leading-tight text-[#282321]">{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section className="border-b border-[#e4d0bb] bg-[radial-gradient(60%_80%_at_80%_40%,rgba(228,208,187,0.65),transparent_70%)]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-20">
           <div>
@@ -79,7 +104,7 @@ export function HomeView() {
         </div>
       </section>
 
-      <Band>
+      <div className="hidden lg:block"><Band>
         <h2 className={H2}>Find your way around</h2>
         <ul className="mt-8 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
           {EXPLORE.map(([href, icon, label, text]) => (
@@ -97,7 +122,7 @@ export function HomeView() {
             </li>
           ))}
         </ul>
-      </Band>
+      </Band></div>
 
       <ClosingCta title="Struggling with a course? Find someone who has already completed it." button="Find an Academic Mate" />
     </>
