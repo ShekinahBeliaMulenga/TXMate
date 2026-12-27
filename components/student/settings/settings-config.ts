@@ -1,6 +1,6 @@
 import type { IconName } from "./settings-ui";
 
-export type SettingsSectionId = "photo" | "personal" | "privacy" | "account" | "status" | "email" | "security" | "notifications";
+export type SettingsSectionId = "photo" | "personal" | "privacy" | "account" | "status" | "email" | "security" | "notifications" | "delete";
 
 export type SettingsSection = {
   id: SettingsSectionId;
@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: "email", label: "Email and sign-in", description: "Change your email, connect Google", intro: "Change your email address and choose how you sign in.", icon: "key" },
   { id: "security", label: "Password", description: "Change or set your password", intro: "Keep your account secure with a strong password.", icon: "lock" },
   { id: "notifications", label: "Notifications", description: "Manage your notification preferences", intro: "Choose how TXMate reaches you.", icon: "bell" },
+  { id: "delete", label: "Delete account", description: "Remove your account and personal details", intro: "Permanently delete your TXMate account.", icon: "trash" },
 ];
 
 export function isSettingsSectionId(value: string): value is SettingsSectionId {

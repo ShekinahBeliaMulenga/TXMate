@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import AccountSection from "@/components/student/settings/account-section";
+import DeleteAccountSection from "@/components/student/settings/delete-account-section";
 import EmailSection from "@/components/student/settings/email-section";
 import NotificationsSection from "@/components/student/settings/notifications-section";
 import PasswordSection from "@/components/student/settings/password-section";
@@ -257,6 +258,8 @@ export default function StudentSettingsPage() {
         return <PasswordSection />;
       case "notifications":
         return <NotificationsSection />;
+      case "delete":
+        return <DeleteAccountSection email={user.email} />;
     }
   }
 
