@@ -10,7 +10,7 @@ import {
 const PRIMARY = "inline-flex items-center rounded-full bg-[#7d1f2a] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe4]";
 const TEXT_LINK = "rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
 const PANEL = "rounded-3xl bg-white p-6 shadow-[0_30px_60px_-40px_rgba(125,31,42,0.45)] ring-1 ring-[#e4d0bb]/80 sm:p-7";
-const H2 = "font-display text-4xl font-normal leading-[1.1] tracking-[-0.01em] text-[#282321] sm:text-5xl";
+const H2 = "font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#282321] sm:text-4xl";
 const BODY = "space-y-4 text-base leading-7 text-[#5c4a3d]";
 
 /** The top of every page: a heading, one short paragraph and an optional action. Every page starts the same way. */
@@ -18,7 +18,7 @@ function PageHeader({ title, children, action }: { title: string; children: Reac
   return (
     <header className="border-b border-[#e4d0bb] bg-[radial-gradient(50%_120%_at_85%_0%,rgba(228,208,187,0.55),transparent_70%)]">
       <div className="mx-auto max-w-6xl px-5 pb-12 pt-14 lg:pb-14 lg:pt-20">
-        <h1 className="max-w-3xl font-display text-5xl font-normal leading-[1.05] tracking-[-0.015em] text-[#282321] sm:text-6xl">{title}</h1>
+        <h1 className="max-w-3xl font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl">{title}</h1>
         <div className="mt-5 max-w-2xl text-base leading-7 text-[#5c4a3d] sm:text-lg sm:leading-8">{children}</div>
         {action ? <div className="mt-8">{action}</div> : null}
       </div>
@@ -41,7 +41,7 @@ function ClosingCta({ title, button, href = "/register" }: { title: string; butt
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-[#4a1219] px-7 py-12 sm:px-12 sm:py-16">
         <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#7d1f2a]/70 blur-3xl" />
         <div className="relative flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-          <p className="max-w-xl font-display text-3xl font-normal leading-[1.15] text-[#f5efe4] sm:text-4xl">{title}</p>
+          <p className="max-w-xl font-heading text-2xl font-bold leading-[1.25] tracking-[-0.01em] text-[#f5efe4] sm:text-3xl">{title}</p>
           <Link href={href} className="shrink-0 whitespace-nowrap rounded-full bg-[#f5efe4] px-7 py-3.5 text-sm font-bold text-[#4a1219] transition hover:-translate-y-0.5 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#4a1219]">{button}</Link>
         </div>
       </div>
@@ -65,7 +65,7 @@ export function HomeView() {
       <section className="border-b border-[#e4d0bb] bg-[radial-gradient(60%_80%_at_80%_40%,rgba(228,208,187,0.65),transparent_70%)]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-20">
           <div>
-            <h1 className="font-display text-5xl font-normal leading-[1.04] tracking-[-0.015em] text-[#282321] sm:text-6xl lg:text-[3.6rem]">
+            <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl lg:text-[2.9rem]">
               You don&rsquo;t have to figure out every course on your own.
             </h1>
             <div className={`mt-6 max-w-xl text-base sm:text-lg sm:leading-8 ${BODY}`}>
