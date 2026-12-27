@@ -6,7 +6,9 @@ import { chatDotTone, isStatusTone } from "@/lib/status-dot";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { useTyping } from "@/components/chat/use-typing";
 import { Icon } from "@/components/ui/icon";
 import ChatSendButton from "@/components/chat/chat-send-button";
 import SwipeReplyRow from "@/components/chat/swipe-reply-row";
@@ -196,6 +198,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   const slotsAbortRef = useRef<AbortController | null>(null);
   const stickToBottomRef = useRef(true);
   const sendingRef = useRef(false);
+  const socketRef = useRef<Socket | null>(null);
+  const { typingUserIds, notifyTyping, stopTyping, clearTyping, onTypingEvent } = useTyping({ socketRef, kind: "conversation", roomId: conversation?.id });
   // Adaptive polling state: when anything last happened in this chat, and the newest message we've seen.
   // Starts at 0 and is set once on mount (below), so Date.now() is never called during render.
   const lastActivityRef = useRef(0);
@@ -382,6 +386,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     let joined = false;
     let disposed = false;
     const socket = io({ path: "/socket.io", withCredentials: true, reconnection: true, reconnectionAttempts: Infinity });
+    socketRef.current = socket;
     const setReady = (ready: boolean) => { joined = ready; setRealtimeConversationId(ready ? conversationId : ""); };
     const join = () => {
       setReady(false);
@@ -396,6 +401,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     const onNewMessage = (message: ChatMessage) => {
       if (!message || message.conversationId !== conversationId) return;
       lastActivityRef.current = Date.now();
+      clearTyping(message.senderUserId);
       lastSeenIdRef.current = message.id;
       setMessages((current) => (current.some((item) => item.id === message.id) ? current : [...current, message].sort(byTime)));
       // Don't refetch the whole history per event; just mark the conversation read while it is visible.
@@ -419,6 +425,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
     socket.on("message:new", onNewMessage);
     socket.on("messages:read", onReadReceipt);
     socket.on("message:edited", onMessageEdited);
+    socket.on("typing", onTypingEvent);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       disposed = true;
@@ -430,10 +437,12 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       socket.off("message:new", onNewMessage);
       socket.off("messages:read", onReadReceipt);
       socket.off("message:edited", onMessageEdited);
+      socket.off("typing", onTypingEvent);
+      if (socketRef.current === socket) socketRef.current = null;
       document.removeEventListener("visibilitychange", onVisible);
       socket.disconnect();
     };
-  }, [conversation?.id, loadMessages, markRead]);
+  }, [conversation?.id, loadMessages, markRead, clearTyping, onTypingEvent]);
 
   // Keep the newest message in view when messages arrive OR the keyboard changes the viewport height.
   useEffect(() => {
@@ -617,6 +626,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
   async function sendMessage(text = draft.trim(), replyToId: string | null = replyTo?.id ?? null) {
     if (!conversation || conversation.arrangementStatus === "CANCELLED" || conversation.arrangementStatus === "COMPLETED" || conversation.messagingClosedReason === "NO_RESPONSE" || !conversation.studentMessagingEnabled || !text || sendingRef.current) return;
     sendingRef.current = true;
+    stopTyping();
     setSending(true);
     lastActivityRef.current = Date.now();
     setProblem(null);
@@ -1067,6 +1077,8 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
           )}
         </div>
 
+        {!messagingPaused && <TypingIndicator names={typingUserIds.length ? [displayName] : []} />}
+
         {/* ---------- composer ---------- */}
         <form onSubmit={handleSubmit} className="shrink-0 border-t border-[#eee5e0] bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">
           {messagingPaused ? (
@@ -1099,6 +1111,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
                   }}
                   onChange={(event) => {
                     setDraft(event.target.value);
+                    if (event.target.value.trim()) notifyTyping(); else stopTyping();
                     lastActivityRef.current = Date.now();
                     const el = event.target;
                     el.style.height = "auto";

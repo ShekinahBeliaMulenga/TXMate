@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { useTyping } from "@/components/chat/use-typing";
 import MessageEditForm from "@/components/chat/message-edit-form";
 import ChatSendButton from "@/components/chat/chat-send-button";
 import SwipeReplyRow from "@/components/chat/swipe-reply-row";
@@ -117,11 +119,15 @@ export default function GroupChatPage() {
   }, [load]);
 
   // Live updates.
+  const socketRef = useRef<Socket | null>(null);
+  const { typingUserIds, notifyTyping, stopTyping, clearTyping, onTypingEvent } = useTyping({ socketRef, kind: "group-chat", roomId: chatId });
   useEffect(() => {
     const socket = io({ path: "/socket.io", withCredentials: true, reconnection: true, reconnectionAttempts: Infinity });
+    socketRef.current = socket;
     const join = () => socket.emit("group-chat:join", { chatId }, () => undefined);
     const onMessage = (message: Message) => {
       if (!message || message.chatId !== chatId) return;
+      if (typeof message.senderUserId === "string") clearTyping(message.senderUserId);
       setMessages((current) => (current.some((item) => item.id === message.id) ? current : [...current, message].sort(byTime)));
       markRead();
     };
@@ -142,8 +148,9 @@ export default function GroupChatPage() {
     socket.on("group-message:edited", onEdited);
     socket.on("group-chat:settings", onSettings);
     socket.on("group-chat:read", onRead);
-    return () => { socket.off("connect", join); socket.off("group-message:new", onMessage); socket.off("group-message:edited", onEdited); socket.off("group-chat:settings", onSettings); socket.off("group-chat:read", onRead); socket.emit("group-chat:leave", { chatId }); socket.disconnect(); };
-  }, [chatId, markRead]);
+    socket.on("typing", onTypingEvent);
+    return () => { socket.off("typing", onTypingEvent); if (socketRef.current === socket) socketRef.current = null; socket.off("connect", join); socket.off("group-message:new", onMessage); socket.off("group-message:edited", onEdited); socket.off("group-chat:settings", onSettings); socket.off("group-chat:read", onRead); socket.emit("group-chat:leave", { chatId }); socket.disconnect(); };
+  }, [chatId, markRead, clearTyping, onTypingEvent]);
 
   const lastId = messages[messages.length - 1]?.id;
   useEffect(() => {
@@ -214,6 +221,7 @@ export default function GroupChatPage() {
   async function send() {
     const body = draft.trim();
     if (!body || sending || !canWrite) return;
+    stopTyping();
     setSending(true); setSendError("");
     try {
       const response = await fetch(`/api/student/group-chats/${encodeURIComponent(chatId)}/messages`, {
@@ -237,6 +245,7 @@ export default function GroupChatPage() {
   const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const element = event.target;
     setDraft(element.value);
+    if (element.value.trim()) notifyTyping(); else stopTyping();
     setMention(activeMentionQuery(element.value, element.selectionStart ?? element.value.length));
     element.style.height = "auto";
     element.style.height = `${Math.min(element.scrollHeight, 128)}px`;
@@ -427,6 +436,8 @@ export default function GroupChatPage() {
             <div ref={endRef} />
           </div>
         </div>
+
+        {!blockedNote && <TypingIndicator names={typingUserIds.map(nameOf)} />}
 
         {/* ---------- composer ---------- */}
         <form onSubmit={onSubmit} className="shrink-0 border-t border-[#eee5e0] bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-3 sm:pt-3">

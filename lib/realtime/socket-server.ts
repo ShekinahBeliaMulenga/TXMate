@@ -180,6 +180,28 @@ export function attachSocketServer(httpServer: HttpServer) {
       if (isPlainObject(payload) && typeof payload.chatId === "string" && payload.chatId.length <= 100) void socket.leave(groupChatRoom(payload.chatId));
     });
 
+    /**
+     * "Someone is typing" signal. Nothing is stored. It is passed only to the other members of a room this socket has
+     * already joined (which is the permission check), carries the server's own idea of who is typing rather than a
+     * name the client claims, and a burst of "typing" signals from one socket is dropped to about one a second.
+     */
+    socket.on("typing", (payload: unknown) => {
+      if (!isPlainObject(payload) || typeof payload.id !== "string" || payload.id.length > 100 || typeof payload.typing !== "boolean") return;
+      const kind = payload.kind;
+      if (kind !== "conversation" && kind !== "group-chat") return;
+      const room = kind === "conversation" ? conversationRoom(payload.id) : groupChatRoom(payload.id);
+      if (!socket.rooms.has(room)) return;
+      const now = Date.now();
+      const last = typeof socket.data.typingAt === "number" ? socket.data.typingAt : 0;
+      if (payload.typing) {
+        if (now - last < 1000) return;
+        socket.data.typingAt = now;
+      } else {
+        socket.data.typingAt = 0;
+      }
+      socket.to(room).emit("typing", { kind, id: payload.id, userId: socket.data.userId, typing: payload.typing });
+    });
+
     socket.on("conversation:leave", (payload: unknown) => {
       if (
         isPlainObject(payload) &&
