@@ -569,7 +569,7 @@ export function LiveMateCard({ mate }: { mate: MateData }) {
     t = setTimeout(() => next(1), wait[0]);
     return () => clearTimeout(t);
   }, [seen]);
-  const chip = "absolute z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#282321] shadow-[0_14px_30px_-14px_rgba(125,31,42,0.5)] ring-1 ring-[#ecd9a8]";
+  const chip = "absolute z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#282321] shadow-[0_14px_30px_-14px_rgba(125,31,42,0.5)] ring-1 ring-[#e4d0bb]";
   return (
     <div ref={ref} className="relative">
       <span className={`${chip} bob -right-3 -top-4`}>
@@ -726,7 +726,7 @@ export function Journey() {
       <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
         <div className="relative">
           <span aria-hidden="true" className="halo !border-[#7d1f2a]/30" />
-          <span className="bob relative flex h-24 w-24 items-center justify-center rounded-full bg-white p-3.5 shadow-[0_0_0_3px_#ecd9a8,0_18px_40px_-18px_rgba(125,31,42,0.35)]">
+          <span className="bob relative flex h-24 w-24 items-center justify-center rounded-full bg-white p-3.5 shadow-[0_0_0_3px_#e4d0bb,0_18px_40px_-18px_rgba(125,31,42,0.35)]">
             <SheksMark />
           </span>
         </div>

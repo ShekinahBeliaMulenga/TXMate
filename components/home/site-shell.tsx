@@ -17,11 +17,11 @@ const FOOTER_LINKS = [
 /** The frame every public page shares: the header, a cream page, and a short footer. */
 export default function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fbf3e3] text-[#282321]">
+    <div className="min-h-screen overflow-x-hidden bg-[#f5efe4] text-[#282321]">
       <style>{STYLES}</style>
       <HomeNav />
       <main>{children}</main>
-      <footer className="border-t border-[#ecd9a8]">
+      <footer className="border-t border-[#e4d0bb]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between">
           <Link href="/" className="inline-flex items-center gap-2.5 font-display text-[1.6rem] font-normal leading-none text-[#282321]">
             <Image src="/icons/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8" />
@@ -37,7 +37,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             </ul>
           </nav>
         </div>
-        <div className="border-t border-[#ecd9a8]">
+        <div className="border-t border-[#e4d0bb]">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-4 text-xs text-[#6d6260]">
             <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate. Made by Shekinah B. Mulenga.</span>
           </div>

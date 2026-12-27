@@ -64,7 +64,7 @@ export default function HomeNav() {
   }, []);
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#ecd9a8]/70 bg-[#fbf3e3]/90 backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#e4d0bb]/70 bg-[#f5efe4]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
         <Link href="/" onClick={close} className={`rounded font-display text-[1.65rem] font-normal leading-none ${FOCUS}`}>TX<span className="text-[#7d1f2a]">Mate</span></Link>
 
@@ -105,9 +105,9 @@ export default function HomeNav() {
       {/* Mobile menu. It floats over the page below the bar instead of pushing the page down: a tall header would shift
           every section when the menu closes after a tap, and the link would land in the wrong place.
           `inert` keeps its links out of the tab order and away from screen readers while it is closed. */}
-      <div id="home-menu" inert={!open} className={`absolute inset-x-0 top-full grid bg-[#fbf3e3] shadow-lg shadow-black/5 transition-[grid-template-rows] duration-200 lg:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+      <div id="home-menu" inert={!open} className={`absolute inset-x-0 top-full grid bg-[#f5efe4] shadow-lg shadow-black/5 transition-[grid-template-rows] duration-200 lg:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
         <div className="overflow-hidden">
-          <nav aria-label="Menu" className="border-t border-[#ecd9a8]/70 px-5 pb-5 pt-2">
+          <nav aria-label="Menu" className="border-t border-[#e4d0bb]/70 px-5 pb-5 pt-2">
             <ul>
               {SITE_LINKS.map((l) => {
                 const current = pathname === l.href;
@@ -117,7 +117,7 @@ export default function HomeNav() {
                       href={l.href}
                       onClick={close}
                       aria-current={current ? "page" : undefined}
-                      className={`flex min-h-12 items-center border-b border-[#ecd9a8]/70 text-base font-semibold ${FOCUS} ${current ? "text-[#7d1f2a]" : "text-[#282321]"}`}
+                      className={`flex min-h-12 items-center border-b border-[#e4d0bb]/70 text-base font-semibold ${FOCUS} ${current ? "text-[#7d1f2a]" : "text-[#282321]"}`}
                     >
                       {l.label}
                     </Link>

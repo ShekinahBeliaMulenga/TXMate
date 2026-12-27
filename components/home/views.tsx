@@ -7,16 +7,16 @@ import {
   NormalCurve, Network, OFFERED, Reveal, Tick, stroke,
 } from "@/components/home/blocks";
 
-const PRIMARY = "inline-flex items-center rounded-full bg-[#7d1f2a] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf3e3]";
+const PRIMARY = "inline-flex items-center rounded-full bg-[#7d1f2a] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe4]";
 const TEXT_LINK = "rounded-full px-4 py-3 text-sm font-semibold text-[#7d1f2a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
-const PANEL = "rounded-2xl bg-white p-5 shadow-[0_24px_50px_-34px_rgba(125,31,42,0.4)] ring-1 ring-[#ecd9a8] sm:p-6";
+const PANEL = "rounded-2xl bg-white p-5 shadow-[0_24px_50px_-34px_rgba(125,31,42,0.4)] ring-1 ring-[#e4d0bb] sm:p-6";
 const H2 = "font-heading text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#282321] sm:text-4xl";
 const BODY = "space-y-4 text-base leading-7 text-[#5c4a3d]";
 
 /** The top of every page: a heading, one short paragraph and an optional action. Every page starts the same way. */
 function PageHeader({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <header className="border-b border-[#ecd9a8]">
+    <header className="border-b border-[#e4d0bb] bg-[radial-gradient(50%_120%_at_85%_0%,rgba(228,208,187,0.55),transparent_70%)]">
       <div className="mx-auto max-w-6xl px-5 pb-12 pt-14 lg:pb-14 lg:pt-20">
         <h1 className="max-w-3xl font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl">{title}</h1>
         <div className="mt-5 max-w-2xl text-base leading-7 text-[#5c4a3d] sm:text-lg sm:leading-8">{children}</div>
@@ -29,7 +29,7 @@ function PageHeader({ title, children, action }: { title: string; children: Reac
 /** One band of a page. Alternate bands sit on a lighter cream so a long page reads in clear parts. */
 function Band({ children, tint = false }: { children: ReactNode; tint?: boolean }) {
   return (
-    <section className={tint ? "border-y border-[#ecd9a8] bg-[#fffaf0]" : ""}>
+    <section className={tint ? "border-y border-[#e4d0bb] bg-[#faf6ee]" : ""}>
       <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">{children}</div>
     </section>
   );
@@ -37,7 +37,7 @@ function Band({ children, tint = false }: { children: ReactNode; tint?: boolean 
 
 function ClosingCta({ title, button, href = "/register" }: { title: string; button: string; href?: string }) {
   return (
-    <section className="border-t border-[#ecd9a8]">
+    <section className="border-t border-[#e4d0bb]">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-14 sm:flex-row sm:items-center">
         <p className="max-w-xl font-heading text-2xl font-bold leading-snug tracking-[-0.01em] text-[#282321]">{title}</p>
         <Link href={href} className={PRIMARY}>{button}</Link>
@@ -58,7 +58,7 @@ const EXPLORE = [
 export function HomeView() {
   return (
     <>
-      <section className="border-b border-[#ecd9a8]">
+      <section className="border-b border-[#e4d0bb] bg-[radial-gradient(60%_80%_at_80%_40%,rgba(228,208,187,0.65),transparent_70%)]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pb-20 lg:pt-20">
           <div>
             <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl lg:text-[3.25rem]">
@@ -81,11 +81,11 @@ export function HomeView() {
 
       <Band>
         <h2 className={H2}>Find your way around</h2>
-        <ul className="mt-8 divide-y divide-[#ecd9a8] border-y border-[#ecd9a8]">
+        <ul className="mt-8 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
           {EXPLORE.map(([href, icon, label, text]) => (
             <li key={href}>
               <Link href={href} className="group flex items-center gap-4 py-5 focus:outline-none focus-visible:bg-white/60">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#ecd9a8]">
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb]">
                   <svg viewBox="0 0 24 24" className="h-5 w-5" {...stroke}><path d={ICON[icon]} /></svg>
                 </span>
                 <span className="min-w-0 flex-1">
@@ -260,7 +260,7 @@ export function BecomeView() {
               <ul className="mt-7 space-y-3.5">
                 {BENEFITS.map(([icon, text]) => (
                   <li key={text} className="flex items-center gap-3 text-sm font-medium text-[#282321]">
-                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#ecd9a8]">
+                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb]">
                       <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" {...stroke}><path d={icon} /></svg>
                     </span>
                     {text}
@@ -307,7 +307,7 @@ const REACH: { label: string; text: string; href: string; icon: keyof typeof ICO
 function LinkRow({ href, icon, label, text, external }: { href: string; icon: keyof typeof ICON; label: string; text?: string; external?: boolean }) {
   const inner = (
     <>
-      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#ecd9a8]">
+      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb]">
         <svg viewBox="0 0 24 24" className="h-5 w-5" {...stroke}><path d={ICON[icon]} /></svg>
       </span>
       <span className="min-w-0 flex-1">
@@ -331,7 +331,7 @@ export function ContactView() {
         <div className="grid gap-14 lg:grid-cols-2">
           <div>
             <h2 className="font-heading text-2xl font-bold tracking-[-0.01em] text-[#282321]">Get in touch</h2>
-            <ul className="mt-5 divide-y divide-[#ecd9a8] border-y border-[#ecd9a8]">
+            <ul className="mt-5 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
               {REACH.map((l) => <li key={l.label}><LinkRow {...l} /></li>)}
             </ul>
             <p className="mt-5 text-sm text-[#6d6260]">Signed in and need help with a session? Ask Sheks inside the app first. It answers most questions straight away.</p>
@@ -339,7 +339,7 @@ export function ContactView() {
           <div>
             <h2 className="font-heading text-2xl font-bold tracking-[-0.01em] text-[#282321]">About the developer</h2>
             <p className="mt-3 max-w-md text-sm leading-6 text-[#5c4a3d]">TXMate is built by Shekinah B. Mulenga, a computer scientist in Zambia.</p>
-            <ul className="mt-5 divide-y divide-[#ecd9a8] border-y border-[#ecd9a8]">
+            <ul className="mt-5 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
               {MAKER_LINKS.filter((l) => ["portfolio", "study", "code", "cv"].includes(l.icon)).map((l) => (
                 <li key={l.label}><LinkRow href={l.href} icon={l.icon} label={l.label} external={l.external} /></li>
               ))}
