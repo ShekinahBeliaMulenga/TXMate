@@ -81,19 +81,22 @@ export default function HomeNav() {
           <Link href="/register" className={`rounded-full bg-[#7d1f2a] px-5 py-2 text-white shadow-sm transition hover:bg-[#681923] ${FOCUS}`}>Get started</Link>
         </div>
 
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="home-menu"
-          aria-label={open ? "Close menu" : "Open menu"}
-          className={`flex h-10 w-10 items-center justify-center rounded-full text-[#282321] transition hover:bg-[#7d1f2a]/5 lg:hidden ${FOCUS}`}
-        >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-          </svg>
-        </button>
+        <div className="flex items-center gap-1 lg:hidden">
+          <InstallAppPrompt variant="button" />
+          <button
+            ref={buttonRef}
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="home-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className={`flex h-10 w-10 items-center justify-center rounded-full text-[#282321] transition hover:bg-[#7d1f2a]/5 lg:hidden ${FOCUS}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu. It floats over the page below the bar instead of pushing the page down.
