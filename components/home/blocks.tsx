@@ -572,6 +572,8 @@ export function LiveMateCard({ mate }: { mate: MateData }) {
   const chip = "absolute z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#282321] shadow-[0_14px_30px_-14px_rgba(125,31,42,0.5)] ring-1 ring-[#e4d0bb]";
   return (
     <div ref={ref} className="relative">
+      <span aria-hidden="true" className="absolute inset-x-3 -bottom-3 top-3 -rotate-[3deg] rounded-2xl bg-white/70 ring-1 ring-[#e4d0bb]" />
+      <span aria-hidden="true" className="absolute inset-x-5 -bottom-6 top-6 rotate-[2.5deg] rounded-2xl bg-white/40 ring-1 ring-[#e4d0bb]/80" />
       <span className={`${chip} bob -right-3 -top-4`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-emerald-700" {...stroke}><path d="M12 3 5 6v5.500c0 4.200 2.900 7.600 7 9.500 4.100-1.900 7-5.300 7-9.500V6zM9 12l2.200 2.200L15.500 10" /></svg>
         Verified student
