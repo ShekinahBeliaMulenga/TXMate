@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,7 +67,7 @@ export default function HomeNav() {
   return (
     <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#e4d0bb]/70 bg-[#f5efe4]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
-        <Link href="/" onClick={close} className={`rounded font-display text-[1.65rem] font-normal leading-none ${FOCUS}`}>TX<span className="text-[#7d1f2a]">Mate</span></Link>
+        <Link href="/" onClick={close} className={`inline-flex items-center gap-2 rounded font-display text-[1.65rem] font-normal leading-none ${FOCUS}`}><Image src="/icons/logo-mark.png" alt="" width={36} height={31} className="h-8 w-auto" priority /><span>TX<span className="text-[#7d1f2a]">Mate</span></span></Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {SITE_LINKS.map((l) => {

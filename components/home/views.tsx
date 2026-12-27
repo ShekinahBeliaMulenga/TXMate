@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   BENEFITS, CodeWindow, FEATURES, GapChart, GroupChat, HOME_MATE, ICON, Journey, Ledger, LiveMateCard, MAKER_LINKS,
-  NormalCurve, Network, OFFERED, Reveal, Tick, stroke,
+  NormalCurve, Network, OFFERED, Reveal, Tick, TXDT_URL, stroke,
 } from "@/components/home/blocks";
 
 const PRIMARY = "inline-flex items-center rounded-full bg-[#7d1f2a] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#7d1f2a]/20 transition hover:-translate-y-0.5 hover:bg-[#681923] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe4]";
@@ -59,9 +59,9 @@ export function HomeView() {
   return (
     <>
       <section className="border-b border-[#e4d0bb] bg-[radial-gradient(60%_80%_at_80%_40%,rgba(228,208,187,0.65),transparent_70%)]">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pb-20 lg:pt-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-20">
           <div>
-            <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl lg:text-[3.25rem]">
+            <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#282321] sm:text-5xl lg:text-[2.9rem]">
               You don&rsquo;t have to figure out every course on your own.
             </h1>
             <div className={`mt-6 max-w-xl text-base sm:text-lg sm:leading-8 ${BODY}`}>
@@ -74,7 +74,7 @@ export function HomeView() {
             </div>
           </div>
           <Reveal delay={120}>
-            <div className="mx-auto w-full max-w-[22rem] lg:[zoom:1.4]"><LiveMateCard mate={HOME_MATE} /></div>
+            <div className="mx-auto w-full max-w-[30rem] lg:[zoom:1.15]"><LiveMateCard mate={HOME_MATE} /></div>
           </Reveal>
         </div>
       </section>
@@ -170,7 +170,7 @@ export function AboutView() {
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <div className="mx-auto w-full max-w-[22rem] lg:[zoom:1.25]"><LiveMateCard mate={HOME_MATE} /></div>
+            <div className="mx-auto w-full max-w-[30rem] lg:[zoom:1.1]"><LiveMateCard mate={HOME_MATE} /></div>
           </Reveal>
         </div>
       </Band>
@@ -216,7 +216,7 @@ export function CoursesView() {
 export function SessionsView() {
   return (
     <>
-      <PageHeader title="From your request to your attendance record">
+      <PageHeader title="Sessions">
         <p>Find an approved Academic Mate for your course, explain what you need help with, and agree on a suitable learning arrangement, whether it is a one-time session or ongoing support. TXMate helps you keep track of your sessions and attendance.</p>
       </PageHeader>
       <Band><Journey /></Band>
@@ -337,9 +337,10 @@ export function ContactView() {
             <p className="mt-5 text-sm text-[#6d6260]">Signed in and need help with a session? Ask Sheks inside the app first. It answers most questions straight away.</p>
           </div>
           <div>
-            <h2 className="font-heading text-2xl font-bold tracking-[-0.01em] text-[#282321]">About the developer</h2>
-            <p className="mt-3 max-w-md text-sm leading-6 text-[#5c4a3d]">TXMate is built by Shekinah B. Mulenga, a computer scientist in Zambia.</p>
+            <h2 className="font-heading text-2xl font-bold tracking-[-0.01em] text-[#282321]">TX Digital Technologies</h2>
+            <p className="mt-3 max-w-md text-sm leading-6 text-[#5c4a3d]">TXMate is a product of TX Digital Technologies, a technology services company in Zambia.</p>
             <ul className="mt-5 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
+              <li><LinkRow href={TXDT_URL} icon="company" label="TX Digital Technologies" text="Visit the company website" external /></li>
               {MAKER_LINKS.filter((l) => ["portfolio", "study", "code", "cv"].includes(l.icon)).map((l) => (
                 <li key={l.label}><LinkRow href={l.href} icon={l.icon} label={l.label} external={l.external} /></li>
               ))}

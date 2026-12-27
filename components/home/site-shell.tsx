@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import HomeNav from "@/components/home-nav";
-import { STYLES } from "@/components/home/blocks";
+import { STYLES, TXDT_URL } from "@/components/home/blocks";
 
 const FOOTER_LINKS = [
   { href: "/about", label: "About" },
@@ -39,7 +39,11 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         </div>
         <div className="border-t border-[#e4d0bb]">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-4 text-xs text-[#6d6260]">
-            <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate. Made by Shekinah B. Mulenga.</span>
+            <span suppressHydrationWarning>© {new Date().getFullYear()} TXMate</span>
+            <a href={TXDT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded font-medium text-[#5c4a3d] transition hover:text-[#7d1f2a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
+              <Image src="/icons/tx-digital-logo.png" alt="" width={86} height={160} className="h-6 w-auto" />
+              A product of TX Digital Technologies
+            </a>
           </div>
         </div>
       </footer>

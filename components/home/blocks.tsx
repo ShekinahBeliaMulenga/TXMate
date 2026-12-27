@@ -576,7 +576,7 @@ export function LiveMateCard({ mate }: { mate: MateData }) {
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-emerald-700" {...stroke}><path d="M12 3 5 6v5.500c0 4.200 2.900 7.600 7 9.500 4.100-1.900 7-5.300 7-9.500V6zM9 12l2.200 2.200L15.500 10" /></svg>
         Verified student
       </span>
-      <Tilt><MateCard mate={mate} sent={phase >= 2} pressed={phase === 1} /></Tilt>
+      <div className="flipin"><div className="sway"><Tilt><MateCard mate={mate} sent={phase >= 2} pressed={phase === 1} /></Tilt></div></div>
       <span aria-hidden={phase < 3} className={`${chip} -bottom-5 -left-3 transition-all duration-500 ${phase >= 3 ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-[#7d1f2a]" {...stroke}><rect x="3.500" y="5" width="17" height="15" rx="2" /><path d="M3.500 10h17M8 3v4M16 3v4" /></svg>
         Session set for Saturday, 10:00
@@ -796,6 +796,7 @@ export const ICON = {
   login: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l4 4-4 4M14 12H3",
   signup: "M15 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6",
   mate: "M12 5 2.5 9.5 12 14l9.5-4.5zM6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5M21.5 9.5V14",
+  company: "M4 21V5l8-2v18M12 9h8v12M3 21h18M7.500 9h1M7.500 13h1M7.500 17h1",
   portfolio: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z",
   study: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",
   code: "M8 8 4 12l4 4M16 8l4 4-4 4M13.5 5l-3 14",
@@ -807,6 +808,7 @@ export const ICON = {
 
 export type FooterLink = { label: string; href: string; icon: keyof typeof ICON; external?: boolean };
 
+export const TXDT_URL = "https://tx-digital-tech.netlify.app/";
 export const CREATOR = "https://shekinahbmulenga-portfolio.netlify.app";
 export const MAKER_LINKS: FooterLink[] = [
   { label: "Portfolio", href: CREATOR, icon: "portfolio", external: true },
@@ -863,6 +865,11 @@ export const STYLES = `
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
   @keyframes avail{0%{box-shadow:0 0 0 0 rgba(245,179,36,.55)}100%{box-shadow:0 0 0 7px rgba(245,179,36,0)}}
   .bob{animation:bob 4.2s ease-in-out infinite}
+  .flipin{perspective:1200px}
+  .flipin>.sway{transform-style:preserve-3d;animation:flipin .9s cubic-bezier(.2,.8,.2,1) both,sway 8s ease-in-out 1s infinite}
+  .flipin:hover>.sway{animation-play-state:running,paused}
+  @keyframes flipin{from{opacity:0;transform:rotateY(-38deg) translateY(18px)}to{opacity:1;transform:rotateY(0)}}
+  @keyframes sway{0%,100%{transform:rotateY(0) rotateX(0)}25%{transform:rotateY(-8deg) rotateX(1.5deg)}75%{transform:rotateY(8deg) rotateX(-1.5deg)}}
   .mcard .st,.jst{opacity:0;animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 110ms + 200ms)}
   .mcard .st{animation-delay:calc(var(--i) * 90ms + 350ms)}
   .shine{position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(245,179,36,.16),transparent);animation:shine 6s ease-in-out infinite;pointer-events:none}
