@@ -2,40 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import InstallAppPrompt from "@/components/install-app-prompt";
-import { ICON } from "@/components/home/blocks";
 
 /** The public pages. Each link opens its own page, and the link for the page you are on is marked. */
 export const SITE_LINKS = [
-  { href: "/", label: "Home", icon: null },
-  { href: "/about", label: "About", icon: "about" },
-  { href: "/sessions", label: "Sessions", icon: "sessions" },
-  { href: "/become-an-academic-mate", label: "Become a Mate", icon: "mate" },
-  { href: "/contact", label: "Contact", icon: "email" },
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About" },
+  { href: "/sessions", label: "Sessions" },
+  { href: "/become-an-academic-mate", label: "Become a Mate" },
+  { href: "/contact", label: "Contact" },
 ] as const;
 
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40";
 
-function NavIcon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
 /**
  * The public site header. On a wide screen it shows the page links as words, with Log in and Get started. On a phone
- * the same pages are icons beside the name, so the bar stays one row and nothing hides behind a menu button.
+ * a single menu button opens the same pages, Log in and Get started.
  */
 export default function HomeNav() {
   const pathname = usePathname();
-  const iconLinks = SITE_LINKS.filter((l) => l.icon);
+  const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+
+  // While the menu is open: Escape closes it (focus returns to the button) and so does a tap outside the header.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  // Widening the window past the breakpoint shows the full links, so a menu left open would be stale.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => { if (mq.matches) setOpen(false); };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e4d0bb]/70 bg-[#f5efe4]/90 backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-30 border-b border-[#e4d0bb]/70 bg-[#f5efe4]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5 lg:py-3">
-        <Link href="/" className={`rounded px-1 font-display text-[1.65rem] font-normal leading-none ${FOCUS}`}>TX<span className="text-[#7d1f2a]">Mate</span></Link>
+        <Link href="/" onClick={close} className={`rounded px-1 font-display text-[1.65rem] font-normal leading-none ${FOCUS}`}>TX<span className="text-[#7d1f2a]">Mate</span></Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {SITE_LINKS.map((l) => {
@@ -59,37 +81,49 @@ export default function HomeNav() {
           <Link href="/register" className={`rounded-full bg-[#7d1f2a] px-5 py-2 text-white shadow-sm transition hover:bg-[#681923] ${FOCUS}`}>Get started</Link>
         </div>
 
-        <nav aria-label="Main" className="flex items-center lg:hidden">
-          <ul className="flex items-center">
-            {iconLinks.map((l) => {
-              const current = pathname === l.href;
-              return (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    aria-label={l.label}
-                    title={l.label}
-                    aria-current={current ? "page" : undefined}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${FOCUS} ${current ? "bg-[#7d1f2a]/10 text-[#7d1f2a]" : "text-[#4b423e] active:bg-[#7d1f2a]/5"}`}
-                  >
-                    <NavIcon d={ICON[l.icon as keyof typeof ICON]} />
-                  </Link>
-                </li>
-              );
-            })}
-            <li>
-              <Link
-                href="/login"
-                aria-label="Log in"
-                title="Log in"
-                aria-current={pathname === "/login" ? "page" : undefined}
-                className={`ml-1 flex h-10 w-10 items-center justify-center rounded-full bg-[#7d1f2a] text-white ${FOCUS}`}
-              >
-                <NavIcon d={ICON.login} />
-              </Link>
-            </li>
-          </ul>
-        </nav>
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="home-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          className={`flex h-10 w-10 items-center justify-center rounded-full text-[#282321] transition hover:bg-[#7d1f2a]/5 lg:hidden ${FOCUS}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+      </div>
+
+      {/* Mobile menu. It floats over the page below the bar instead of pushing the page down.
+          `inert` keeps its links out of the tab order and away from screen readers while it is closed. */}
+      <div id="home-menu" inert={!open} className={`absolute inset-x-0 top-full grid bg-[#f5efe4] shadow-lg shadow-black/5 transition-[grid-template-rows] duration-200 lg:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">
+          <nav aria-label="Menu" className="border-t border-[#e4d0bb]/70 px-5 pb-5 pt-2">
+            <ul>
+              {SITE_LINKS.map((l) => {
+                const current = pathname === l.href;
+                return (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      onClick={close}
+                      aria-current={current ? "page" : undefined}
+                      className={`flex min-h-12 items-center border-b border-[#e4d0bb]/70 text-base font-semibold ${FOCUS} ${current ? "text-[#7d1f2a]" : "text-[#282321]"}`}
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4 grid grid-cols-2 gap-3 text-base font-semibold">
+              <Link href="/login" onClick={close} className={`flex min-h-12 items-center justify-center rounded-full border border-[#7d1f2a]/25 text-[#7d1f2a] ${FOCUS}`}>Log in</Link>
+              <Link href="/register" onClick={close} className={`flex min-h-12 items-center justify-center rounded-full bg-[#7d1f2a] text-white ${FOCUS}`}>Get started</Link>
+            </div>
+          </nav>
+        </div>
       </div>
     </header>
   );
