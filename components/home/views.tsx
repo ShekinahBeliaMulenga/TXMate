@@ -69,8 +69,8 @@ export function HomeView() {
               You don&rsquo;t have to figure out every course on your own.
             </h1>
             <div className={`mt-6 max-w-xl text-base sm:text-lg sm:leading-8 ${BODY}`}>
-              <p>University can be challenging, especially when difficult concepts, demanding assignments and approaching assessments start piling up. Sometimes, all you need is someone who has already been through the course to help you understand it.</p>
-              <p>TXMate connects you with verified Academic Mates who have successfully completed the courses you&apos;re currently taking, giving you access to relevant academic support from students who understand what those courses demand.</p>
+              <p>University gets challenging when difficult concepts, demanding assignments and approaching assessments pile up. Sometimes all you need is someone who has already been through the course.</p>
+              <p>TXMate connects you with verified Academic Mates who have successfully completed the courses you&apos;re taking, so you get academic support from students who understand what those courses demand.</p>
             </div>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/register" className={PRIMARY}>Find My Academic Mate</Link>
@@ -105,7 +105,7 @@ export function HomeView() {
 
       <Band>
         <h2 className={H2}>Support across your core courses</h2>
-        <p className={`mt-4 max-w-2xl ${BODY}`}>Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
+        <p className={`mt-4 max-w-2xl ${BODY}`}>Find an Academic Mate with experience in the course you&apos;re taking, from programming and statistics to accounting and computer networks.</p>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {SUBJECTS.map(([title, text, visual], i) => (
             <Reveal key={title} delay={(i % 2) * 120}>
@@ -138,8 +138,8 @@ export function AboutView() {
           <div>
             <h2 className={H2}>Your question gets buried before anyone answers it.</h2>
             <div className={`mt-6 max-w-xl ${BODY}`}>
-              <p>You open your class WhatsApp group to ask about a topic you have been struggling with. Before anyone responds, the conversation is already filled with assignment updates, lecture notes, unrelated questions and messages about other things.</p>
-              <p>Your question gets pushed further up the conversation. The explanation you need never comes, and you are still trying to figure things out on your own.</p>
+              <p>You ask about a topic you are struggling with in your class WhatsApp group. Before anyone responds, it fills with assignment updates, lecture notes and unrelated messages.</p>
+              <p>Your question is pushed up the conversation, the explanation never comes, and you are left figuring it out on your own.</p>
             </div>
           </div>
           <Reveal><GroupChat /></Reveal>
@@ -152,8 +152,8 @@ export function AboutView() {
             <div>
               <h2 className={H2}>One misunderstood topic can make the next one even harder.</h2>
               <div className={`mt-5 max-w-lg ${BODY}`}>
-                <p>University courses are structured to build on previously taught concepts. When you struggle to understand one topic, the next topic may become even more difficult to follow.</p>
-                <p>What begins as a small gap in understanding can gradually affect your confidence, preparation and performance as the semester progresses.</p>
+                <p>University courses build on previously taught concepts. When you struggle with one topic, the next becomes even more difficult to follow.</p>
+                <p>A small gap in understanding can gradually affect your confidence, preparation and performance.</p>
               </div>
               <ul className="mt-8 space-y-5">
                 {[
@@ -179,9 +179,8 @@ export function AboutView() {
             <div>
               <h2 className={H2}>Find someone who has already completed the course.</h2>
               <div className={`mt-5 max-w-lg ${BODY}`}>
-                <p>TXMate makes it easier to find verified students from your university who have successfully completed the courses you are currently taking. Unlike a general tutoring advert, every Academic Mate is verified and listed course by course.</p>
-                <p>Whether you need help understanding difficult concepts, working through challenging topics or preparing for an assessment, you can connect with an Academic Mate who has relevant experience with your course.</p>
-                <p>Find someone who knows the course, discuss what you need help with, arrange a session and work towards understanding it better.</p>
+                <p>TXMate helps you find verified students from your university who have successfully completed the courses you are taking. Every Academic Mate is verified and listed course by course.</p>
+                <p>Whether you need help with difficult concepts, challenging topics or preparing for an assessment, connect with an Academic Mate who knows your course, arrange a session and work towards understanding it better.</p>
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/register" className={PRIMARY}>Find an Academic Mate</Link>
@@ -205,7 +204,7 @@ export function SessionsView() {
   return (
     <>
       <PageHeader title="Sessions">
-        <p>Find an approved Academic Mate for your course, explain what you need help with, and agree on a suitable learning arrangement, whether it is a one-time session or ongoing support. TXMate helps you keep track of your sessions and attendance.</p>
+        <p>Find an approved Academic Mate for your course, explain what you need help with, and agree on a learning arrangement, one-time or ongoing. TXMate keeps track of your sessions and attendance.</p>
       </PageHeader>
       <Band><Journey /></Band>
       <Band tint>
@@ -235,15 +234,14 @@ export function BecomeView() {
   return (
     <>
       <PageHeader title="You've completed the course. Now help someone else understand it.">
-        <p>Remember the courses you once struggled to understand? There are students taking those same courses today who could benefit from what you have learned.</p>
+        <p>Students are taking the courses you once struggled to understand today, and they could benefit from what you have learned.</p>
       </PageHeader>
       <Band>
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div>
               <div className={`max-w-xl ${BODY}`}>
-                <p>If you have successfully completed a course, you can join TXMate as an Academic Mate, list the courses you can assist with and connect with students looking for academic support.</p>
-                <p>Share your knowledge, help others make academic progress and earn from the sessions you provide.</p>
+                <p>If you have successfully completed a course, join TXMate as an Academic Mate, list the courses you can assist with, help students make academic progress and earn from the sessions you provide.</p>
               </div>
               <ul className="mt-7 space-y-3.5">
                 {BENEFITS.map(([icon, text]) => (
