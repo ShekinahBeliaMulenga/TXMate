@@ -8,7 +8,6 @@ import { STYLES, TXDT_URL } from "@/components/home/blocks";
 
 const FOOTER_LINKS = [
   { href: "/about", label: "About" },
-  { href: "/courses", label: "Courses" },
   { href: "/sessions", label: "Sessions" },
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },

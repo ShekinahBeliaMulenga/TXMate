@@ -40,7 +40,7 @@ function ClosingCta({ title, button, href = "/register" }: { title: string; butt
     <section className="border-t border-[#e4d0bb]">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-14 sm:flex-row sm:items-center">
         <p className="max-w-xl font-heading text-2xl font-bold leading-snug tracking-[-0.01em] text-[#282321]">{title}</p>
-        <Link href={href} className={PRIMARY}>{button}</Link>
+        <Link href={href} className={`shrink-0 whitespace-nowrap ${PRIMARY}`}>{button}</Link>
       </div>
     </section>
   );
@@ -48,41 +48,17 @@ function ClosingCta({ title, button, href = "/register" }: { title: string; butt
 
 /* ---------- Home ---------- */
 
-const EXPLORE = [
-  ["/about", "about", "About", "Why questions go unanswered, and what TXMate changes."],
-  ["/courses", "courses", "Courses", "The kind of help available, from programming to accounting."],
-  ["/sessions", "sessions", "Sessions", "From finding an Academic Mate to your attendance record."],
-  ["/become-an-academic-mate", "mate", "Become an Academic Mate", "Completed a course? Help others with it and earn."],
-  ["/contact", "email", "Contact", "Reach the developer by email, WhatsApp or LinkedIn."],
-] as const;
+const SUBJECTS: [string, string, ReactNode][] = [
+  ["Programming", "Get guidance on code, algorithms and projects.", <CodeWindow key="p" code={"def mean(xs):\n  return sum(xs) / len(xs)\n\ngrades = [72, 85, 91, 68]\nprint(mean(grades))"} output="79.0" />],
+  ["Statistics", "Z-scores, the normal distribution and probability.", <NormalCurve key="s" />],
+  ["Accounting", "Journals, ledgers and trial balances.", <Ledger key="a" />],
+  ["Networks", "Topologies, protocols and data transmission.", <Network key="n" className="mx-auto h-44 w-full" />],
+];
 
-/** The same pages as icons, for phones, where the menu is hidden behind a button. */
-const SHORTCUTS = [
-  ["/about", "about", "About"],
-  ["/courses", "courses", "Courses"],
-  ["/sessions", "sessions", "Sessions"],
-  ["/become-an-academic-mate", "mate", "Become a Mate"],
-  ["/contact", "email", "Contact"],
-] as const;
 
 export function HomeView() {
   return (
     <>
-      <nav aria-label="Pages" className="border-b border-[#e4d0bb] lg:hidden">
-        <ul className="mx-auto grid max-w-6xl grid-cols-5 gap-1 px-3 py-3">
-          {SHORTCUTS.map(([href, icon, label]) => (
-            <li key={href}>
-              <Link href={href} className="group flex flex-col items-center gap-1.5 rounded-xl px-1 py-1.5 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
-                <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb] transition group-active:scale-95">
-                  <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" {...stroke}><path d={ICON[icon]} /></svg>
-                </span>
-                <span className="text-[11px] font-semibold leading-tight text-[#282321]">{label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
       <section className="border-b border-[#e4d0bb] bg-[radial-gradient(60%_80%_at_80%_40%,rgba(228,208,187,0.65),transparent_70%)]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:pb-20 lg:pt-20">
           <div>
@@ -104,25 +80,21 @@ export function HomeView() {
         </div>
       </section>
 
-      <div className="hidden lg:block"><Band>
-        <h2 className={H2}>Find your way around</h2>
-        <ul className="mt-8 divide-y divide-[#e4d0bb] border-y border-[#e4d0bb]">
-          {EXPLORE.map(([href, icon, label, text]) => (
-            <li key={href}>
-              <Link href={href} className="group flex items-center gap-4 py-5 focus:outline-none focus-visible:bg-white/60">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#7d1f2a] ring-1 ring-[#e4d0bb]">
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" {...stroke}><path d={ICON[icon]} /></svg>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-lg font-bold text-[#282321] group-hover:text-[#7d1f2a]">{label}</span>
-                  <span className="block text-sm text-[#6d6260]">{text}</span>
-                </span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[#7d1f2a] transition group-hover:translate-x-0.5" {...stroke}><path d="M9 6l6 6-6 6" /></svg>
-              </Link>
-            </li>
+      <Band>
+        <h2 className={H2}>Support across your core courses</h2>
+        <p className={`mt-4 max-w-2xl ${BODY}`}>Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          {SUBJECTS.map(([title, text, visual], i) => (
+            <Reveal key={title} delay={(i % 2) * 120}>
+              <div className={`h-full ${PANEL}`}>
+                <h3 className="font-heading text-xl font-bold tracking-[-0.01em] text-[#282321]">{title}</h3>
+                <p className="mb-4 mt-1 text-sm text-[#6d6260]">{text}</p>
+                {visual}
+              </div>
+            </Reveal>
           ))}
-        </ul>
-      </Band></div>
+        </div>
+      </Band>
 
       <ClosingCta title="Struggling with a course? Find someone who has already completed it." button="Find an Academic Mate" />
     </>
@@ -203,38 +175,6 @@ export function AboutView() {
   );
 }
 
-/* ---------- Courses ---------- */
-
-const SUBJECTS: [string, string, ReactNode][] = [
-  ["Programming", "Get guidance on code, algorithms and projects.", <CodeWindow key="p" code={"def mean(xs):\n  return sum(xs) / len(xs)\n\ngrades = [72, 85, 91, 68]\nprint(mean(grades))"} output="79.0" />],
-  ["Statistics", "Z-scores, the normal distribution and probability.", <NormalCurve key="s" />],
-  ["Accounting", "Journals, ledgers and trial balances.", <Ledger key="a" />],
-  ["Networks", "Topologies, protocols and data transmission.", <Network key="n" className="mx-auto h-44 w-full" />],
-];
-
-export function CoursesView() {
-  return (
-    <>
-      <PageHeader title="Support across your core courses">
-        <p>Find an Academic Mate with experience in the course you&apos;re currently taking. Get guidance in areas ranging from programming and statistics to accounting and computer networks.</p>
-      </PageHeader>
-      <Band>
-        <div className="grid gap-6 md:grid-cols-2">
-          {SUBJECTS.map(([title, text, visual], i) => (
-            <Reveal key={title} delay={(i % 2) * 120}>
-              <div className={`h-full ${PANEL}`}>
-                <h2 className="font-heading text-xl font-bold tracking-[-0.01em] text-[#282321]">{title}</h2>
-                <p className="mb-4 mt-1 text-sm text-[#6d6260]">{text}</p>
-                {visual}
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </Band>
-      <ClosingCta title="Find an Academic Mate for the course you are taking." button="Find an Academic Mate" />
-    </>
-  );
-}
 
 /* ---------- Sessions ---------- */
 
