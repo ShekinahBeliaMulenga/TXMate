@@ -109,7 +109,7 @@ export default function SessionLifecyclePanel({ session, onUpdated, full = false
           {!closed && <TimeChip status={tabOf(active, now)} />}
           <ResolutionChip status={resolution} />
           <span className="ml-auto"><FlowTracker attendance={attendanceState} completion={completionState} /></span>
-          {active.arrangementType === "RECURRING" && <span className="inline-flex items-center rounded-full bg-[#f4f0ec] px-2 py-0.5 text-[10px] font-medium text-[#6f655f]">Repeats weekly</span>}
+          {active.arrangementType === "RECURRING" && <span className="inline-flex items-center rounded-full bg-[#f4f0ec] px-2 py-0.5 text-[10px] font-medium text-[#6f655f]">{active.recurrenceEndsAt ? `Repeats until ${formatDateLong(active.recurrenceEndsAt)}` : "Repeats weekly"}</span>}
         </div>
       </header>
 

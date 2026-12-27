@@ -26,6 +26,10 @@ type RequestItem = {
   message: string | null;
   requestedStart: string | null;
   requestedEnd: string | null;
+  arrangementType?: "ONE_TIME" | "RECURRING";
+  recurrenceEveryWeeks?: number | null;
+  recurrenceTimezone?: string | null;
+  recurrenceEndsAt?: string | null;
   respondedAt: string | null;
   createdAt: string;
   student: {
@@ -126,6 +130,17 @@ function formatRateType(value: string, rate?: string) {
 function formatAmount(rate: string, currency: string, rateType?: string) {
   return priceText(rate, currency, rateType);
 }
+function formatArrangementEnd(value: string, timeZone?: string | null) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+  try {
+    return new Intl.DateTimeFormat("en-ZM", { ...options, timeZone: timeZone || "Africa/Lusaka" }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-ZM", options).format(date);
+  }
+}
+
 function formatDuration(minutes: number) {
   if (minutes < 60) return `${minutes} minutes`;
   const hours = Math.floor(minutes / 60);
@@ -890,6 +905,19 @@ export default function AcademicMateRequestsPage() {
                   {selectedRequest.message || "No message was included."}
                 </p>
               </div>
+              {selectedRequest.arrangementType === "RECURRING" && (
+                <div className="border-t border-[#eee8e2] pt-4">
+                  <h3 className="text-sm font-semibold text-[#3d3530]">Arrangement</h3>
+                  <p className="mt-2 text-sm text-[#413a35]">
+                    Repeats {selectedRequest.recurrenceEveryWeeks && selectedRequest.recurrenceEveryWeeks > 1 ? `every ${selectedRequest.recurrenceEveryWeeks} weeks` : "every week"}
+                  </p>
+                  <p className="mt-1 text-sm text-[#413a35]">
+                    {selectedRequest.recurrenceEndsAt
+                      ? `Last session on or before ${formatArrangementEnd(selectedRequest.recurrenceEndsAt, selectedRequest.recurrenceTimezone)}`
+                      : "No end date set"}
+                  </p>
+                </div>
+              )}
               {(selectedRequest.requestedStart ||
                 selectedRequest.requestedEnd) && (
                 <div className="border-t border-[#eee8e2] pt-4">
