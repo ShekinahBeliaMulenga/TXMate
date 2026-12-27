@@ -340,8 +340,8 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
   );
 
   return (
-    <div className={`flex min-h-0 flex-col bg-[#f9f8f6] ${className}`}>
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-[#e8e0d9] bg-white px-4 py-2.5 pr-14">
+    <div className={`flex min-h-0 flex-col bg-[#fbf3e3] ${className}`}>
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-[#ecd9a8] bg-[#fbf3e3] px-4 py-2.5 pr-14">
         <SheksAvatar size={36} />
         <div className="min-w-0">
           <p className="font-display text-lg font-normal leading-tight text-[#282321]">Sheks</p>
@@ -385,7 +385,7 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
           </div>
         )}
       </div>
-      <form onSubmit={onSubmit} className="flex shrink-0 items-center gap-2 border-t border-[#e8e0d9] bg-white px-3 py-2.5">
+      <form onSubmit={onSubmit} className="flex shrink-0 items-center gap-2 border-t border-[#ecd9a8] bg-[#fbf3e3] px-3 py-2.5">
         <input
           type="text"
           value={text}
