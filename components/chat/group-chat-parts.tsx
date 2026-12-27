@@ -75,7 +75,7 @@ export function PeopleSheet({ people, currentUserId, onClose }: { people: GroupP
   return (
     <Sheet label="People in this group chat" onClose={onClose}>
       <div className="px-4 pb-2 pt-4">
-        <h2 className="pr-10 font-display text-xl font-normal text-[#282321]">People</h2>
+        <h2 className="pr-10 font-heading font-bold text-xl text-[#282321]">People</h2>
         <p className="mt-0.5 text-xs text-[#8a7d74]">{people.length} in this chat. Select a name to view a profile where one is available.</p>
         {people.length >= PEOPLE_SEARCH_MIN && (
           <div className="mt-3">
@@ -98,7 +98,7 @@ export function GroupActionsSheet({ studentsCanPost, busy, error, onToggleWritin
   return (
     <Sheet label="Group options" onClose={onClose}>
       <div className="px-4 pb-2 pt-4">
-        <h2 className="pr-10 font-display text-xl font-normal text-[#282321]">Group options</h2>
+        <h2 className="pr-10 font-heading font-bold text-xl text-[#282321]">Group options</h2>
         <p className="mt-0.5 text-xs text-[#8a7d74]">These apply to the whole group.</p>
       </div>
       <ul className="divide-y divide-[#eee5e0] bg-white">
@@ -158,7 +158,7 @@ export function SuggestVenueSheet({ sessionId, current, onSaved, onClose }: { se
   return (
     <Sheet label="Suggest a venue" onClose={onClose}>
       <form onSubmit={save} className="px-4 pb-5 pt-4">
-        <h2 className="pr-10 font-display text-xl font-normal text-[#282321]">Suggest a venue</h2>
+        <h2 className="pr-10 font-heading font-bold text-xl text-[#282321]">Suggest a venue</h2>
         <p className="mt-0.5 text-xs leading-5 text-[#8a7d74]">Your Academic Mate chooses where the group meets, and is told about your suggestion.</p>
         <label htmlFor="suggest-venue" className="sr-only">Meeting place</label>
         <input id="suggest-venue" value={value} onChange={(event) => { setValue(event.target.value); setProblem(""); }} maxLength={VENUE_MAX_LENGTH} autoFocus placeholder="e.g. Library, Room 2" className="mt-3 h-11 w-full rounded-xl border border-[#d8cec5] bg-white px-3 text-base text-[#282321] outline-none placeholder:text-[#a39a94] focus:border-[#7d1f2a] sm:text-sm" />
@@ -174,7 +174,7 @@ export function SeenSheet({ seen, unseen, onClose }: { seen: GroupPerson[]; unse
   return (
     <Sheet label="Seen by" onClose={onClose}>
       <div className="px-4 pb-2 pt-4">
-        <h2 className="pr-10 font-display text-xl font-normal text-[#282321]">Seen by</h2>
+        <h2 className="pr-10 font-heading font-bold text-xl text-[#282321]">Seen by</h2>
       </div>
       <div className="bg-white">
         <h3 className="border-y border-[#eee5e0] bg-[#faf7f5] px-4 py-1.5 text-xs font-semibold text-[#6d6260]">Seen ({seen.length})</h3>
@@ -195,7 +195,7 @@ export function AttachSheet({ canAnnounce, onAnnouncement, onMention, onClose }:
   const option = "flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-[#faf7f5] focus:outline-none focus-visible:bg-[#faf7f5]";
   return (
     <Sheet label="Add to your message" onClose={onClose}>
-      <div className="px-4 pb-2 pt-4"><h2 className="pr-10 font-display text-xl font-normal text-[#282321]">Add to your message</h2></div>
+      <div className="px-4 pb-2 pt-4"><h2 className="pr-10 font-heading font-bold text-xl text-[#282321]">Add to your message</h2></div>
       <ul className="divide-y divide-[#eee5e0] bg-white">
         {canAnnounce && (
           <li>

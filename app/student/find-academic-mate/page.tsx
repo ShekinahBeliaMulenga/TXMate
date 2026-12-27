@@ -993,7 +993,7 @@ export default function FindAcademicMatePage() {
                 </span>
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                <h2 id="details-dialog-title" className="font-display text-[22px] font-normal leading-tight text-[#282321]">
+                <h2 id="details-dialog-title" className="font-heading font-bold text-[22px] leading-tight text-[#282321]">
                     {detailsOffering.academicMate.user.name}
                 </h2>
                 {detailsOffering.academicMate.verificationStatus === "VERIFIED" && <VerificationBadge status="VERIFIED" size="md" studentStatus={detailsOffering.academicMate.studentProfile?.status} />}

@@ -39,7 +39,7 @@ export default function CoursePickerDialog({ mateName, offerings, requestsByOffe
     >
       <div className="flex items-start justify-between gap-3 border-b border-[#eee7df] px-4 py-3">
         <div>
-          <h2 id="course-picker-title" className="font-display text-xl font-normal leading-tight">Which course do you need help with?</h2>
+          <h2 id="course-picker-title" className="font-heading font-bold text-xl leading-tight">Which course do you need help with?</h2>
           <p className="mt-1 text-xs text-[#6d6260]">Choose one of {mateName}&rsquo;s courses. You will pick a first session next.</p>
         </div>
         <button type="button" aria-label="Close" onClick={() => dialogRef.current?.close()} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#6d6260] hover:bg-[#f4efea] ${FOCUS}`}>

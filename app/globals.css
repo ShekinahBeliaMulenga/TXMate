@@ -46,22 +46,19 @@ body {
 }
 
 /*
- * Instrument Serif is a display face with one weight, so it is only used where text is large:
- * every page title (h1) and any section heading sized text-lg or bigger. Smaller headings, such as
- * names on cards, stay in Inter so they remain easy to read. Utilities still win (this is in the base layer),
- * and faux bold is turned off because the serif has no bold.
+ * Page titles (h1) and section headings sized text-lg or bigger use Plus Jakarta Sans. Instrument Serif is kept for the
+ * TXMate wordmark and for small names on cards and lists, where the .font-display class asks for it.
  */
 @layer base {
-  .font-display,
   h1,
   :is(h2, h3)[class*="text-lg"],
   :is(h2, h3)[class*="text-xl"],
   :is(h2, h3)[class*="text-2xl"],
   :is(h2, h3)[class*="text-3xl"],
   :is(h2, h3)[class*="text-4xl"] {
-    font-family: var(--font-display);
-    font-synthesis: none;
-    letter-spacing: -0.005em;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.015em;
   }
 }
 

@@ -81,7 +81,7 @@ export default function GoogleCallbackPage() {
               !
             </div>
 
-            <h1 className="mt-5 text-2xl font-normal text-gray-900">
+            <h1 className="mt-5 text-2xl font-bold text-gray-900">
               Sign-in unsuccessful
             </h1>
 
@@ -103,7 +103,7 @@ export default function GoogleCallbackPage() {
               aria-hidden="true"
             />
 
-            <h1 className="mt-7 text-2xl font-normal text-gray-900">
+            <h1 className="mt-7 text-2xl font-bold text-gray-900">
               Verifying with Google
             </h1>
 

@@ -344,7 +344,7 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[#e8e0d9] bg-white px-4 py-2.5 pr-14">
         <SheksAvatar size={36} />
         <div className="min-w-0">
-          <p className="font-display text-lg font-normal leading-tight text-[#282321]">Sheks</p>
+          <p className="font-heading font-bold text-lg leading-tight text-[#282321]">Sheks</p>
           <p className="text-[11px] leading-tight text-[#8a7d74]">TXMate&apos;s assistant</p>
         </div>
       </div>

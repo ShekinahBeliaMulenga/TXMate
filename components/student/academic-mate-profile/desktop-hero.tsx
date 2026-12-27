@@ -67,7 +67,7 @@ export default function DesktopHero({ name, image, mateStatus, studentStatus, gr
 
           <div className="min-w-0 flex-1 pt-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="font-display text-[38px] font-normal leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
+              <h1 className="font-heading font-bold text-[38px] leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
               <VerificationBadge status={verification} size="lg" studentStatus={studentStatus} />
               {graduate ? <span title={graduateTitle(studentStatus, graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-2.5 py-0.5 text-xs font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduate}</span> : null}
             </div>
@@ -104,7 +104,7 @@ export default function DesktopHero({ name, image, mateStatus, studentStatus, gr
         <dl className="mt-7 grid grid-cols-4 divide-x divide-[#eee6df] border-t border-[#eee6df] pt-6">
           {stats.map((stat, index) => (
             <div key={stat.label} className={`min-w-0 ${index === 0 ? "pr-6" : "px-6"}`}>
-              <dd className="font-display text-[32px] leading-none text-[#7d1f2a]">{stat.value}</dd>
+              <dd className="font-heading font-bold text-[32px] leading-none text-[#7d1f2a]">{stat.value}</dd>
               <dt className="mt-1.5 text-xs font-medium text-[#6d6260]">{stat.label}</dt>
             </div>
           ))}

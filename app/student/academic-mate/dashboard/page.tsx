@@ -29,7 +29,7 @@ function Section({ title, action, children }: { title: string; action?: { href: 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#eadfd9] bg-white shadow-[0_1px_0_rgba(125,31,42,0.04),0_12px_32px_-24px_rgba(74,30,30,0.35)]">
       <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
-        <h2 className="font-display text-xl font-normal leading-tight text-[#282321]">{title}</h2>
+        <h2 className="font-heading font-bold text-xl leading-tight text-[#282321]">{title}</h2>
         {action && <Link href={action.href} className="text-xs font-semibold text-[#7d1f2a] underline-offset-2 hover:underline">{action.label}</Link>}
       </div>
       <div className="mx-5 h-px bg-gradient-to-r from-[#d9b36a]/70 via-[#eadfd9] to-transparent" />
@@ -46,7 +46,7 @@ function greeting(now: number) {
 function Stat({ href, value, label }: { href: string; value: number; label: string }) {
   return (
     <Link href={href} className="group flex-1 px-4 py-3 text-left transition hover:bg-white/10 focus:outline-none focus-visible:bg-white/10 sm:px-6">
-      <span className="block font-display text-3xl font-normal leading-none tabular-nums text-white">{value}</span>
+      <span className="block font-heading font-bold text-3xl leading-none tabular-nums text-white">{value}</span>
       <span className="mt-1.5 block text-xs text-white/75 group-hover:text-white">{label}</span>
     </Link>
   );
@@ -130,14 +130,14 @@ export default function MateDashboardPage() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#d9b36a]/15 blur-2xl" />
           <div className="relative px-5 pb-5 pt-6 sm:px-8 sm:pt-8">
             <p className="text-xs font-medium text-[#e9cf9b]">Academic Mate dashboard</p>
-            <h1 className="mt-1 font-display text-3xl font-normal leading-tight sm:text-4xl">{greeting(now)}{firstName ? `, ${firstName}` : ""}</h1>
+            <h1 className="mt-1 font-heading font-bold text-3xl leading-tight sm:text-4xl">{greeting(now)}{firstName ? `, ${firstName}` : ""}</h1>
             {!loading && !error && (
               <div className="mt-5 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-sm">
                 {nextRow ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-[#e9cf9b]">Next session</p>
-                      <p className="mt-0.5 truncate font-display text-xl font-normal">{nextRow.session.course.code} with {nextRow.session.otherParticipantName}{nextRow.others > 0 ? ` and ${nextRow.others} ${nextRow.others === 1 ? "other" : "others"}` : ""}</p>
+                      <p className="mt-0.5 truncate font-heading font-bold text-xl">{nextRow.session.course.code} with {nextRow.session.otherParticipantName}{nextRow.others > 0 ? ` and ${nextRow.others} ${nextRow.others === 1 ? "other" : "others"}` : ""}</p>
                       <p className="mt-0.5 text-xs text-white/80">{dayLabel(nextRow.session.scheduledStart, now)}, {formatClock(nextRow.session.scheduledStart)} to {formatClock(nextRow.session.scheduledEnd)} · {nextRow.session.meetingLocation || "Venue to be confirmed"}</p>
                     </div>
                     <Link href={`/student/sessions?session=${encodeURIComponent(nextRow.session.id)}`} className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-[#e9cf9b] px-4 text-sm font-semibold text-[#4d1019] transition hover:bg-[#f2dcad] focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Open session</Link>

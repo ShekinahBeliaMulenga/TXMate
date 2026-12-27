@@ -6,7 +6,7 @@ export function VerifyShell({ title, children }: { title: string; children: Reac
     <main className="flex min-h-dvh flex-col items-center bg-[#faf8f6] px-4 py-10 sm:py-16">
       <div className="w-full max-w-md">
         <p className="font-display text-3xl text-[#4a1024]">TX<span className="text-[#7d1f2a]">Mate</span></p>
-        <h1 className="mt-6 font-display text-3xl leading-tight text-[#282321]">{title}</h1>
+        <h1 className="mt-6 font-heading font-bold text-3xl leading-tight text-[#282321]">{title}</h1>
         <div className="mt-5">{children}</div>
       </div>
     </main>

@@ -22,7 +22,7 @@ export default function RatingSummary({
       aria-label={`Rated ${average.toFixed(1)} out of 5 from ${count} ${count === 1 ? "review" : "reviews"}`}
     >
       <div className="flex w-20 shrink-0 flex-col items-center">
-        <p className="font-display text-3xl font-normal leading-none text-[#282321] tabular-nums">{average.toFixed(1)}</p>
+        <p className="font-heading font-bold text-3xl leading-none text-[#282321] tabular-nums">{average.toFixed(1)}</p>
         <div className="mt-1 flex items-center gap-0.5" aria-hidden="true">
           {[1, 2, 3, 4, 5].map((n) => (
             <Star key={n} filled={n <= rounded} className="h-3 w-3" />

@@ -220,7 +220,7 @@ function Metric({ label, value, description, icon, attention = false }: { label:
         <p className="truncate text-[11px] font-medium text-[#756b65] sm:text-xs">{label}</p>
         <Icon name={icon} className="h-4 w-4 shrink-0 text-[#b3a79f]" />
       </div>
-      <p className="mt-1.5 flex items-center gap-2 font-display text-2xl font-normal leading-none tabular-nums text-[#282321] sm:text-[28px]">
+      <p className="mt-1.5 flex items-center gap-2 font-heading font-bold text-2xl leading-none tabular-nums text-[#282321] sm:text-[28px]">
         {shown}
         {attention && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
       </p>
@@ -320,7 +320,7 @@ function DashboardContent({
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
             <div aria-hidden="true" className="flex w-16 shrink-0 flex-col items-center rounded-lg bg-white/10 py-2.5 sm:w-18">
               <span className="text-xs font-medium text-white/75">{nextDay.month}</span>
-              <span className="font-display text-4xl font-normal leading-8 tabular-nums">{nextDay.day}</span>
+              <span className="font-heading font-bold text-4xl leading-8 tabular-nums">{nextDay.day}</span>
             </div>
 
             <div className="min-w-0 flex-1">
