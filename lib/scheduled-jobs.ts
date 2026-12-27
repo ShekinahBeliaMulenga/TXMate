@@ -1,4 +1,5 @@
 import { removeStaleUnverifiedAccounts } from "@/lib/account-cleanup";
+import { purgeDueEvidence, type EvidencePurgeResult } from "@/lib/evidence-purge";
 import { prisma, recoverStalePushDeliveriesWithBaseClient } from "@/lib/prisma";
 import { ensureRecurringSessions } from "@/lib/recurring-session-generator";
 import { expirePendingRescheduleProposals } from "@/lib/reschedule-proposal-expiry";
@@ -54,6 +55,14 @@ export async function runScheduledJobs(
   } catch (error) {
     accountCleanup.failed++;
     console.error("Unverified account cleanup failed:", error);
+  }
+
+  let evidencePurge: EvidencePurgeResult = { due: 0, removed: 0, failed: 0 };
+  try {
+    if (includeHeavy) evidencePurge = await purgeDueEvidence(now);
+  } catch (error) {
+    evidencePurge.failed++;
+    console.error("Verification document purge failed:", error);
   }
 
   let pushRecovery = { retried: 0, closed: 0 };
@@ -277,6 +286,7 @@ export async function runScheduledJobs(
       rescheduleProposalExpiry,
       sessionLifecycle,
       accountCleanup,
+      evidencePurge,
       pushRecovery,
       processedAt: new Date().toISOString(),
     };

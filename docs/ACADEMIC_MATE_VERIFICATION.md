@@ -11,7 +11,7 @@
 - The real file type is read from the file's first bytes. Names and browser-claimed types are ignored, and SVG, HTML and executables are refused. Identical re-uploads are refused.
 - Only admins with the verification permission, for the applicant's university, can open a file, through a link that **stops working after 60 seconds**. Every link handed out is written to the audit log ("Opened a verification document"), and so is every accept or reject. An admin cannot open or judge their own application.
 - Applicants cannot change documents while the application is being reviewed or after approval.
-- **Clean-up:** files are deleted 14 days after approval or rejection, by `npx tsx scripts/purge-verification-evidence.ts` (add `--dry-run` to preview). Run it once a day from your scheduler. Until you schedule it, nothing is deleted automatically.
+- **Clean-up:** files are deleted 14 days after approval or rejection. The scheduled jobs (`lib/scheduled-jobs.ts`, the same run that sends session reminders) do this automatically. `npx tsx scripts/purge-verification-evidence.ts` runs it by hand (add `--dry-run` to preview).
 - Holding copies of student ID cards is personal data. Have a Zambian lawyer confirm the notice shown to applicants, the keep periods and your obligations under the Data Protection Act before launch.
 
 ## Approving as an exception (round 29)
