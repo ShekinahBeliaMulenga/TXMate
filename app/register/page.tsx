@@ -9,14 +9,6 @@ import PasswordRules from "@/components/auth/password-rules";
 import { authClient } from "@/lib/auth-client";
 import { passwordStrengthError } from "@/lib/password-policy";
 
-const DRIFT = [
-  { t: "Σ", l: "8%", d: "0s", s: "text-xl" },
-  { t: "SELECT *", l: "24%", d: "3s", s: "text-xs" },
-  { t: "μ ± σ", l: "70%", d: "1.5s", s: "text-sm" },
-  { t: "git push", l: "82%", d: "4.5s", s: "text-xs" },
-  { t: "O(n)", l: "50%", d: "6s", s: "text-xs" },
-];
-
 export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -95,12 +87,7 @@ export default function RegisterPage() {
 
       <div className="relative w-full max-w-md">
         {/* Brand Header */}
-        <div className="relative mb-8 text-center">
-          {DRIFT.map((g) => (
-            <span key={g.t} aria-hidden className={`tx-drift ${g.s}`} style={{ left: g.l, animationDelay: g.d }}>
-              {g.t}
-            </span>
-          ))}
+        <div className="mb-8 text-center">
 
           <div className="tx-rise" style={{ "--i": 0 } as React.CSSProperties}>
             <div className="tx-logo-scene">

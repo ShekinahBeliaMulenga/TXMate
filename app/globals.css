@@ -204,7 +204,7 @@ body {
 
 /*
  * Registration page header. The logo flips in, then turns gently from side to side over a soft glow and a moving
- * floor shadow. The wordmark is wiped in from the left and then catches the light. Small course symbols drift up behind.
+ * floor shadow. The wordmark is wiped in from the left and then catches the light.
  */
 .tx-logo-scene {
   position: relative;
@@ -296,29 +296,6 @@ body {
   animation: tx-wipe 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s both, tx-shine 4.5s ease-in-out 2s infinite;
 }
 
-@keyframes tx-drift {
-  0% {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translateY(-120px);
-    opacity: 0;
-  }
-}
-
-.tx-drift {
-  position: absolute;
-  bottom: 0;
-  white-space: nowrap;
-  color: #4d0014;
-  pointer-events: none;
-  animation: tx-drift 9s ease-in-out infinite both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tx-shine-text,
   .tx-logo-sway,
@@ -326,10 +303,6 @@ body {
   .tx-logo-floor,
   .tx-wordmark {
     animation: none;
-  }
-
-  .tx-drift {
-    display: none;
   }
 }
 
