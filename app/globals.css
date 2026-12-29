@@ -202,9 +202,26 @@ body {
   animation: tx-shine 4.5s ease-in-out 0.8s infinite;
 }
 
-/* The logo on the registration page turns gently from side to side, like the one on the login page but smaller. */
+/*
+ * Registration page header. The logo flips in, then turns gently from side to side over a soft glow and a moving
+ * floor shadow. The wordmark is wiped in from the left and then catches the light. Small course symbols drift up behind.
+ */
 .tx-logo-scene {
+  position: relative;
   perspective: 900px;
+  display: flex;
+  justify-content: center;
+}
+
+@keyframes tx-logo-enter {
+  from {
+    transform: rotateX(55deg) rotateY(-95deg) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: rotateY(-18deg) rotateX(5deg);
+    opacity: 1;
+  }
 }
 
 @keyframes tx-logo-sway {
@@ -217,14 +234,102 @@ body {
 }
 
 .tx-logo-sway {
+  position: relative;
   display: inline-block;
-  animation: tx-logo-sway 8s ease-in-out infinite;
+  animation: tx-logo-enter 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both, tx-logo-sway 8s ease-in-out 1.1s infinite;
+}
+
+@keyframes tx-logo-glow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.1);
+  }
+}
+
+.tx-logo-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11rem;
+  height: 11rem;
+  margin: -5.5rem 0 0 -5.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(245, 179, 36, 0.35), rgba(245, 179, 36, 0) 68%);
+  animation: tx-logo-glow 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tx-logo-floor {
+  0%, 100% {
+    transform: translateX(-22px) scaleX(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateX(22px) scaleX(0.8);
+    opacity: 0.22;
+  }
+}
+
+.tx-logo-floor {
+  margin: 0.25rem auto 0;
+  height: 0.5rem;
+  width: 4.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgba(77, 0, 20, 0.35), rgba(77, 0, 20, 0) 70%);
+  animation: tx-logo-floor 8s ease-in-out 1.1s infinite;
+}
+
+@keyframes tx-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.tx-wordmark {
+  animation: tx-wipe 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s both, tx-shine 4.5s ease-in-out 2s infinite;
+}
+
+@keyframes tx-drift {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+
+.tx-drift {
+  position: absolute;
+  bottom: 0;
+  white-space: nowrap;
+  color: #4d0014;
+  pointer-events: none;
+  animation: tx-drift 9s ease-in-out infinite both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tx-shine-text,
-  .tx-logo-sway {
+  .tx-logo-sway,
+  .tx-logo-glow,
+  .tx-logo-floor,
+  .tx-wordmark {
     animation: none;
+  }
+
+  .tx-drift {
+    display: none;
   }
 }
 
