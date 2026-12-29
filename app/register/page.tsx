@@ -91,12 +91,10 @@ export default function RegisterPage() {
 
           <div className="tx-rise" style={{ "--i": 0 } as React.CSSProperties}>
             <div className="tx-logo-scene">
-              <span className="tx-logo-glow" aria-hidden />
               <span className="tx-logo-sway">
                 <Image src="/icons/logo-mark.png" alt="" width={360} height={312} priority className="mx-auto h-auto w-24" />
               </span>
             </div>
-            <div className="tx-logo-floor" aria-hidden />
           </div>
           <div className="tx-rise mb-3 mt-2" style={{ "--i": 3 } as React.CSSProperties}>
             <div

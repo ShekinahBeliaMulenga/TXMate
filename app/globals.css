@@ -203,8 +203,7 @@ body {
 }
 
 /*
- * Registration page header. The logo flips in, then turns gently from side to side over a soft glow and a moving
- * floor shadow. The wordmark is wiped in from the left and then catches the light.
+ * Registration page header. The logo flips in, then turns gently from side to side. The wordmark is wiped in from the left and then catches the light.
  */
 .tx-logo-scene {
   position: relative;
@@ -239,50 +238,6 @@ body {
   animation: tx-logo-enter 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both, tx-logo-sway 8s ease-in-out 1.1s infinite;
 }
 
-@keyframes tx-logo-glow {
-  0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.1);
-  }
-}
-
-.tx-logo-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 11rem;
-  height: 11rem;
-  margin: -5.5rem 0 0 -5.5rem;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(245, 179, 36, 0.35), rgba(245, 179, 36, 0) 68%);
-  animation: tx-logo-glow 4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes tx-logo-floor {
-  0%, 100% {
-    transform: translateX(-22px) scaleX(1);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateX(22px) scaleX(0.8);
-    opacity: 0.22;
-  }
-}
-
-.tx-logo-floor {
-  margin: 0.25rem auto 0;
-  height: 0.5rem;
-  width: 4.5rem;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse, rgba(77, 0, 20, 0.35), rgba(77, 0, 20, 0) 70%);
-  animation: tx-logo-floor 8s ease-in-out 1.1s infinite;
-}
-
 @keyframes tx-wipe {
   from {
     clip-path: inset(0 100% 0 0);
@@ -299,8 +254,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tx-shine-text,
   .tx-logo-sway,
-  .tx-logo-glow,
-  .tx-logo-floor,
   .tx-wordmark {
     animation: none;
   }
