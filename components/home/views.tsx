@@ -119,7 +119,7 @@ export function HomeView() {
         </div>
       </Band>
 
-      <ClosingCta title="Struggling with a course? Find someone who has already completed it." button="Find an Academic Mate" />
+      <ClosingCta title="Struggling with a course? Find your mate on TXMate!" button="Find an Academic Mate" />
     </>
   );
 }

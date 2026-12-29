@@ -178,6 +178,55 @@ body {
   }
 }
 
+/*
+ * A band of light that passes over text or a logo every few seconds. For text, set --tx-shine-base (the normal colour)
+ * and --tx-shine-light (the colour of the passing band). The logo version sweeps over the image's own shape.
+ */
+@keyframes tx-shine {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+.tx-shine-text {
+  background-image: linear-gradient(100deg, var(--tx-shine-base) 0%, var(--tx-shine-base) 42%, var(--tx-shine-light) 50%, var(--tx-shine-base) 58%, var(--tx-shine-base) 100%);
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--tx-shine-base);
+  animation: tx-shine 4.5s ease-in-out 0.8s infinite;
+}
+
+.tx-shine-logo {
+  position: relative;
+  display: inline-block;
+}
+
+.tx-shine-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(105deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%, transparent 100%);
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  -webkit-mask: var(--tx-shine-mask) center / contain no-repeat;
+  mask: var(--tx-shine-mask) center / contain no-repeat;
+  animation: tx-shine 4.5s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-shine-text,
+  .tx-shine-logo::after {
+    animation: none;
+  }
+}
+
 /* Sheks, the help assistant: the button bobs gently, and its "Need help?" bubble pops up beside it now and then. */
 @keyframes tx-sheks-float {
   0%, 100% {
