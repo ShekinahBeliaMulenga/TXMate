@@ -179,8 +179,8 @@ body {
 }
 
 /*
- * A band of light that passes over text or a logo every few seconds. For text, set --tx-shine-base (the normal colour)
- * and --tx-shine-light (the colour of the passing band). The logo version sweeps over the image's own shape.
+ * A band of light that passes over text every few seconds. Set --tx-shine-base (the normal colour)
+ * and --tx-shine-light (the colour of the passing band).
  */
 @keyframes tx-shine {
   from {
@@ -202,27 +202,28 @@ body {
   animation: tx-shine 4.5s ease-in-out 0.8s infinite;
 }
 
-.tx-shine-logo {
-  position: relative;
-  display: inline-block;
+/* The logo on the registration page turns gently from side to side, like the one on the login page but smaller. */
+.tx-logo-scene {
+  perspective: 900px;
 }
 
-.tx-shine-logo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(105deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%, transparent 100%);
-  background-size: 250% 100%;
-  background-position: 130% 0;
-  -webkit-mask: var(--tx-shine-mask) center / contain no-repeat;
-  mask: var(--tx-shine-mask) center / contain no-repeat;
-  animation: tx-shine 4.5s ease-in-out 0.8s infinite;
-  pointer-events: none;
+@keyframes tx-logo-sway {
+  0%, 100% {
+    transform: rotateY(-18deg) rotateX(5deg);
+  }
+  50% {
+    transform: rotateY(18deg) rotateX(-4deg);
+  }
+}
+
+.tx-logo-sway {
+  display: inline-block;
+  animation: tx-logo-sway 8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tx-shine-text,
-  .tx-shine-logo::after {
+  .tx-logo-sway {
     animation: none;
   }
 }

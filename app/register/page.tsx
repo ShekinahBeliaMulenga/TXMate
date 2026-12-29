@@ -90,9 +90,11 @@ export default function RegisterPage() {
         <div className="mb-8 text-center">
 
           <div className="tx-rise" style={{ "--i": 0 } as React.CSSProperties}>
-            <span className="tx-shine-logo" style={{ "--tx-shine-mask": "url(/icons/logo-mark.png)" } as React.CSSProperties}>
-              <Image src="/icons/logo-mark.png" alt="" width={360} height={312} priority className="mx-auto h-auto w-24" />
-            </span>
+            <div className="tx-logo-scene">
+              <span className="tx-logo-sway">
+                <Image src="/icons/logo-mark.png" alt="" width={360} height={312} priority className="mx-auto h-auto w-24" />
+              </span>
+            </div>
           </div>
           <div className="tx-rise mb-3 mt-2" style={{ "--i": 3 } as React.CSSProperties}>
             <div
@@ -103,14 +105,9 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="tx-rise" style={{ "--i": 6 } as React.CSSProperties}>
-            <h1
-              className="tx-shine-text text-xl font-semibold tracking-tight sm:text-2xl"
-              style={{ "--tx-shine-base": "#111827", "--tx-shine-light": "#9ca3af" } as React.CSSProperties}
-            >
-              Create your account
-            </h1>
-          </div>
+          <h1 className="tx-rise text-xl font-semibold tracking-tight text-gray-900 sm:text-2xl" style={{ "--i": 6 } as React.CSSProperties}>
+            Create your account
+          </h1>
 
           <p className="tx-rise mt-1.5 text-sm text-gray-600" style={{ "--i": 9 } as React.CSSProperties}>
             Join TXMate and find your academic mate.
