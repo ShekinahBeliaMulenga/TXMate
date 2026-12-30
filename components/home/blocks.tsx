@@ -488,7 +488,7 @@ export function MateCard({ mate, sent = false, pressed = false }: { mate: MateDa
       <div className="flex items-start gap-2.5">
         <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm" title={mate.tone === "graduate" ? "Graduate" : undefined}>
           <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ece7] text-sm font-semibold text-[#7d1f2a] ring-2 ring-white">{mate.initials}</span>
-          <AvatarStatusDot tone={mate.tone} compact />
+          <AvatarStatusDot tone={mate.tone} ring={false} compact />
         </span>
 
         <div className="min-w-0 flex-1">

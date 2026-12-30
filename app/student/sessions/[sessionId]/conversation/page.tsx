@@ -491,7 +491,7 @@ function SessionConversation({ sessionId }: { sessionId: string }) {
       ) : (
         <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7d1f2a]/10 text-sm font-bold text-[#7d1f2a] sm:h-12 sm:w-12 sm:text-base">{avatarText}</span>
       )}
-      {isStatusTone(counterpartTone) ? <AvatarStatusDot tone={chatDotTone(counterpartTone, messagingPaused)} compact /> : null}
+      {isStatusTone(counterpartTone) ? <AvatarStatusDot tone={chatDotTone(counterpartTone, messagingPaused)} ringTone={counterpartTone} compact /> : null}
     </span>
   );
   const pendingProposals = session && canRescheduleCurrentSession ? (session.rescheduleProposals ?? []).filter((proposal) => proposal.status === "PENDING") : [];

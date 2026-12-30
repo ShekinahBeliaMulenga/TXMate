@@ -109,7 +109,6 @@ const CARD_STYLES = `
 @keyframes mc-shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
 .mc-rise{animation:mc-rise .55s cubic-bezier(.2,.8,.2,1) backwards}
 .mc-tick{stroke-dasharray:1;stroke-dashoffset:1;animation:mc-tick .6s ease .5s forwards}
-.mc-ring{background:linear-gradient(120deg,#7d1f2a,#f5b324,#7d1f2a);background-size:100% 100%}
 .mc-skel{background:linear-gradient(90deg,#f1ebe5 25%,#f8f4f0 50%,#f1ebe5 75%);background-size:200% 100%;animation:mc-shimmer 1.4s linear infinite}
 .mc-noscroll{scrollbar-width:none;-ms-overflow-style:none}
 .mc-noscroll::-webkit-scrollbar{display:none}
@@ -369,9 +368,9 @@ function OfferingRow({
         style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="mc-ring relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm" title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined}>
+          <span className={`relative mt-0.5 shrink-0 rounded-full p-[2px] shadow-sm ${STATUS_TONE_CLASS[mateStatusTone("ACTIVE", mate.studentProfile?.status)]}`} title={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined}>
             <Avatar name={mate.user.name} image={mate.user.image} className="h-12 w-12 ring-2 ring-white" />
-            <AvatarStatusDot tone={mateStatusTone("ACTIVE", mate.studentProfile?.status)} label={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} compact />
+            <AvatarStatusDot tone={mateStatusTone("ACTIVE", mate.studentProfile?.status)} ring={false} label={graduateTitle(mate.studentProfile?.status, mate.studentProfile?.graduationYear) ?? undefined} compact />
           </span>
   
           <div className="min-w-0 flex-1">

@@ -154,7 +154,7 @@ function Avatar({ name, image, tone, paused }: { name: string; image: string | n
           {name.trim().charAt(0).toUpperCase() || "T"}
         </span>
       )}
-      {isStatusTone(tone) ? <AvatarStatusDot tone={chatDotTone(tone, paused)} compact /> : null}
+      {isStatusTone(tone) ? <AvatarStatusDot tone={chatDotTone(tone, paused)} ringTone={tone} compact /> : null}
     </span>
   );
 }

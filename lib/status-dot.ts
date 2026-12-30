@@ -20,6 +20,16 @@ export const STATUS_TONE_CLASS: Record<StatusTone, string> = {
   paused: "bg-status-paused",
 };
 
+/** The ring around an avatar photo, the same colour as the dot. */
+export const STATUS_TONE_RING: Record<StatusTone, string> = {
+  active: "ring-status-active",
+  graduate: "ring-status-graduate",
+  awaiting: "ring-status-awaiting",
+  inactive: "ring-status-inactive",
+  suspended: "ring-status-suspended",
+  paused: "ring-status-paused",
+};
+
 export const STATUS_TONE_LABEL: Record<StatusTone, string> = {
   active: "Active",
   graduate: "Graduate",
@@ -36,7 +46,7 @@ export const STATUS_TONE_MEANING: Record<StatusTone, string> = {
   graduate: "Has graduated.",
   inactive: "Not currently active on TXMate.",
   suspended: "Temporarily restricted by TXMate.",
-  paused: "Shown in chats only: messaging is paused or closed in that conversation.",
+  paused: "Shown in chats only: messaging is paused or closed in that conversation. The ring around the photo still shows the person's own status.",
 };
 
 const STUDENT_STATUS_LABEL: Record<string, string> = { ACTIVE: "Active", COMPLETED: "Awaiting graduation", GRADUATED: "Graduated", SUSPENDED: "Suspended", WITHDRAWN: "Withdrawn" };

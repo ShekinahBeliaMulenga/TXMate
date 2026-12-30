@@ -1,4 +1,4 @@
-import { STATUS_TONE_CLASS, STATUS_TONE_LABEL, type StatusTone } from "@/lib/status-dot";
+import { STATUS_TONE_CLASS, STATUS_TONE_LABEL, STATUS_TONE_RING, type StatusTone } from "@/lib/status-dot";
 
 const SIZES = { xs: "h-2 w-2", sm: "h-2.5 w-2.5", md: "h-3 w-3", lg: "h-4 w-4" } as const;
 
@@ -25,22 +25,34 @@ const AVATAR_DOT_INSET = "14.64%";
  *
  * A white ring around the photo does not change this: it is the photo's own edge that the dot is centred on.
  *
- * `compact` is for small photos (about 56px or less): an 8px dot with a thinner ring, so it does not crowd the photo.
+ * It also draws a ring on the photo's edge in the person's status colour. In a chat the dot turns red while messaging is paused,
+ * but the ring keeps showing who the person actually is: pass their real status as `ringTone` there. Without `ringTone` the ring
+ * matches the dot. `ring={false}` is for a photo that already has its own coloured frame.
+ *
+ * `compact` is for small photos (about 56px or less): an 8px dot and a thinner ring, so they do not crowd the photo.
  */
-export function AvatarStatusDot({ tone, label, compact = false, className = "" }: { tone: StatusTone; label?: string; compact?: boolean; className?: string }) {
+export function AvatarStatusDot({ tone, ringTone, ring = true, label, compact = false, className = "" }: { tone: StatusTone; ringTone?: StatusTone; ring?: boolean; label?: string; compact?: boolean; className?: string }) {
   const text = label ?? STATUS_TONE_LABEL[tone];
   return (
-    <span
-      role="img"
-      aria-label={text}
-      title={text}
-      style={{ right: AVATAR_DOT_INSET, bottom: AVATAR_DOT_INSET }}
-      className={`${AVATAR_DOT_PLACE} ${compact ? "min-w-2 ring-[1.5px]" : "min-w-2.5 ring-2"} ring-white ${STATUS_TONE_CLASS[tone]} ${className}`}
-    />
+    <>
+      {ring ? <span aria-hidden="true" className={`pointer-events-none absolute inset-0 rounded-full ring-inset ${compact ? "ring-2" : "ring-[3px]"} ${STATUS_TONE_RING[ringTone ?? tone]}`} /> : null}
+      <span
+        role="img"
+        aria-label={text}
+        title={text}
+        style={{ right: AVATAR_DOT_INSET, bottom: AVATAR_DOT_INSET }}
+        className={`${AVATAR_DOT_PLACE} ${compact ? "min-w-2 ring-[1.5px]" : "min-w-2.5 ring-2"} ring-white ${STATUS_TONE_CLASS[tone]} ${className}`}
+      />
+    </>
   );
 }
 
 /** The loading placeholder for the dot: the same size and place as `AvatarStatusDot`, so a skeleton matches the finished page. */
 export function AvatarStatusDotSkeleton({ compact = false }: { compact?: boolean }) {
-  return <span aria-hidden="true" style={{ right: AVATAR_DOT_INSET, bottom: AVATAR_DOT_INSET }} className={`${AVATAR_DOT_PLACE} animate-pulse bg-[#d9cfc7] ${compact ? "min-w-2 ring-[1.5px]" : "min-w-2.5 ring-2"} ring-white`} />;
+  return (
+    <>
+      <span aria-hidden="true" className={`pointer-events-none absolute inset-0 rounded-full ring-inset ${compact ? "ring-2" : "ring-[3px]"} ring-[#d9cfc7]`} />
+      <span aria-hidden="true" style={{ right: AVATAR_DOT_INSET, bottom: AVATAR_DOT_INSET }} className={`${AVATAR_DOT_PLACE} animate-pulse bg-[#d9cfc7] ${compact ? "min-w-2 ring-[1.5px]" : "min-w-2.5 ring-2"} ring-white`} />
+    </>
+  );
 }
