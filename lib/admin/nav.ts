@@ -28,6 +28,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: "users", label: "Users", href: "/admin/users", icon: "users", group: "People", permission: "users:view" },
   { id: "universities", label: "Universities", href: "/admin/universities", icon: "university", group: "Platform", permission: "universities:manage" },
   { id: "structure", label: "Academic structure", href: "/admin/structure", icon: "book", group: "Platform", permission: "universities:manage" },
+  { id: "academic-years", label: "Academic years", href: "/admin/academic-years", icon: "calendar", group: "Platform", permission: "academic-years:manage" },
   { id: "admins", label: "Admins", href: "/admin/admins", icon: "key", group: "Platform", permission: "admins:manage" },
   { id: "health", label: "System health", href: "/admin/health", icon: "info", group: "Security", permission: "system:view" },
   { id: "audit", label: "Audit log", href: "/admin/audit", icon: "audit", group: "Security", permission: "audit:view" },
