@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
+import { canAccessUniversity } from "./permissions";
 import type { RequestContext } from "./request-context";
 import { DURATION_MAX, DURATION_MIN, type StructureSchool } from "./structure-types";
 import { normalizeCode } from "./university-rules";
@@ -60,7 +61,8 @@ export async function updateProgramme(
       where: { id: input.programmeId },
       select: { id: true, name: true, code: true, schoolId: true, universityId: true, years: { select: { yearNumber: true } } },
     });
-    if (!programme) return fail(404, "Programme not found.");
+    // A university admin only reaches their own universities; anything else looks like it does not exist.
+    if (!programme || !canAccessUniversity(admin.scope, programme.universityId)) return fail(404, "Programme not found.");
     const changes: string[] = [];
     const data: { departmentId?: string; durationYears?: number } = {};
 
@@ -104,7 +106,7 @@ export async function createDepartment(
   if (name.length < 3 || name.length > 150) return fail(400, "Name must be 3 to 150 characters.");
   return prisma.$transaction(async (tx) => {
     const school = await tx.school.findUnique({ where: { id: input.schoolId }, select: { id: true, name: true, universityId: true } });
-    if (!school) return fail(404, "School not found.");
+    if (!school || !canAccessUniversity(admin.scope, school.universityId)) return fail(404, "School not found.");
     const taken = await tx.department.findUnique({ where: { schoolId_code: { schoolId: school.id, code } }, select: { id: true } });
     if (taken) return fail(409, `${school.name} already has a department with code ${code}.`);
     await tx.department.create({ data: { schoolId: school.id, code, name } });

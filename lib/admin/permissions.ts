@@ -19,6 +19,8 @@ export const ADMIN_PERMISSIONS = [
   "audit:view",
   "admins:manage",
   "universities:manage",
+  /** Programmes, departments, courses and their imports. A university admin may do this for their own universities only. */
+  "curriculum:manage",
   "academic-years:manage",
   "tutoring:view",
   "system:view",
@@ -41,6 +43,7 @@ const ROLE_PERMISSIONS: Record<AdminRoleName, ReadonlySet<AdminPermission>> = {
     "users:view",
     "users:suspend",
     "audit:view",
+    "curriculum:manage",
     "academic-years:manage",
     "tutoring:view",
     "system:view",

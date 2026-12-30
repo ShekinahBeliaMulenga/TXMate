@@ -9,7 +9,7 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400, heade
 /** POST /api/admin/universities/[id]/academic-import  { csv: string, dryRun?: boolean } */
 export async function POST(request: Request, context: { params: Promise<{ universityId: string }> }) {
   try {
-    const result = await authorizeAdmin("universities:manage");
+    const result = await authorizeAdmin("curriculum:manage");
     if (!result.ok) return result.response;
     const { universityId } = await context.params;
     if (!universityId || universityId.length > 100) return bad("Invalid university.");

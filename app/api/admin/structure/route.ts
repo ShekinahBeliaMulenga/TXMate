@@ -12,7 +12,7 @@ const text = (value: unknown, max = 200) => (typeof value === "string" && value.
  */
 async function handle(request: Request, kind: "programme" | "department") {
   try {
-    const result = await authorizeAdmin("universities:manage");
+    const result = await authorizeAdmin("curriculum:manage");
     if (!result.ok) return result.response;
     const body: unknown = await request.json().catch(() => null);
     if (typeof body !== "object" || body === null || Array.isArray(body)) return bad("Request body must be a JSON object.");

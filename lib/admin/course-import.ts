@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
+import { canAccessUniversity } from "./permissions";
 import type { ImportProblem } from "./academic-import-rules";
 import { validateCourseImport, type CourseRow } from "./course-import-rules";
 import type { RequestContext } from "./request-context";
@@ -89,7 +90,7 @@ export async function importCourses(admin: AdminContext, input: { universityId: 
   if (parsed.rows.length === 0) return { ok: false, status: 400, error: "The file has no course rows." };
 
   const university = await prisma.university.findUnique({ where: { id: input.universityId }, select: { id: true, name: true } });
-  if (!university) return { ok: false, status: 404, error: "University not found." };
+  if (!university || !canAccessUniversity(admin.scope, university.id)) return { ok: false, status: 404, error: "University not found." };
 
   if (input.dryRun) {
     const result = await analyse(prisma, university.id, parsed.rows);
