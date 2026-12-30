@@ -3,7 +3,7 @@ import { recordAudit } from "./audit";
 import type { AdminContext } from "./guard";
 import { canAccessUniversity } from "./permissions";
 import type { RequestContext } from "./request-context";
-import { dayText, validateYear, yearsOverlap, type YearInput } from "./academic-year-rules";
+import { dayText, suggestYearName, validateYear, yearsOverlap, type YearInput } from "./academic-year-rules";
 
 type Fail = { ok: false; status: 400 | 404 | 409; error: string };
 type Done = { ok: true; message: string };
@@ -40,18 +40,29 @@ async function lockUniversity(tx: Tx, universityId: string): Promise<boolean> {
 
 export async function createAcademicYear(
   admin: AdminContext,
-  input: YearInput & { universityId: string; makeCurrent: boolean; context: RequestContext },
+  input: Omit<YearInput, "name"> & { name?: string; universityId: string; makeCurrent: boolean; context: RequestContext },
 ): Promise<Done | Fail> {
-  const checked = validateYear(input);
+  // Without a name, the year is named from its dates (2027, or 2026/2027).
+  const typedName = (input.name ?? "").trim();
+  const checked = validateYear({ ...input, name: typedName || suggestYearName(input.startDate, input.endDate) });
   if (!checked.ok) return fail(400, checked.error);
-  const { name, start, end } = checked.value;
+  const { start, end } = checked.value;
+  let name = checked.value.name;
   // Someone outside this university gets the same answer as for a university that does not exist.
   if (!canAccessUniversity(admin.scope, input.universityId)) return fail(404, "University not found.");
 
   return prisma.$transaction(async (tx) => {
     if (!(await lockUniversity(tx, input.universityId))) return fail(404, "University not found.");
     const existing = await tx.academicYear.findMany({ where: { universityId: input.universityId }, select: { id: true, name: true, startDate: true, endDate: true } });
-    if (existing.some((year) => year.name.toLowerCase() === name.toLowerCase())) return fail(409, `There is already an academic year called ${name}.`);
+    const taken = (candidate: string) => existing.some((year) => year.name.toLowerCase() === candidate.toLowerCase());
+    if (taken(name)) {
+      // A name the person typed is theirs to fix. A name made from the dates (two short years in one calendar year) gets a number.
+      if (typedName) return fail(409, `There is already an academic year called ${name}.`);
+      const base = name;
+      let number = 2;
+      while (taken(`${base} (${number})`)) number += 1;
+      name = `${base} (${number})`;
+    }
     const clash = existing.find((year) => yearsOverlap({ start, end }, { start: year.startDate, end: year.endDate }));
     if (clash) return fail(409, `These dates overlap ${clash.name} (${dayText(clash.startDate)} to ${dayText(clash.endDate)}). Change the dates or edit that year first.`);
 

@@ -113,6 +113,17 @@ describe("creating a year", () => {
     await createAcademicYear(platform, { ...base, makeCurrent: false });
     expect(currentOf("u1")).toEqual(["2026"]);
   });
+  test("without a name, the year is named from its dates", async () => {
+    await createAcademicYear(platform, { ...base, name: undefined });
+    await createAcademicYear(platform, { ...base, name: undefined, startDate: "2027-12-20", endDate: "2028-11-30", makeCurrent: false });
+    expect(rows.map((row) => row.name)).toEqual(["2027", "2027/2028"]);
+  });
+  test("two short years in one calendar year get a number instead of failing", async () => {
+    await createAcademicYear(platform, { ...base, name: undefined, startDate: "2027-01-01", endDate: "2027-06-30" });
+    const second = await createAcademicYear(platform, { ...base, name: undefined, startDate: "2027-07-01", endDate: "2027-12-31", makeCurrent: false });
+    expect(second.ok).toBe(true);
+    expect(rows.map((row) => row.name)).toEqual(["2027", "2027 (2)"]);
+  });
   test("refuses a repeated name and overlapping dates", async () => {
     await createAcademicYear(platform, base);
     const sameName = await createAcademicYear(platform, { ...base, startDate: "2028-01-01", endDate: "2028-12-01" });

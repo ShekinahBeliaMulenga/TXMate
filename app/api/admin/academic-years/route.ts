@@ -7,7 +7,7 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400, heade
 const text = (value: unknown, max: number) => (typeof value === "string" && value.length > 0 && value.length <= max ? value : null);
 
 /**
- * POST  /api/admin/academic-years  { universityId, name, startDate, endDate, makeCurrent }   adds a year
+ * POST  /api/admin/academic-years  { universityId, startDate, endDate, makeCurrent, name? }   adds a year; without a name it is named from the dates
  * PATCH /api/admin/academic-years  { yearId, name, startDate, endDate }                      edits a year
  * PATCH /api/admin/academic-years  { yearId, setCurrent: true }                              makes a year the current one
  * Dates are "YYYY-MM-DD". University admins can only change their own universities' years.
@@ -23,8 +23,8 @@ async function handle(request: Request, method: "POST" | "PATCH") {
     let outcome;
     if (method === "POST") {
       const universityId = text(input.universityId, 100);
-      if (!universityId || typeof input.name !== "string" || typeof input.startDate !== "string" || typeof input.endDate !== "string" || typeof input.makeCurrent !== "boolean") return bad("Some details are missing or invalid.");
-      outcome = await createAcademicYear(result.admin, { universityId, name: input.name, startDate: input.startDate, endDate: input.endDate, makeCurrent: input.makeCurrent, context: result.context });
+      if (!universityId || (input.name !== undefined && typeof input.name !== "string") || typeof input.startDate !== "string" || typeof input.endDate !== "string" || typeof input.makeCurrent !== "boolean") return bad("Some details are missing or invalid.");
+      outcome = await createAcademicYear(result.admin, { universityId, name: input.name as string | undefined, startDate: input.startDate, endDate: input.endDate, makeCurrent: input.makeCurrent, context: result.context });
     } else {
       const yearId = text(input.yearId, 100);
       if (!yearId) return bad("Some details are missing or invalid.");

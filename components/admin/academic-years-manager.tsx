@@ -50,6 +50,7 @@ function YearRow({ year, onChanged }: { year: AcademicYearRow; onChanged: () => 
           <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required />
           <TextField label="Starts" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
           <TextField label="Ends" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
+          <p className="text-xs text-[#7a716a] sm:col-span-2">{preview ? `It will be called ${preview}.` : "The year is named from its dates, for example 2027 or 2026/2027."}</p>
           <div className="flex gap-2 sm:col-span-3">
             <PrimaryButton type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</PrimaryButton>
             <GhostButton type="button" onClick={() => { setEditing(false); setName(year.name); setStartDate(year.startDate); setEndDate(year.endDate); setNotice(null); }}>Cancel</GhostButton>
@@ -77,31 +78,22 @@ function YearRow({ year, onChanged }: { year: AcademicYearRow; onChanged: () => 
 export default function AcademicYearsManager({ university }: { university: UniversityYears }) {
   const router = useRouter();
   const hasCurrent = university.years.some((year) => year.isCurrent);
-  const [name, setName] = useState("");
-  const [nameEdited, setNameEdited] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [makeCurrent, setMakeCurrent] = useState(!hasCurrent);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  function changeDates(nextStart: string, nextEnd: string) {
-    setStartDate(nextStart);
-    setEndDate(nextEnd);
-    // Offer a name from the dates until the person types their own.
-    if (!nameEdited) setName(suggestYearName(nextStart, nextEnd));
-  }
+  const preview = suggestYearName(startDate, endDate);
 
   async function add(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setNotice(null);
-    const outcome = await sendJson("/api/admin/academic-years", "POST", { universityId: university.id, name, startDate, endDate, makeCurrent });
+    const outcome = await sendJson("/api/admin/academic-years", "POST", { universityId: university.id, startDate, endDate, makeCurrent });
     setBusy(false);
     setNotice({ ok: outcome.ok, message: outcome.message });
     if (outcome.ok) {
-      setName("");
-      setNameEdited(false);
       setStartDate("");
       setEndDate("");
       setMakeCurrent(false);
@@ -118,15 +110,15 @@ export default function AcademicYearsManager({ university }: { university: Unive
       ) : null}
 
       <Panel title={`Add an academic year for ${university.name}`}>
-        <form onSubmit={add} className="grid gap-3 p-4 sm:grid-cols-3">
-          <TextField label="Starts" type="date" value={startDate} onChange={(event) => changeDates(event.target.value, endDate)} required />
-          <TextField label="Ends" type="date" value={endDate} onChange={(event) => changeDates(startDate, event.target.value)} required />
-          <TextField label="Name" hint="For example 2027 or 2026/2027." value={name} onChange={(event) => { setName(event.target.value); setNameEdited(true); }} maxLength={40} required />
-          <label className="flex items-center gap-2 text-[13px] text-[#3a332f] sm:col-span-3">
+        <form onSubmit={add} className="grid gap-3 p-4 sm:grid-cols-2">
+          <TextField label="Starts" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+          <TextField label="Ends" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
+          <p className="text-xs text-[#7a716a] sm:col-span-2">{preview ? `It will be called ${preview}.` : "The year is named from its dates, for example 2027 or 2026/2027."}</p>
+          <label className="flex items-center gap-2 text-[13px] text-[#3a332f] sm:col-span-2">
             <input type="checkbox" checked={makeCurrent} onChange={(event) => setMakeCurrent(event.target.checked)} className="h-4 w-4 accent-[#7d1f2a]" />
             Make this the current year{hasCurrent ? " (the present current year stops being current)" : ""}
           </label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <PrimaryButton type="submit" disabled={busy}>{busy ? "Adding…" : "Add academic year"}</PrimaryButton>
             <Message notice={notice} />
           </div>
