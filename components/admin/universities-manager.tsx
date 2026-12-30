@@ -5,6 +5,7 @@ import { Fragment, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import PopupSelect from "@/components/ui/popup-select";
 import type { UniversityRow } from "@/lib/admin/universities";
+import Link from "next/link";
 import AcademicImportPanel from "./academic-import-panel";
 import CourseImportPanel from "./course-import-panel";
 import { GhostButton, PrimaryButton, TextField } from "./admin-controls";
@@ -219,6 +220,10 @@ export default function UniversitiesManager({ universities }: { universities: Un
                       {expanded ? (
                         <tr><td colSpan={6} className="border-b border-[#eee9e3] bg-[#faf9f7] px-4 py-5">
                           <div className="space-y-8">
+                            <div className="flex flex-wrap gap-2">
+                              <Link href={`/admin/academic-years?u=${encodeURIComponent(row.id)}`} className="inline-flex min-h-9 items-center rounded-md border border-[#d9d3cc] bg-white px-3 text-[13px] font-semibold text-[#7d1f2a] hover:bg-[#faf8f6]">Academic years</Link>
+                              <Link href={`/admin/structure?u=${encodeURIComponent(row.id)}`} className="inline-flex min-h-9 items-center rounded-md border border-[#d9d3cc] bg-white px-3 text-[13px] font-semibold text-[#7d1f2a] hover:bg-[#faf8f6]">Programmes and courses</Link>
+                            </div>
                             <EditUniversity key={`${row.id}-${row.settings.studentIdPattern}-${row.name}-${row.status}`} row={row} onSaved={refresh} />
                             <AcademicImportPanel universityId={row.id} universityName={row.name} onImported={refresh} />
                             <CourseImportPanel universityId={row.id} universityName={row.name} onImported={refresh} />
