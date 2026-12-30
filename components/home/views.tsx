@@ -74,7 +74,7 @@ export function HomeView() {
             </div>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/register" className={PRIMARY}>Find My Academic Mate</Link>
-              <Link href="/sessions" className={TEXT_LINK}>See a session</Link>
+              <Link href="/sessions" className={TEXT_LINK}>See how a session works</Link>
             </div>
           </div>
           <Reveal delay={120}>
@@ -184,7 +184,7 @@ export function AboutView() {
               </div>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/register" className={PRIMARY}>Find an Academic Mate</Link>
-                <Link href="/sessions" className={TEXT_LINK}>See a session</Link>
+                <Link href="/sessions" className={TEXT_LINK}>See how a session works</Link>
               </div>
             </div>
           </Reveal>
