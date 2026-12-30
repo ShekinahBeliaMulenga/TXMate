@@ -198,7 +198,7 @@ export default function MateDashboardPage() {
                       <Link href="/student/academic-mate/requests" className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#faf7f5] focus:outline-none focus-visible:bg-[#faf7f5]">
                         <Avatar name={request.student.name} image={request.student.image} size={40} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{request.student.name}</span>
+                          <span className="block truncate font-display font-normal text-[15px]">{request.student.name}</span>
                           <span className="block truncate text-xs text-[#756a63]">{request.offering.course.code} · {request.offering.course.name}</span>
                         </span>
                         <span className="shrink-0 text-right text-xs text-[#756a63]">{request.requestedStart ? <><span className="block font-semibold text-[#7d1f2a]">{dayLabel(request.requestedStart, now)}</span><span className="block tabular-nums">{formatClock(request.requestedStart)}</span></> : "Time not set"}</span>

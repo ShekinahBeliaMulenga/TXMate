@@ -82,7 +82,7 @@ function MatesView({ course, mates, onNavigate }: { course: Course; mates: MateH
                 <Link href={`/student/academic-mate/${encodeURIComponent(mate.profileId)}`} onClick={onNavigate} className="-mx-1.5 flex items-center gap-2.5 rounded-lg px-1.5 py-2 transition hover:bg-[#faf7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40">
                   <Avatar name={mate.name} image={mate.image} size={36} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold text-[#282321]">{mate.name}</span>
+                    <span className="block truncate font-display font-normal text-[15px] text-[#282321]">{mate.name}</span>
                     <span className="block truncate text-xs text-[#6d6260]">
                       {mate.ratingAverage !== null && mate.ratingCount > 0 ? `${mate.ratingAverage.toFixed(1)} from ${mate.ratingCount} ${mate.ratingCount === 1 ? "review" : "reviews"} · ` : "No reviews yet · "}{mate.price}
                     </span>
@@ -344,7 +344,7 @@ export default function HelpAssistant({ onNavigate, className = "" }: { onNaviga
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[#e8e0d9] bg-white px-4 py-2.5 pr-14">
         <SheksAvatar size={36} />
         <div className="min-w-0">
-          <p className="font-heading font-semibold text-lg leading-tight text-[#282321]">Sheks</p>
+          <p className="font-display font-normal text-xl leading-tight text-[#282321]">Sheks</p>
           <p className="text-[11px] leading-tight text-[#8a7d74]">TXMate&apos;s assistant</p>
         </div>
       </div>

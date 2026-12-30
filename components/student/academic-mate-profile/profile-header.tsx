@@ -71,7 +71,7 @@ export default function ProfileHeader({ profile, user, student, statistics, onBa
           </span>
         </div>
 
-        <h1 className="mt-2 font-heading font-semibold text-[19px] leading-tight text-[#282321]">{user.name}</h1>
+        <h1 className="mt-2 font-display font-normal text-[19px] leading-tight text-[#282321]">{user.name}</h1>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#4e4742]">
           {hasRating ? (

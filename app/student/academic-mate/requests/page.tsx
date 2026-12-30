@@ -649,7 +649,7 @@ export default function AcademicMateRequestsPage() {
                       <div className="flex min-w-0 items-center gap-3">
                       <StudentProfileAvatar item={item} className="h-10 w-10 text-sm" />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">{item.student.name}</p>
+                          <p className="truncate font-display font-normal text-[15px]">{item.student.name}</p>
                           <p className="mt-0.5 text-xs text-[#756b65]">{item.student.programme.name}, Year {item.student.yearNumber}</p>
                         </div>
                       </div>
@@ -739,7 +739,7 @@ export default function AcademicMateRequestsPage() {
                       <div className="flex items-start gap-3">
                         <StudentProfileAvatar item={item} className="h-10 w-10 text-sm" />
                         <button type="button" onClick={() => setSelectedRequest(item)} className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/30">
-                          <span className="block truncate text-sm font-semibold hover:text-[#7d1f2a]">{item.student.name}</span>
+                          <span className="block truncate font-display font-normal text-[15px] hover:text-[#7d1f2a]">{item.student.name}</span>
                           <span className="mt-1 block truncate text-xs text-[#756b65]">{item.student.programme.name}, Year {item.student.yearNumber}</span>
                           <span className="mt-2 block truncate text-xs text-[#8a7f7a]">{item.message ? `“${item.message}”` : "No message included"}</span>
                         </button>
@@ -847,7 +847,7 @@ export default function AcademicMateRequestsPage() {
                 <StudentProfileAvatar item={selectedRequest} className="h-12 w-12 text-base" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#877a72]">Request details</p>
-                  <h2 id="request-details-title" className="mt-1 truncate text-lg font-semibold tracking-tight">{selectedRequest.student.name}</h2>
+                  <h2 id="request-details-title" className="mt-1 truncate font-display font-normal text-xl tracking-tight">{selectedRequest.student.name}</h2>
                   <p className="mt-1 text-sm text-[#756b65]">{selectedRequest.student.programme.name}, Year {selectedRequest.student.yearNumber}</p>
                 </div>
               </div>

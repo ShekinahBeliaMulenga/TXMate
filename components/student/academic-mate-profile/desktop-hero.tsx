@@ -67,7 +67,7 @@ export default function DesktopHero({ name, image, mateStatus, studentStatus, gr
 
           <div className="min-w-0 flex-1 pt-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="font-heading font-semibold text-[32px] leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
+              <h1 className="font-display font-normal text-[32px] leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
               <VerificationBadge status={verification} size="lg" studentStatus={studentStatus} />
               {graduate ? <span title={graduateTitle(studentStatus, graduationYear) ?? undefined} className="rounded-full bg-[#fbf3e3] px-2.5 py-0.5 text-xs font-semibold text-[#8a6410] ring-1 ring-inset ring-[#ecd9a8]">{graduate}</span> : null}
             </div>

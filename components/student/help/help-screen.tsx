@@ -97,7 +97,7 @@ export function HelpScreen({ initialTab = "answers" }: { initialTab?: HelpTabId 
           {tab === "answers" && (
             <div className="space-y-6">
               <section aria-labelledby="assistant-heading">
-                <h2 id="assistant-heading" className="text-lg font-semibold text-[#282321]">Ask Sheks</h2>
+                <h2 id="assistant-heading" className="font-display font-normal text-xl text-[#282321]">Ask Sheks</h2>
                 <p className="mt-0.5 text-[13px] text-[#756b65]">Type a question and Sheks will answer it from TXMate&apos;s help topics.</p>
                 <HelpAssistant className="mt-2 h-[26rem] overflow-hidden rounded-xl border border-[#e8e0d9]" />
               </section>

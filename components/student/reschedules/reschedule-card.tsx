@@ -38,7 +38,7 @@ export const RescheduleCard = memo(function RescheduleCard({ item, box, now }: {
       <div className="flex items-center gap-2.5">
         <Avatar name={item.counterpartName} image={item.counterpartImage} size={28} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[13px] font-semibold leading-4">{item.counterpartName}</h3>
+          <h3 className="truncate font-display font-normal text-[15px] leading-4">{item.counterpartName}</h3>
           <p className="truncate text-[11px] leading-4 text-[#756b65]"><span className="font-medium text-[#282321]">{session.courseCode}</span> {session.courseName}</p>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${DEADLINE_STYLES[deadline.tone]}`} title={`${incoming ? "Answer" : "Expires"} before ${respondBy}`}>{deadline.label}</span>

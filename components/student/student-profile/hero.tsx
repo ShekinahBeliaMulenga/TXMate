@@ -84,7 +84,7 @@ export default function StudentProfileHero({ name, image, tone, meta, statusLabe
               Student
             </span>
           </div>
-          <h1 className="mt-2 break-words font-heading font-semibold text-[19px] leading-tight text-[#282321]">{name}</h1>
+          <h1 className="mt-2 break-words font-display font-normal text-[19px] leading-tight text-[#282321]">{name}</h1>
           {statusLabel || badge ? (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#4e4742]">
               {statusLabel ? <span>{statusLabel}</span> : null}
@@ -114,7 +114,7 @@ export default function StudentProfileHero({ name, image, tone, meta, statusLabe
             </div>
             <div className="min-w-0 flex-1 pt-5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <h1 className="break-words font-heading font-semibold text-[32px] leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
+                <h1 className="break-words font-display font-normal text-[32px] leading-[1.1] tracking-[-0.01em] text-[#282321]">{name}</h1>
                 {badge}
               </div>
               {statusLabel ? <p className="mt-2 text-sm text-[#6d6260]">{statusLabel}</p> : null}

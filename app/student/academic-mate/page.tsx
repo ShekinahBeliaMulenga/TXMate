@@ -253,7 +253,7 @@ function ProfileHeader({ data }: { data: ProfileData }) {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h1 className="font-heading font-semibold text-[19px] leading-tight">{user.name}</h1>
+          <h1 className="font-display font-normal text-[19px] leading-tight">{user.name}</h1>
           <Pill value={profile.verificationStatus} />
         </div>
         {profile.headline && <p className="mt-1.5 text-[13px] leading-5 text-[#3f3734]">{profile.headline}</p>}
