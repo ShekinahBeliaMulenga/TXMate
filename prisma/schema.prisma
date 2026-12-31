@@ -675,6 +675,10 @@ model MateOffering {
   requests               MateRequest[]
   rateType               MateOfferingRateType       @default(PER_SESSION)
   rateDetails            String?
+  /// One-on-one, group, or both (the student picks). Only accepted bookings take a seat; pending requests never do.
+  sessionFormat          MateOfferingFormat         @default(ONE_ON_ONE)
+  /// Seats in a group session (2 to 50). Empty for one-on-one offerings.
+  groupCapacity          Int?
   availability           MateAvailability[]
   sessionGroups          SessionGroup[]
 
@@ -682,6 +686,17 @@ model MateOffering {
   @@unique([academicMateProfileId, courseId])
   @@index([universityId, courseId, status])
   @@index([universityId, verificationStatus])
+}
+
+enum MateOfferingFormat {
+  ONE_ON_ONE
+  GROUP
+  BOTH
+}
+
+enum MateRequestFormat {
+  ONE_ON_ONE
+  GROUP
 }
 
 enum MateOfferingRateType {
@@ -782,6 +797,8 @@ model MateRequest {
   studentSeenAt                 DateTime?
   initialSessionId              String?                   @unique
   arrangementType               TutoringArrangementType   @default(ONE_TIME)
+  /// What the student asked for. A one-on-one booking needs the slot to itself; a group booking needs a free seat.
+  sessionFormat                 MateRequestFormat         @default(ONE_ON_ONE)
   arrangementStatus             TutoringArrangementStatus @default(PENDING)
   recurrenceEveryWeeks          Int?
   recurrenceWeekday             Weekday?
