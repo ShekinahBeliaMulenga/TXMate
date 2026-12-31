@@ -12,9 +12,11 @@ type BookingSlot = {
   localDate: string;
   localStart: string;
   localEnd: string;
+  seatsTaken?: number;
 };
 
-type SlotsResponse = { slots?: BookingSlot[]; error?: string };
+type OfferingFormat = "ONE_ON_ONE" | "GROUP" | "BOTH";
+type SlotsResponse = { slots?: BookingSlot[]; sessionFormat?: OfferingFormat; seatsTotal?: number | null; error?: string };
 type RequestResponse = {
   message?: string;
   error?: string;
@@ -87,6 +89,9 @@ function formatMoney(value: string, currency: string, rateType?: string) {
 export default function SessionRequestDialog({ offering, onClose, onSubmitted }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [slots, setSlots] = useState<BookingSlot[]>([]);
+  const [offeringFormat, setOfferingFormat] = useState<OfferingFormat>("ONE_ON_ONE");
+  const [seatsTotal, setSeatsTotal] = useState<number | null>(null);
+  const [chosenFormat, setChosenFormat] = useState<"ONE_ON_ONE" | "GROUP">("ONE_ON_ONE");
   const [selectedStart, setSelectedStart] = useState("");
   const [message, setMessage] = useState("");
   const [arrangementType, setArrangementType] = useState<ArrangementType>("ONE_TIME");
@@ -114,6 +119,8 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
       if (!response.ok) throw new Error(body.error || "Unable to load available times.");
       const nextSlots = Array.isArray(body.slots) ? body.slots : [];
       setSlots(nextSlots);
+      if (body.sessionFormat === "ONE_ON_ONE" || body.sessionFormat === "GROUP" || body.sessionFormat === "BOTH") setOfferingFormat(body.sessionFormat);
+      setSeatsTotal(typeof body.seatsTotal === "number" ? body.seatsTotal : null);
       setSelectedStart((current) => nextSlots.some((slot) => slot.start === current) ? current : "");
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") return;
@@ -128,6 +135,20 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
     void loadSlots(controller.signal); // eslint-disable-line react-hooks/set-state-in-effect
     return () => controller.abort();
   }, [loadSlots]);
+
+  const selectedSlot = slots.find((slot) => slot.start === selectedStart) ?? null;
+  const slotHasGroup = (selectedSlot?.seatsTaken ?? 0) > 0;
+  const bookingFormat: "ONE_ON_ONE" | "GROUP" =
+    offeringFormat === "GROUP" ? "GROUP"
+    : offeringFormat === "ONE_ON_ONE" ? "ONE_ON_ONE"
+    : slotHasGroup ? "GROUP" : chosenFormat;
+
+  function seatText(slot: BookingSlot) {
+    if (offeringFormat === "ONE_ON_ONE" || seatsTotal === null) return "";
+    const taken = slot.seatsTaken ?? 0;
+    if (taken >= seatsTotal) return " · Full";
+    return ` · ${taken} of ${seatsTotal} seats taken`;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,6 +173,7 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
           message: message.trim() || null,
           requestedStart: selectedStart,
           arrangementType,
+          sessionFormat: bookingFormat,
           recurrenceEveryWeeks: arrangementType === "RECURRING" ? Number(recurrenceEveryWeeks) : null,
           ...(arrangementType === "RECURRING" ? { recurrenceEndsOn } : {}),
         }),
@@ -173,7 +195,6 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
     }
   }
 
-  const selectedSlot = slots.find((slot) => slot.start === selectedStart) ?? null;
 
   return (
     <dialog
@@ -211,7 +232,7 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
                 label="Choose the first session time"
                 value={selectedStart}
                 onChange={setSelectedStart}
-                options={slots.map((slot) => ({ value: slot.start, label: `${formatDate(slot.localDate)} · ${slot.localStart}–${slot.localEnd} (${slot.timezone})` }))}
+                options={slots.map((slot) => ({ value: slot.start, label: `${formatDate(slot.localDate)} · ${slot.localStart}–${slot.localEnd} (${slot.timezone})${seatText(slot)}` }))}
                 placeholder={loadingSlots ? "Loading available times…" : slots.length ? "Select a date and time" : "No available times"}
                 disabled={loadingSlots || slots.length === 0 || submitting}
                 describedBy="first-session-help"
@@ -223,6 +244,22 @@ export default function SessionRequestDialog({ offering, onClose, onSubmitted }:
             </div>
 
             <div className="space-y-3 rounded-lg border border-[#efe8e1] p-3">
+              {offeringFormat === "BOTH" && (
+                <div>
+                  <label htmlFor="session-format" className="block text-xs font-semibold text-[#282321]">Session type</label>
+                  <SelectSheet
+                    id="session-format"
+                    label="Session type"
+                    value={bookingFormat}
+                    onChange={(value) => setChosenFormat(value === "GROUP" ? "GROUP" : "ONE_ON_ONE")}
+                    options={[{ value: "ONE_ON_ONE", label: "One-on-one", disabled: slotHasGroup }, { value: "GROUP", label: "Group session" }].filter((option) => !option.disabled)}
+                    disabled={submitting || slotHasGroup}
+                    className="mt-2 min-h-10 w-full rounded-md border border-[#d8cec5] bg-white px-3 py-2 text-sm focus:border-[#7d1f2a] focus:outline-none"
+                  />
+                  {slotHasGroup && <p className="mt-1 text-[11px] text-[#6d6260]">This time already has a group, so you can only join it.</p>}
+                </div>
+              )}
+              {offeringFormat === "GROUP" && <p className="text-[11px] text-[#6d6260]">This is a group session. A recurring request holds a seat in every session until the last day.</p>}
               <div>
                 <label htmlFor="arrangement-type" className="block text-xs font-semibold text-[#282321]">Tutoring arrangement</label>
                 <SelectSheet

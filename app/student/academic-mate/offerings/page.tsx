@@ -41,6 +41,8 @@ type Offering = {
   sessionDurationMinutes: number;
   rateType: RateType;
   rateDetails: string | null;
+  sessionFormat: "ONE_ON_ONE" | "GROUP" | "BOTH";
+  groupCapacity: number | null;
   status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
   verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
   createdAt: string;
@@ -282,6 +284,16 @@ function ClockIcon({ className }: { className: string }) {
   );
 }
 
+function UsersIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 19c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" />
+      <path d="M16 5.2a3 3 0 0 1 0 5.6M18 14c1.8.6 3 2.2 3 5" />
+    </svg>
+  );
+}
+
 function ShieldCheckIcon({ className }: { className: string }) {
   return (
     <svg
@@ -356,6 +368,8 @@ export default function AcademicMateOfferingsPage() {
   const [rateType, setRateType] = useState<RateType>("PER_SESSION");
   const [rateDetails, setRateDetails] = useState("");
   const [sessionDurationMinutes, setSessionDurationMinutes] = useState("60");
+  const [sessionFormat, setSessionFormat] = useState<Offering["sessionFormat"]>("ONE_ON_ONE");
+  const [groupCapacity, setGroupCapacity] = useState("");
 
   const { matchedCourses, totalMatches } = useMemo(() => {
     const query = deferredCourseSearch.trim().toLowerCase();
@@ -545,6 +559,8 @@ export default function AcademicMateOfferingsPage() {
     setRateType("PER_SESSION");
     setRateDetails("");
     setSessionDurationMinutes("60");
+    setSessionFormat("ONE_ON_ONE");
+    setGroupCapacity("");
     setCourseListOpen(false);
   }
 
@@ -560,6 +576,8 @@ export default function AcademicMateOfferingsPage() {
     setRateType(offering.rateType);
     setRateDetails(offering.rateDetails ?? "");
     setSessionDurationMinutes(String(offering.sessionDurationMinutes));
+    setSessionFormat(offering.sessionFormat ?? "ONE_ON_ONE");
+    setGroupCapacity(offering.groupCapacity ? String(offering.groupCapacity) : "");
 
     setActiveTab("form");
 
@@ -599,6 +617,12 @@ export default function AcademicMateOfferingsPage() {
       return;
     }
 
+    const seats = Number(groupCapacity);
+    if (sessionFormat !== "ONE_ON_ONE" && (!Number.isInteger(seats) || seats < 2 || seats > 50)) {
+      setError("Set the number of seats in a group, from 2 to 50.");
+      return;
+    }
+
     if (editingOfferingId && !confirmed) {
       setConfirmAction({ type: "save" });
       return;
@@ -627,6 +651,8 @@ export default function AcademicMateOfferingsPage() {
           rateType,
           rateDetails: rateType === "CUSTOM" ? rateDetails.trim() : null,
           sessionDurationMinutes: duration,
+          sessionFormat,
+          groupCapacity: sessionFormat === "ONE_ON_ONE" ? null : seats,
         }),
       });
 
@@ -1205,6 +1231,41 @@ export default function AcademicMateOfferingsPage() {
                 )}
 
                 <Field
+                  label="Session type"
+                  description="One-on-one gives each student the time slot to themselves. Group lets several students share a slot, up to the seats you set."
+                >
+                  <SelectSheet
+                    label="Session type"
+                    value={sessionFormat}
+                    onChange={(value) => setSessionFormat(value === "GROUP" || value === "BOTH" ? value : "ONE_ON_ONE")}
+                    options={[
+                      { value: "ONE_ON_ONE", label: "One-on-one only" },
+                      { value: "GROUP", label: "Group only" },
+                      { value: "BOTH", label: "One-on-one or group" },
+                    ]}
+                    className={inputClass}
+                  />
+                </Field>
+
+                {sessionFormat !== "ONE_ON_ONE" && (
+                  <Field
+                    label="Seats in a group"
+                    description="Most students that can join one session. Pending requests do not use a seat. A recurring booking keeps its seat in every session until it ends."
+                  >
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={2}
+                      max={50}
+                      value={groupCapacity}
+                      onChange={(event) => setGroupCapacity(event.target.value)}
+                      placeholder="e.g. 6"
+                      className={inputClass}
+                    />
+                  </Field>
+                )}
+
+                <Field
                   label="Session Duration"
                   description="This is separate from your pricing basis and is used only as a guide for students and future scheduling."
                 >
@@ -1474,6 +1535,15 @@ export default function AcademicMateOfferingsPage() {
                           <span className="inline-flex items-center gap-1.5">
                             <ClockIcon className="h-3.5 w-3.5 text-[#8a817a]" />
                             {formatDuration(offering.sessionDurationMinutes)}
+                          </span>
+
+                          <span className="inline-flex items-center gap-1.5">
+                            <UsersIcon className="h-3.5 w-3.5 text-[#8a817a]" />
+                            {offering.sessionFormat === "GROUP"
+                              ? `Group, ${offering.groupCapacity ?? "?"} seats`
+                              : offering.sessionFormat === "BOTH"
+                                ? `One-on-one or group, ${offering.groupCapacity ?? "?"} seats`
+                                : "One-on-one"}
                           </span>
 
                           <span

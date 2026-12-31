@@ -13,6 +13,7 @@ import {
 } from "@/lib/academic-mate-availability";
 import { getRecurringOccurrenceStarts, type RecurringArrangementPlan } from "@/lib/recurring-arrangements";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
+import { firstProblemSlot, formatAllowed, loadArrangements, seatLimit } from "@/lib/group-capacity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export async function PATCH(
       requestedEnd: true,
       initialSessionId: true,
       arrangementType: true,
+      sessionFormat: true,
       recurrenceEveryWeeks: true,
       recurrenceWeekday: true,
       recurrenceLocalStartMinute: true,
@@ -80,6 +82,8 @@ export async function PATCH(
           universityId: true,
           status: true,
           sessionDurationMinutes: true,
+          sessionFormat: true,
+          groupCapacity: true,
           course: { select: { isActive: true, code: true, name: true } },
           academicMateProfile: {
             select: { id: true, userId: true, status: true, verificationStatus: true },
@@ -214,6 +218,8 @@ export async function PATCH(
       if (!matchingAvailability) return { kind: "invalid-slot" as const };
 
       let validationStarts = [scheduledStart];
+      // Every date of the arrangement, for the seat check. A recurring booking holds its seat on all of them.
+      let seatStarts = [scheduledStart];
       let futureStarts: Date[] = [];
       if (currentRequest.arrangementType === "RECURRING") {
         if (
@@ -261,6 +267,9 @@ export async function PATCH(
           return { kind: "invalid-recurrence" as const };
         }
         validationStarts = projectedStarts;
+        seatStarts = currentRequest.recurrenceEndsAt
+          ? getRecurringOccurrenceStarts(plan, scheduledStart, currentRequest.recurrenceEndsAt, true) ?? validationStarts
+          : validationStarts;
         const startsInCurrentWindow = getRecurringOccurrenceStarts(
           plan,
           now,
@@ -290,6 +299,23 @@ export async function PATCH(
         excludeArrangementId: currentRequest.id,
       });
       if (mateBusy.size > 0) return { kind: "mate-busy" as const };
+
+      // Seats. This request holds none until it is accepted, so it is counted against the bookings already accepted.
+      if (!formatAllowed(offering.sessionFormat, currentRequest.sessionFormat)) return { kind: "format-changed" as const };
+      const seatProblem = firstProblemSlot({
+        starts: seatStarts,
+        durationMinutes: offering.sessionDurationMinutes,
+        requested: currentRequest.sessionFormat,
+        limit: seatLimit(offering, currentRequest.sessionFormat),
+        arrangements: await loadArrangements(tx, { offeringId: offering.id, starts: seatStarts, durationMinutes: offering.sessionDurationMinutes, excludeRequestId: currentRequest.id }),
+      });
+      if (seatProblem?.verdict === "taken") return { kind: "slot-taken" as const };
+      if (seatProblem?.verdict === "full") {
+        const label = new Intl.DateTimeFormat("en-ZM", {
+          timeZone: matchingAvailability.timezone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).format(seatProblem.start);
+        return { kind: "group-full" as const, limit: seatProblem.limit, label };
+      }
 
       // Claim the request before creating the session. The transaction rolls back both writes on failure.
       const claim = await tx.mateRequest.updateMany({
@@ -392,6 +418,12 @@ export async function PATCH(
       };
     }, { maxWait: 5_000, timeout: 15_000 });
 
+    if (result.kind === "group-full") {
+      return NextResponse.json({
+        error: `This group is full on ${result.label}: all ${result.limit} seats are taken. Raise the group size on the offering to accept this student, or decline the request.`,
+      }, { status: 409 });
+    }
+
     if (result.kind !== "scheduled") {
       const responses = {
         "not-found": { status: 404, error: "Request not found or you are not authorised to manage it." },
@@ -405,6 +437,8 @@ export async function PATCH(
         "pending-conflict": { status: 409, error: "Another pending request already uses this time. Resolve that request before accepting this one." },
         "schedule-conflict": { status: 409, error: "At least one occurrence in this recurring schedule now conflicts with another session or pending request. Do not accept this arrangement yet. Ask the student to submit a request with a different recurring time." },
         "invalid-recurrence": { status: 409, error: "This recurring schedule is incomplete or invalid. Ask the student to submit the request again with a valid recurrence." },
+        "slot-taken": { status: 409, error: "Another student already has this time. A one-on-one booking needs the slot to itself, and nobody can join one." },
+        "format-changed": { status: 409, error: "This offering no longer takes this kind of booking. Decline the request, or change the offering's format first." },
       } as const;
       const mapped = responses[result.kind];
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });

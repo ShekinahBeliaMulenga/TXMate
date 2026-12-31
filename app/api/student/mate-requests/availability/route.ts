@@ -11,6 +11,7 @@ import {
   type AvailabilityWindow,
 } from "@/lib/academic-mate-availability";
 import { getRecurringOccurrencesOverlappingRange, type RecurringArrangementPlan } from "@/lib/recurring-arrangements";
+import { arrangementsAt, loadArrangements } from "@/lib/group-capacity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,8 @@ export async function GET(request: Request) {
       select: {
         id: true,
         sessionDurationMinutes: true,
+        sessionFormat: true,
+        groupCapacity: true,
         academicMateProfile: { select: { id: true, userId: true } },
       },
     });
@@ -92,7 +95,8 @@ export async function GET(request: Request) {
       availability as AvailabilityWindow[],
       offering.sessionDurationMinutes,
     );
-    if (candidates.length === 0) return NextResponse.json({ slots: [] });
+    const offered = { sessionFormat: offering.sessionFormat, seatsTotal: offering.groupCapacity };
+    if (candidates.length === 0) return NextResponse.json({ slots: [], ...offered });
 
     const [sessions, pendingRequests, recurringRequests, releasedOccurrences] = await Promise.all([
       prisma.tutoringSession.findMany({
@@ -166,8 +170,21 @@ export async function GET(request: Request) {
       occurrenceStarts: candidates.map((candidate) => candidate.start),
     });
 
+    // Who already holds a seat at each time. A slot with a one-on-one booking is not offered to anyone else, and an
+    // offering that is one-on-one only never shares a slot. A full group slot stays listed, marked full: asking for it
+    // is refused and tells the Academic Mate that a student needs a seat.
+    const arrangements = await loadArrangements(prisma, {
+      offeringId: offering.id,
+      starts: candidates.map((candidate) => candidate.start),
+      durationMinutes: offering.sessionDurationMinutes,
+    });
+    const holders = (start: Date) => arrangementsAt(arrangements, start, offering.sessionDurationMinutes);
+
     const slots = candidates.filter((candidate) => {
       if (mateBusy.has(candidate.start.getTime())) return false;
+      const holding = holders(candidate.start);
+      if (holding.some((holder) => holder.format === "ONE_ON_ONE")) return false;
+      if (holding.length > 0 && offering.sessionFormat === "ONE_ON_ONE") return false;
       const sessionConflict = sessions.some(
         (existing) => candidate.start < existing.scheduledEnd && candidate.end > existing.scheduledStart,
       );
@@ -206,9 +223,10 @@ export async function GET(request: Request) {
       localDate: slot.localDate,
       localStart: slot.localStart,
       localEnd: slot.localEnd,
+      seatsTaken: holders(slot.start).length,
     }));
 
-    return NextResponse.json({ slots });
+    return NextResponse.json({ slots, ...offered });
   } catch (error) {
     console.error("GET /api/student/mate-requests/availability failed:", error);
     return NextResponse.json({ error: "Unable to load available times." }, { status: 500 });

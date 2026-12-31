@@ -3,6 +3,8 @@ import {
   arrangementsAt,
   defaultBookingFormat,
   firstProblemSlot,
+  formatChangeProblem,
+  parseFormatInput,
   formatAllowed,
   judgeSlot,
   loadArrangements,
@@ -142,5 +144,37 @@ describe("loading bookings", () => {
     } as never;
     const result = await loadArrangements(db, { offeringId: "o1", starts: [SAT("2027-01-16")], durationMinutes: 60 });
     expect(result.map((a) => [a.id, a.format, a.plan !== null])).toEqual([["r1", "GROUP", true], ["r2", "ONE_ON_ONE", false]]);
+  });
+});
+
+describe("offering format input and changes", () => {
+  test("one-on-one forces no capacity", () => {
+    expect(parseFormatInput("ONE_ON_ONE", 8)).toEqual({ ok: true, sessionFormat: "ONE_ON_ONE", groupCapacity: null });
+  });
+  test("group formats need 2 to 50 seats", () => {
+    expect(parseFormatInput("GROUP", 6)).toEqual({ ok: true, sessionFormat: "GROUP", groupCapacity: 6 });
+    expect(parseFormatInput("BOTH", 2).ok).toBe(true);
+    for (const bad of [undefined, null, 1, 51, 2.5, "6"]) expect(parseFormatInput("GROUP", bad).ok).toBe(false);
+    expect(parseFormatInput("SOLO", 4).ok).toBe(false);
+  });
+
+  const fakeDb = (counts: { GROUP: number; ONE_ON_ONE: number }, starts: number[]) =>
+    ({
+      mateRequest: { count: async ({ where }: { where: { sessionFormat: "GROUP" | "ONE_ON_ONE" } }) => counts[where.sessionFormat] },
+      tutoringSession: { findMany: async () => starts.map((n) => ({ scheduledStart: new Date(n) })) },
+    }) as never;
+
+  test("cannot switch to one-on-one while group bookings exist", async () => {
+    expect(await formatChangeProblem(fakeDb({ GROUP: 1, ONE_ON_ONE: 0 }, []), { offeringId: "o", next: { sessionFormat: "ONE_ON_ONE", groupCapacity: null } })).not.toBeNull();
+    expect(await formatChangeProblem(fakeDb({ GROUP: 0, ONE_ON_ONE: 0 }, []), { offeringId: "o", next: { sessionFormat: "ONE_ON_ONE", groupCapacity: null } })).toBeNull();
+  });
+  test("cannot go group-only while one-on-one bookings exist, BOTH is always fine", async () => {
+    expect(await formatChangeProblem(fakeDb({ GROUP: 0, ONE_ON_ONE: 2 }, []), { offeringId: "o", next: { sessionFormat: "GROUP", groupCapacity: 4 } })).not.toBeNull();
+    expect(await formatChangeProblem(fakeDb({ GROUP: 3, ONE_ON_ONE: 2 }, []), { offeringId: "o", next: { sessionFormat: "BOTH", groupCapacity: 4 } })).toBeNull();
+  });
+  test("seats cannot drop below the busiest upcoming session", async () => {
+    const db = fakeDb({ GROUP: 0, ONE_ON_ONE: 0 }, [1000, 1000, 1000, 2000]);
+    expect(await formatChangeProblem(db, { offeringId: "o", next: { sessionFormat: "GROUP", groupCapacity: 2 } })).toContain("3");
+    expect(await formatChangeProblem(db, { offeringId: "o", next: { sessionFormat: "GROUP", groupCapacity: 3 } })).toBeNull();
   });
 });

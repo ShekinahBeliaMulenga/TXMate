@@ -17,6 +17,8 @@ import {
 } from "@/lib/recurring-arrangements";
 import { checkRecurrenceEnd } from "@/lib/recurring-end";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
+import { defaultBookingFormat, firstProblemSlot, formatAllowed, loadArrangements, seatLimit } from "@/lib/group-capacity";
+import { notifyOnce } from "@/lib/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +38,9 @@ type ErrorResult = {
     | "pending-conflict"
     | "invalid-recurrence"
     | "invalid-end"
+    | "format-not-offered"
+    | "slot-taken"
+    | "group-full"
     | "schedule-conflict";
 };
 
@@ -70,7 +75,7 @@ export async function POST(request: Request) {
 
     const allowedFields = new Set([
       "offeringId", "message", "requestedStart", "arrangementType",
-      "recurrenceEveryWeeks", "recurrenceEndsOn",
+      "recurrenceEveryWeeks", "recurrenceEndsOn", "sessionFormat",
     ]);
     if (!Object.keys(body).every((key) => allowedFields.has(key))) {
       return NextResponse.json({ error: "Request contains unsupported fields." }, { status: 400 });
@@ -119,6 +124,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer.` }, { status: 400 });
     }
 
+    if (body.sessionFormat !== undefined && body.sessionFormat !== "ONE_ON_ONE" && body.sessionFormat !== "GROUP") {
+      return NextResponse.json({ error: "Choose one-on-one or group." }, { status: 400 });
+    }
+    const requestedFormat: "ONE_ON_ONE" | "GROUP" | null = body.sessionFormat === undefined ? null : body.sessionFormat;
+
     const student = await prisma.studentProfile.findUnique({
       where: { userId: session.user.id },
       select: { id: true, universityId: true, status: true },
@@ -150,6 +160,8 @@ export async function POST(request: Request) {
         currency: true,
         rateType: true,
         sessionDurationMinutes: true,
+        sessionFormat: true,
+        groupCapacity: true,
         course: { select: { id: true, code: true, name: true } },
         academicMateProfile: {
           select: {
@@ -168,6 +180,7 @@ export async function POST(request: Request) {
     }
 
     let endProblem = "";
+    let fullSlotLabel = "";
     const result = await prisma.$transaction(async (tx) => {
       // Serialize request proposals and acceptances for the same student or Academic Mate.
       const lockKeys = [`student:${student.id}`, `academic-mate:${initialOffering.academicMateProfile.id}`].sort();
@@ -195,6 +208,8 @@ export async function POST(request: Request) {
           currency: true,
           rateType: true,
           sessionDurationMinutes: true,
+          sessionFormat: true,
+          groupCapacity: true,
           course: { select: { id: true, code: true, name: true } },
           academicMateProfile: {
             select: {
@@ -210,6 +225,10 @@ export async function POST(request: Request) {
 
       const now = new Date();
       if (requestedStart <= now) return { kind: "past-time" } as ErrorResult;
+
+      // One-on-one or group. An offering that allows both lets the student choose; otherwise it decides.
+      const bookingFormat = requestedFormat ?? defaultBookingFormat(currentOffering.sessionFormat);
+      if (!formatAllowed(currentOffering.sessionFormat, bookingFormat)) return { kind: "format-not-offered" } as ErrorResult;
 
       // An unanswered one-time arrangement for this offering must not block a fresh request.
       await releaseStudentRequestBlocks(tx, now, { studentProfileId: student.id, offeringId: currentOffering.id });
@@ -246,6 +265,8 @@ export async function POST(request: Request) {
       let recurrenceTimezone = null as RecurringArrangementPlan["timezone"];
       let recurrenceEndsAt: Date | null = null;
       let occurrenceStarts = [requestedStart];
+      // Every date of the booking. A recurring booking holds its seat on all of them, not only the next 30 days.
+      let seatStarts = [requestedStart];
 
       if (arrangementType === "RECURRING") {
         const localSchedule = getLocalSchedule(requestedStart, matchingAvailability.timezone);
@@ -281,6 +302,9 @@ export async function POST(request: Request) {
           return { kind: "invalid-recurrence" } as ErrorResult;
         }
         occurrenceStarts = projectedStarts;
+        const wholeSeries = getRecurringOccurrenceStarts(plan, requestedStart, recurrenceEndsAt as Date, true);
+        if (!wholeSeries || wholeSeries.length < 2) return { kind: "invalid-recurrence" } as ErrorResult;
+        seatStarts = wholeSeries;
       }
 
       const scheduleConflict = await hasScheduleConflict(tx, {
@@ -299,6 +323,34 @@ export async function POST(request: Request) {
       });
       if (mateBusy.size > 0) return { kind: "mate-busy" } as ErrorResult;
 
+      // Seats. Only accepted bookings hold one; this request, still pending, holds none until the Academic Mate accepts it.
+      const limit = seatLimit(currentOffering, bookingFormat);
+      const seatProblem = firstProblemSlot({
+        starts: seatStarts,
+        durationMinutes: currentOffering.sessionDurationMinutes,
+        requested: bookingFormat,
+        limit,
+        arrangements: await loadArrangements(tx, { offeringId: currentOffering.id, starts: seatStarts, durationMinutes: currentOffering.sessionDurationMinutes }),
+      });
+      if (seatProblem) {
+        if (seatProblem.verdict === "taken") return { kind: "slot-taken" } as ErrorResult;
+        const fullLabel = new Intl.DateTimeFormat("en-ZM", {
+          timeZone: matchingAvailability.timezone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).format(seatProblem.start);
+        fullSlotLabel = fullLabel;
+        const asker = session.user.name?.trim() || "A student";
+        // One notice per student and slot, however many times they try. The request is refused, so no row is kept for it.
+        await notifyOnce(tx, [{
+          userId: currentOffering.academicMateProfile.userId,
+          dedupeKey: `group-full:${currentOffering.id}:${seatProblem.start.getTime()}:${student.id}`,
+          title: `${currentOffering.course.code} group is full`,
+          body: `${asker} asked to join your ${currentOffering.course.code} group, but all ${seatProblem.limit} seats are taken on ${fullLabel}. They still need help. If you can take more students, raise the group size on that offering.`,
+          url: "/student/academic-mate/offerings",
+          data: { offeringId: currentOffering.id, slotStart: seatProblem.start.toISOString(), capacity: seatProblem.limit },
+        }]);
+        return { kind: "group-full" } as ErrorResult;
+      }
+
       const createdRequest = await tx.mateRequest.create({
         data: {
           studentProfileId: student.id,
@@ -308,6 +360,7 @@ export async function POST(request: Request) {
           requestedStart,
           requestedEnd,
           arrangementType,
+          sessionFormat: bookingFormat,
           arrangementStatus: "PENDING",
           recurrenceEveryWeeks: arrangementType === "RECURRING" ? recurrenceEveryWeeks as number : null,
           recurrenceWeekday: arrangementType === "RECURRING" ? recurrenceWeekday : null,
@@ -347,13 +400,14 @@ export async function POST(request: Request) {
       const arrangementLabel = arrangementType === "RECURRING"
         ? `recurring tutoring every ${recurrenceEveryWeeks} week${recurrenceEveryWeeks === 1 ? "" : "s"}`
         : "a one-time tutoring session";
+      const formatLabel = bookingFormat === "GROUP" ? " (group)" : "";
 
       await tx.notification.create({
         data: {
           userId: currentOffering.academicMateProfile.userId,
           type: "MATE_REQUEST",
           title: `New request from ${studentName}`,
-          body: `${studentName} requested ${courseCode} · ${courseName} for ${arrangementLabel}, proposing ${proposedTimeLabel} (${matchingAvailability.timezone}) as the first session.`,
+          body: `${studentName} requested ${courseCode} · ${courseName}${formatLabel} for ${arrangementLabel}, proposing ${proposedTimeLabel} (${matchingAvailability.timezone}) as the first session.`,
           data: {
             requestId: createdRequest.id,
             offeringId: currentOffering.id,
@@ -391,6 +445,9 @@ export async function POST(request: Request) {
         "mate-busy": { error: "The Academic Mate already has another session at that time. Refresh the available times and choose another slot.", status: 409 },
         "session-conflict": { error: "You or the Academic Mate already has a session during that time. Choose another slot.", status: 409 },
         "pending-conflict": { error: "That time has already been proposed in another pending request. Choose another available slot.", status: 409 },
+        "format-not-offered": { error: "This offering does not take that kind of booking. Choose one of the formats it offers.", status: 400 },
+        "slot-taken": { error: "That time is already booked by another student. Choose another slot.", status: 409 },
+        "group-full": { error: `This group is full${fullSlotLabel ? ` on ${fullSlotLabel}` : ""}. The Academic Mate has been told you asked for a seat.`, status: 409 },
         "invalid-end": { error: endProblem || "Choose the date your recurring sessions should end.", status: 400 },
         "invalid-recurrence": { error: "Choose a recurring schedule that includes at least one future session within the next 30 days.", status: 400 },
         "schedule-conflict": {

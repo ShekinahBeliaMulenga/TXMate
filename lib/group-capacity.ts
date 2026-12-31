@@ -145,3 +145,60 @@ export async function loadArrangements(
         : null,
   }));
 }
+
+/** Checks the format and capacity a mate submits for an offering. Capacity only applies to group formats. */
+export function parseFormatInput(
+  format: unknown,
+  capacity: unknown,
+): { ok: true; sessionFormat: OfferingFormat; groupCapacity: number | null } | { ok: false; error: string } {
+  if (format !== "ONE_ON_ONE" && format !== "GROUP" && format !== "BOTH") {
+    return { ok: false, error: "sessionFormat must be ONE_ON_ONE, GROUP or BOTH." };
+  }
+  if (format === "ONE_ON_ONE") return { ok: true, sessionFormat: format, groupCapacity: null };
+  if (typeof capacity !== "number" || !Number.isInteger(capacity) || capacity < MIN_GROUP_CAPACITY || capacity > MAX_GROUP_CAPACITY) {
+    return { ok: false, error: `Set the number of seats, from ${MIN_GROUP_CAPACITY} to ${MAX_GROUP_CAPACITY}.` };
+  }
+  return { ok: true, sessionFormat: format, groupCapacity: capacity };
+}
+
+/**
+ * Whether an offering's existing bookings still fit a new format or capacity. Returns a message for the mate when they
+ * do not, or null when the change is safe. Looks at accepted, running arrangements and their upcoming sessions.
+ */
+export async function formatChangeProblem(
+  db: Pick<typeof import("@/lib/prisma").prisma, "mateRequest" | "tutoringSession">,
+  input: { offeringId: string; next: { sessionFormat: OfferingFormat; groupCapacity: number | null }; now?: Date },
+): Promise<string | null> {
+  const live = { offeringId: input.offeringId, status: "ACCEPTED" as const, arrangementStatus: { in: ["ACTIVE" as const, "PAUSED" as const] } };
+  const { sessionFormat, groupCapacity } = input.next;
+  if (sessionFormat !== "BOTH") {
+    const blocking = sessionFormat === "ONE_ON_ONE" ? "GROUP" : "ONE_ON_ONE";
+    const count = await db.mateRequest.count({ where: { ...live, sessionFormat: blocking } });
+    if (count > 0) {
+      return sessionFormat === "ONE_ON_ONE"
+        ? "Students are already booked into group sessions for this course. End or cancel those first."
+        : "Students are already booked one-on-one for this course. End or cancel those first.";
+    }
+  }
+  if (sessionFormat !== "ONE_ON_ONE" && groupCapacity !== null) {
+    const upcoming = await db.tutoringSession.findMany({
+      where: {
+        request: { ...live, sessionFormat: "GROUP" },
+        status: { in: ["SCHEDULED", "IN_PROGRESS"] },
+        scheduledStart: { gte: input.now ?? new Date() },
+      },
+      select: { scheduledStart: true },
+      take: 5000,
+    });
+    const perStart = new Map<number, number>();
+    let most = 0;
+    for (const row of upcoming) {
+      const key = row.scheduledStart.getTime();
+      const n = (perStart.get(key) ?? 0) + 1;
+      perStart.set(key, n);
+      if (n > most) most = n;
+    }
+    if (most > groupCapacity) return `A session already has ${most} students booked. Seats cannot go below that.`;
+  }
+  return null;
+}

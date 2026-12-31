@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { parseFormatInput } from "@/lib/group-capacity";
 
 const MATE_OFFERING_RATE_TYPES = [
   "PER_SESSION",
@@ -30,6 +31,8 @@ const ALLOWED_POST_FIELDS = new Set([
   "sessionDurationMinutes",
   "rateType",
   "rateDetails",
+  "sessionFormat",
+  "groupCapacity",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -175,6 +178,8 @@ function serializeOffering(
     sessionDurationMinutes: number;
     rateType: MateOfferingRateType;
     rateDetails: string | null;
+    sessionFormat: string;
+    groupCapacity: number | null;
     status: string;
     verificationStatus: string;
     createdAt: Date;
@@ -197,6 +202,8 @@ function serializeOffering(
     sessionDurationMinutes: offering.sessionDurationMinutes,
     rateType: offering.rateType,
     rateDetails: offering.rateDetails,
+    sessionFormat: offering.sessionFormat,
+    groupCapacity: offering.groupCapacity,
     status: offering.status,
     verificationStatus: offering.verificationStatus,
     createdAt: offering.createdAt,
@@ -329,6 +336,8 @@ export async function POST(request: Request) {
       sessionDurationMinutes,
       rateType,
       rateDetails,
+      sessionFormat,
+      groupCapacity,
     } = body;
 
     if (!isValidString(courseId, 100)) {
@@ -404,6 +413,11 @@ export async function POST(request: Request) {
         },
         { status: 400 },
       );
+    }
+
+    const formatInput = parseFormatInput(sessionFormat ?? "ONE_ON_ONE", groupCapacity);
+    if (!formatInput.ok) {
+      return NextResponse.json({ error: formatInput.error }, { status: 400 });
     }
 
     const normalizedCourseId = courseId.trim();
@@ -486,6 +500,8 @@ export async function POST(request: Request) {
         sessionDurationMinutes: normalizedSessionDuration,
         rateType: normalizedRateType,
         rateDetails: normalizedRateDetails,
+        sessionFormat: formatInput.sessionFormat,
+        groupCapacity: formatInput.groupCapacity,
         status: "ACTIVE",
         verificationStatus: "UNVERIFIED",
       },

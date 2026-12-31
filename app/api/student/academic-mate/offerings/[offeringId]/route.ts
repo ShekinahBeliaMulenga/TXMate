@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { formatChangeProblem, parseFormatInput } from "@/lib/group-capacity";
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 2000;
@@ -19,6 +20,8 @@ const ALLOWED_FIELDS = new Set([
     "sessionDurationMinutes",
     "rateType",
     "rateDetails",
+    "sessionFormat",
+    "groupCapacity",
     "status",
 ]);
 
@@ -159,6 +162,8 @@ function serializeOffering(
         sessionDurationMinutes: number;
         rateType: MateOfferingRateType;
         rateDetails: string | null;
+        sessionFormat: string;
+        groupCapacity: number | null;
         status: string;
         verificationStatus: string;
         createdAt: Date;
@@ -181,6 +186,8 @@ function serializeOffering(
         sessionDurationMinutes: offering.sessionDurationMinutes,
         rateType: offering.rateType,
         rateDetails: offering.rateDetails,
+        sessionFormat: offering.sessionFormat,
+        groupCapacity: offering.groupCapacity,
         status: offering.status,
         verificationStatus: offering.verificationStatus,
         createdAt: offering.createdAt,
@@ -350,6 +357,8 @@ export async function PATCH(
             sessionDurationMinutes,
             rateType,
             rateDetails,
+            sessionFormat,
+            groupCapacity,
         } = body;
 
         if (
@@ -547,6 +556,30 @@ export async function PATCH(
             }
         }
 
+        // Format and seats are changed together: the seats only mean something for a group format.
+        let nextFormat: { sessionFormat: "ONE_ON_ONE" | "GROUP" | "BOTH"; groupCapacity: number | null } | null = null;
+        if (sessionFormat !== undefined || groupCapacity !== undefined) {
+            const parsed = parseFormatInput(
+                sessionFormat ?? existingOffering.sessionFormat,
+                groupCapacity !== undefined ? groupCapacity : existingOffering.groupCapacity,
+            );
+            if (!parsed.ok) {
+                return NextResponse.json({ error: parsed.error }, { status: 400 });
+            }
+            nextFormat = { sessionFormat: parsed.sessionFormat, groupCapacity: parsed.groupCapacity };
+            const unchanged =
+                nextFormat.sessionFormat === existingOffering.sessionFormat &&
+                nextFormat.groupCapacity === existingOffering.groupCapacity;
+            if (unchanged) {
+                nextFormat = null;
+            } else {
+                const problem = await formatChangeProblem(prisma, { offeringId: existingOffering.id, next: nextFormat });
+                if (problem) {
+                    return NextResponse.json({ error: problem }, { status: 409 });
+                }
+            }
+        }
+
         const updatedOffering =
             await prisma.mateOffering.update({
                 where: {
@@ -596,6 +629,8 @@ export async function PATCH(
                     ...(rateType !== undefined
                         ? { rateType: nextRateType }
                         : {}),
+
+                    ...(nextFormat ? nextFormat : {}),
 
                     ...(nextRateType ===
                         MateOfferingRateType.CUSTOM

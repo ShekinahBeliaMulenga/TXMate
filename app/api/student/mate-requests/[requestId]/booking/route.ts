@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRecurringOccurrencesOverlappingRange, type RecurringArrangementPlan } from "@/lib/recurring-arrangements";
 import { getMateBusyStarts } from "@/lib/mate-conflicts";
+import { firstProblemSlot, loadArrangements, seatLimit } from "@/lib/group-capacity";
 import { hasScheduleConflict } from "@/lib/recurring-arrangement-conflicts";
 
 export const runtime = "nodejs";
@@ -35,6 +36,7 @@ const bookingRequestSelect = {
   id: true,
   status: true,
   arrangementType: true,
+  sessionFormat: true,
   studentProfile: {
     select: {
       id: true,
@@ -47,6 +49,8 @@ const bookingRequestSelect = {
       id: true,
       status: true,
       sessionDurationMinutes: true,
+      sessionFormat: true,
+      groupCapacity: true,
       course: {
         select: {
           isActive: true,
@@ -880,6 +884,16 @@ export async function POST(
         });
         if (mateBusy.size > 0) return { kind: "conflict" as const };
 
+        // Seats. Only accepted bookings hold one; this older request becomes one when its session is booked.
+        const seatProblem = firstProblemSlot({
+          starts: [scheduledStart],
+          durationMinutes: offering.sessionDurationMinutes,
+          requested: currentRequest.sessionFormat,
+          limit: seatLimit(offering, currentRequest.sessionFormat),
+          arrangements: await loadArrangements(tx, { offeringId: offering.id, starts: [scheduledStart], durationMinutes: offering.sessionDurationMinutes, excludeRequestId: currentRequest.id }),
+        });
+        if (seatProblem) return { kind: "no-seat" as const };
+
         const createdSession = await tx.tutoringSession.create({
           data: {
             arrangementId: currentRequest.id,
@@ -985,6 +999,12 @@ export async function POST(
             error:
               "The selected time does not match the Academic Mate's current availability.",
           },
+          { status: 409 },
+        );
+
+      case "no-seat":
+        return NextResponse.json(
+          { error: "That time is already booked, or the group is full. Select another slot." },
           { status: 409 },
         );
 
