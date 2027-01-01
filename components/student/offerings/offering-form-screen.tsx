@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import MateProfileRequired from "@/components/student/mate-profile-required";
+import { Icon } from "@/components/ui/icon";
 import { Bone, SkeletonRegion } from "@/components/ui/skeleton";
 import { isMateProfileMissing } from "@/lib/client/mate-profile-missing";
 import { readJsonStrict } from "@/lib/client/read-json";
@@ -75,10 +76,10 @@ export default function OfferingFormScreen({ offeringId }: { offeringId?: string
     <main className="min-h-screen bg-[#f4f1ed] antialiased">
       <div className="mx-auto max-w-3xl px-4 py-2 sm:px-6 lg:px-8">
         <div className="mb-6">
-          <Link href={LIST_HREF} className="text-xs font-semibold text-[#7d1f2a] hover:underline">
-            Back to your course offers
+          <Link href={LIST_HREF} aria-label="Back to your course offers" title="Back to your course offers" className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#7d1f2a] transition hover:bg-[#7d1f2a]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7d1f2a]/40 focus-visible:ring-offset-2">
+            <Icon name="arrowLeft" className="h-5 w-5" />
           </Link>
-          <h1 className="mt-3 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">
+          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#282321] sm:text-2xl">
             {editing ? "Edit offering" : "Add an offering"}
           </h1>
         </div>

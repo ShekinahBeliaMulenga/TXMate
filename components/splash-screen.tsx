@@ -3,9 +3,13 @@ import Image from "next/image";
 /**
  * The opening animation: the TXMate mark settles in, a gold ring draws around it, the name rises and the
  * whole screen lifts away. It is plain markup and CSS, so it covers the very first paint and removes itself
- * without waiting for the app to load. It plays on every full page load and every time the app is opened;
- * moving between screens inside the app does not replay it.
+ * without waiting for the app to load. It plays once each time the app or a tab is opened. A small script in front
+ * of it remembers that it has played for this tab (sessionStorage), so later full page loads in the same tab, such as
+ * the one after signing in, do not replay it. It is also skipped on the sign-in and sign-up screens.
+ * Closing the tab or the installed app and opening it again plays it once more.
  */
+const SKIP_SCRIPT = `try{var p=location.pathname,s=sessionStorage;if(s.getItem("tx-splash")||/^\\/(login|register|forgot-password|reset-password|verify-email|auth)(\\/|$)/.test(p))document.documentElement.classList.add("tx-no-splash");s.setItem("tx-splash","1")}catch(e){}`;
+
 const STYLES = `
 .tx-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#fbf6f1 100%);animation:tx-away .5s cubic-bezier(.4,0,.2,1) 2.3s forwards}
 .tx-splash-inner{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
@@ -19,6 +23,7 @@ const STYLES = `
 .tx-splash-name span{color:#8b1a3a;font-weight:400}
 .tx-splash-bar{width:0;height:3px;margin-top:14px;border-radius:9999px;background:#d4a02a;animation:tx-bar .5s cubic-bezier(.2,.8,.2,1) 1.35s forwards}
 .tx-splash-tag{margin:14px 0 0;font-family:var(--font-display),Georgia,"Times New Roman",serif;font-size:18px;color:#756b65;opacity:0;animation:tx-rise .6s ease-out 1.5s forwards}
+html.tx-no-splash .tx-splash{display:none}
 @keyframes tx-logo{from{opacity:0;transform:scale(.84) translateY(6px)}to{opacity:1;transform:none}}
 @keyframes tx-ring{to{stroke-dashoffset:0}}
 @keyframes tx-halo{0%{opacity:0;transform:scale(.8)}60%{opacity:1}100%{opacity:.8;transform:scale(1)}}
@@ -37,6 +42,7 @@ export default function SplashScreen() {
   return (
     <div className="tx-splash" aria-hidden="true">
       <style>{STYLES}</style>
+      <script dangerouslySetInnerHTML={{ __html: SKIP_SCRIPT }} />
       <div className="tx-splash-inner">
         <div className="tx-splash-mark">
           <span className="tx-splash-halo" />
