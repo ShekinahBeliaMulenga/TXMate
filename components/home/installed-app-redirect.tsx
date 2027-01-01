@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 
 function isInstalledApp() {
@@ -11,7 +10,7 @@ function isInstalledApp() {
 /**
  * The public home page is for the browser. Inside the installed app it should never be the first thing someone sees:
  * a signed-in person goes where their account belongs (the same answer the login page uses), and anyone else goes to the
- * login page. The cover hides the page, in the installed app only, until that has happened.
+ * login page. The cover hides the page, in the installed app only, until that has happened. It has the same plain background as the opening animation, so the two look like one screen.
  */
 export default function InstalledAppRedirect() {
   const [failed, setFailed] = useState(false);
@@ -45,8 +44,6 @@ export default function InstalledAppRedirect() {
 
   if (failed) return null;
   return (
-    <div className="tx-installed-cover" aria-hidden="true">
-      <Image src="/icons/logo-mark.png" alt="" width={360} height={312} priority className="h-auto w-20" />
-    </div>
+    <div className="tx-installed-cover" aria-hidden="true" />
   );
 }

@@ -272,7 +272,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f5efe4;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fbf6f1 100%);
   }
 }
 
