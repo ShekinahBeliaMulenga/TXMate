@@ -1,7 +1,7 @@
 "use client";
 
 import { AvatarStatusDot } from "@/components/ui/status-dot";
-import { mateStatusTone } from "@/lib/status-dot";
+import { mateStatusTone, STATUS_TONE_CLASS } from "@/lib/status-dot";
 import Sheet from "@/components/student/sheet";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
