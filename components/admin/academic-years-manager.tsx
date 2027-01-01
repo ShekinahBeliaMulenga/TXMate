@@ -50,7 +50,6 @@ function YearRow({ year, onChanged }: { year: AcademicYearRow; onChanged: () => 
           <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required />
           <TextField label="Starts" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
           <TextField label="Ends" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
-          <p className="text-xs text-[#7a716a] sm:col-span-2">{preview ? `It will be called ${preview}.` : "The year is named from its dates, for example 2027 or 2026/2027."}</p>
           <div className="flex gap-2 sm:col-span-3">
             <PrimaryButton type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</PrimaryButton>
             <GhostButton type="button" onClick={() => { setEditing(false); setName(year.name); setStartDate(year.startDate); setEndDate(year.endDate); setNotice(null); }}>Cancel</GhostButton>
